@@ -38,6 +38,13 @@ def configure_logging(log_file: Path | None = None) -> None:
         handlers=handlers,
     )
 
+    # HTTP client chatter drowns the run.  Every Ollama call and every HF Hub
+    # cache revalidation logs a request line at INFO; a model that has to be
+    # re-resolved emits dozens per annotation, which is how a failing run
+    # produced 889 request lines against a healthy run's 47.
+    for noisy in ("httpx", "httpcore", "huggingface_hub", "urllib3", "filelock"):
+        logging.getLogger(noisy).setLevel(logging.WARNING)
+
     # ── Shared processors applied to every log event ──────────────────────────
     shared_processors: list = [
         structlog.contextvars.merge_contextvars,

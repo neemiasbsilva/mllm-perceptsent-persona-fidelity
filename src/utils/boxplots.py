@@ -10,7 +10,8 @@ import numpy as np
 import pandas as pd
 import seaborn as sns
 
-from utils.common import FIGURES_DIR, OUTPUT_DIR, ROOT, load_jsonl, save_fig
+from utils.common import (FIGURES_DIR, OUTPUT_DIR, QWEN_VL_DIR, ROOT,
+                          load_jsonl, save_fig)
 
 # Ordinal sentiment mapping (numeric scale used for box-plot heights)
 SENT_MAP = {
@@ -37,7 +38,7 @@ PERS_SHORT   = {"Analytical": "Ana", "Empathetic": "Emp", "Pragmatic": "Prag"}
 
 # ── Loaders & preparation ────────────────────────────────────────────────────
 def load_data() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    df_ann      = load_jsonl(OUTPUT_DIR / "annotations_baseline.jsonl")
+    df_ann      = load_jsonl(QWEN_VL_DIR / "annotations_baseline.jsonl")
     df_fail     = load_jsonl(OUTPUT_DIR / "annotation_failures.jsonl")
     df_personas = load_jsonl(OUTPUT_DIR / "personas_baseline.jsonl")
     print(f"Baseline annotations: {len(df_ann):,}")

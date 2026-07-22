@@ -32,21 +32,34 @@ def build_annotation_graph(
     model: str | None = None,
     think: bool = True,
     cfg=None,
+    temperature: float | None = None,
+    backend: str = "ollama",
+    published_parity: bool = False,
 ) -> "CompiledGraph":  # noqa: F821
     """Construct and compile the annotation StateGraph.
 
     Args:
-        model:  When provided, creates a new annotator node using this Ollama
-                model instead of the default singleton (e.g. ``'qwen3-vl:8b'``).
-        think:  Passed to the annotator node — controls Qwen3 extended thinking.
-                Ignored when *model* is None (default node always uses think=True).
-        cfg:    Optional ``AnnotatorSettings`` override; used when *model* is set.
+        model:       When provided, creates a new annotator node using this Ollama
+                     model instead of the default singleton (e.g. ``'qwen3-vl:8b'``).
+        think:       Passed to the annotator node — controls extended thinking.
+                     Ignored when *model* is None (default node always uses think=True).
+        cfg:         Optional ``AnnotatorSettings`` override; used when *model* is set.
+        temperature: Sampling temperature override; used when *model* is set.
+                     Falls back to ``cfg.annotation_temperature`` when None.
+        backend:     ``'ollama'`` (default) or ``'hf'`` for local bf16 weights.
+        published_parity:
+                     Reproduce the effective configuration of the published
+                     corpus so a new model is comparable to it.
 
     Returns:
         A compiled LangGraph graph ready for ``ainvoke``.
     """
     if model is not None:
-        annotator_node = build_annotator_node(model=model, think=think, cfg=cfg)
+        annotator_node = build_annotator_node(
+            model=model, think=think, cfg=cfg,
+            temperature=temperature, backend=backend,
+            published_parity=published_parity,
+        )
     else:
         annotator_node = vision_annotator
 

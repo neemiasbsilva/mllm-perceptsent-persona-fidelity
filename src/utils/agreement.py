@@ -13,7 +13,7 @@ from sklearn.metrics import (accuracy_score, cohen_kappa_score,
                              confusion_matrix, f1_score, mean_absolute_error,
                              roc_auc_score)
 
-from utils.common import (AGREEMENT_DIR, FIGURES_DIR, OUTPUT_DIR, P_ORDER,
+from utils.common import (AGREEMENT_DIR, FIGURES_DIR, OUTPUT_DIR, QWEN_VL_DIR, P_ORDER,
                           PROBLEM_TYPE, SENTIMENT_MAPS, SENTIMENT_ORDER,
                           load_human_gt_modal, load_jsonl, save_fig,
                           setup_theme)
@@ -59,9 +59,9 @@ def load_datasets(agreement_dir: Path | None = None
 
 def load_all_annotations() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     """Load and filter the three condition JSONL files."""
-    ann_base = _filter_valid(load_jsonl(OUTPUT_DIR / "annotations_baseline.jsonl"))
-    ann_np_think = _filter_valid(load_jsonl(OUTPUT_DIR / "annotations_no_persona_think.jsonl"))
-    ann_np_no_think = _filter_valid(load_jsonl(OUTPUT_DIR / "annotations_no_persona_no_think.jsonl"))
+    ann_base = _filter_valid(load_jsonl(QWEN_VL_DIR / "annotations_baseline.jsonl"))
+    ann_np_think = _filter_valid(load_jsonl(QWEN_VL_DIR / "annotations_no_persona_think.jsonl"))
+    ann_np_no_think = _filter_valid(load_jsonl(QWEN_VL_DIR / "annotations_no_persona_no_think.jsonl"))
     return ann_base, ann_np_think, ann_np_no_think
 
 

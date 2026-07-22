@@ -27,6 +27,23 @@ build-backend = "hatchling.build"
 packages = ["src/persona_generator", "src/annotator"]
 
 [dependency-groups]
+# Local bf16 inference for the gemma sanity check (--backend hf).
+# Not needed to reproduce the published Ollama-based results.
+hf = [
+    "torch>=2.3.0",
+    # 5.8+ is required: earlier releases do not recognise the `gemma4`
+    # architecture and fail at from_pretrained with an "unknown model type" error.
+    "transformers>=5.8.1",
+    "accelerate>=0.34.0",
+    "pillow>=10.0.0",
+    # Gemma4Processor imports torchvision at load time; without it
+    # AutoProcessor.from_pretrained fails with a bare
+    # "Could not import module 'Gemma4Processor'".
+    "torchvision>=0.18.0",
+    # Qwen3-VL-8B-Thinking-FP8 dispatches to a finegrained-fp8 kernel that
+    # transformers loads from this package; without it generation raises.
+    "kernels>=0.15.2,<0.16.0",
+]
 dev = [
     "jupyter>=1.1.1",
     "matplotlib>=3.10.8",

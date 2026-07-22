@@ -14,7 +14,7 @@ from sklearn.metrics import (cohen_kappa_score, confusion_matrix, f1_score,
                              classification_report)
 
 from utils.common import (DATASET_JSON, DIST_CSV, ECO_ORDER, FIGURES_DIR,
-                          OUTPUT_DIR, PERS_ORDER, POL_ORDER, ROOT,
+                          OUTPUT_DIR, QWEN_VL_DIR, PERS_ORDER, POL_ORDER, ROOT,
                           SENT_COLORS_HEX, SENTIMENT_INT, SENTIMENT_ORDER,
                           bootstrap_mean_ci, fmt_ci, load_human_gt_modal,
                           load_jsonl, load_profile_map, modal_ratio, save_fig,
@@ -24,7 +24,7 @@ from utils.common import (DATASET_JSON, DIST_CSV, ECO_ORDER, FIGURES_DIR,
 # ── Loaders ──────────────────────────────────────────────────────────────────
 def load_inputs():
     """Load baseline annotations, human GT, profile map."""
-    df_base = load_jsonl(OUTPUT_DIR / "annotations_baseline.jsonl")
+    df_base = load_jsonl(QWEN_VL_DIR / "annotations_baseline.jsonl")
     if not df_base.empty:
         print(f"Loaded {len(df_base):,} records from annotations_baseline.jsonl")
     gt_modal = load_human_gt_modal()

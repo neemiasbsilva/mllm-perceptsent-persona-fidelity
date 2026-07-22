@@ -14,6 +14,12 @@ import seaborn as sns
 ROOT = Path(__file__).resolve().parents[2]
 FIGURES_DIR = ROOT / "figures"
 OUTPUT_DIR = ROOT / "outputs"
+
+# The published Qwen3-VL corpus, produced via Ollama.  It lives in its own
+# directory so later model arms (gemma4, temperature ablations) sit alongside it
+# as siblings rather than being mixed into one flat folder.
+QWEN_VL_DIR = OUTPUT_DIR / "qwen-vl"
+
 DATA_DIR = ROOT / "data"
 AGREEMENT_DIR = DATA_DIR / "perceptsent-agreement"
 DATASET_JSON = DATA_DIR / "perceptsent-raw" / "dataset.json"
