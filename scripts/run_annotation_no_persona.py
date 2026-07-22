@@ -5,8 +5,8 @@ conditioning, for both think=True (extended reasoning) and think=False
 (direct response) modes.
 
 Outputs are written to NEW files and never touch the existing baseline results:
-  outputs/annotations_no_persona_think.jsonl
-  outputs/annotations_no_persona_no_think.jsonl
+  outputs/qwen-vl/annotations_no_persona_think.jsonl
+  outputs/qwen-vl/annotations_no_persona_no_think.jsonl
   outputs/annotation_failures_no_persona.jsonl
 
 IMPORTANT — same image set as the baseline
@@ -18,23 +18,23 @@ Pass --baseline-jsonl so the no-persona run covers exactly the same
       --condition baseline --n-personas 1200 --n-images 50
 
   uv run python scripts/run_annotation_no_persona.py \\
-      --think --baseline-jsonl outputs/annotations_baseline.jsonl
+      --think --baseline-jsonl outputs/qwen-vl/annotations_baseline.jsonl
 
   uv run python scripts/run_annotation_no_persona.py \\
-      --no-think --baseline-jsonl outputs/annotations_baseline.jsonl
+      --no-think --baseline-jsonl outputs/qwen-vl/annotations_baseline.jsonl
 
 Usage examples
 --------------
 # Recommended: match the exact 50 images from the baseline experiment
 uv run python scripts/run_annotation_no_persona.py \\
-    --think --baseline-jsonl outputs/annotations_baseline.jsonl
+    --think --baseline-jsonl outputs/qwen-vl/annotations_baseline.jsonl
 
 uv run python scripts/run_annotation_no_persona.py \\
-    --no-think --baseline-jsonl outputs/annotations_baseline.jsonl
+    --no-think --baseline-jsonl outputs/qwen-vl/annotations_baseline.jsonl
 
 # Both conditions in sequence
 uv run python scripts/run_annotation_no_persona.py \\
-    --both --baseline-jsonl outputs/annotations_baseline.jsonl
+    --both --baseline-jsonl outputs/qwen-vl/annotations_baseline.jsonl
 
 # Smoke-test: 3 images, no baseline constraint
 uv run python scripts/run_annotation_no_persona.py \\
@@ -42,7 +42,7 @@ uv run python scripts/run_annotation_no_persona.py \\
 
 # Override Ollama concurrency (requires OLLAMA_NUM_PARALLEL set on the server)
 uv run python scripts/run_annotation_no_persona.py \\
-    --think --baseline-jsonl outputs/annotations_baseline.jsonl --max-concurrent 2
+    --think --baseline-jsonl outputs/qwen-vl/annotations_baseline.jsonl --max-concurrent 2
 """
 
 import argparse
@@ -128,6 +128,35 @@ def _parse_args() -> argparse.Namespace:
         help="Override NO_PERSONA_MODEL env var (default: qwen3-vl:8b).",
     )
     parser.add_argument(
+        "--backend",
+        choices=("ollama", "hf"),
+        default="ollama",
+        help=(
+            "Inference backend. 'ollama' reproduces the published run; 'hf' "
+            "runs local bf16 weights via transformers. Under 'hf' the think / "
+            "no-think distinction is driven by the chat template's "
+            "enable_thinking switch (honoured by e.g. gemma-4)."
+        ),
+    )
+    parser.add_argument(
+        "--published-parity",
+        action="store_true",
+        help=(
+            "Reproduce the effective configuration of the published corpus "
+            "(Ollama, only temperature and num_predict set). Requires "
+            "--backend ollama."
+        ),
+    )
+    parser.add_argument(
+        "--temperature",
+        type=float,
+        default=None,
+        help=(
+            "Sampling temperature (default: ANNOTATION_TEMPERATURE, 0.1). "
+            "0.0 decodes greedily, making every run identical."
+        ),
+    )
+    parser.add_argument(
         "--seed",
         type=int,
         default=None,
@@ -181,6 +210,10 @@ def _run_one(think: bool, args: argparse.Namespace, cfg: AnnotatorSettings) -> d
             limit=args.limit,
             baseline_jsonl=args.baseline_jsonl,
             n_runs=args.n_runs,
+            model=args.model,
+            temperature=args.temperature,
+            backend=args.backend,
+            published_parity=args.published_parity,
         )
     )
 
@@ -210,6 +243,8 @@ def main() -> None:
         overrides["random_seed"] = args.seed
     if args.model is not None:
         overrides["no_persona_model"] = args.model
+    if args.temperature is not None:
+        overrides["annotation_temperature"] = args.temperature
 
     cfg = AnnotatorSettings(**overrides)
     cfg.ensure_output_dirs()

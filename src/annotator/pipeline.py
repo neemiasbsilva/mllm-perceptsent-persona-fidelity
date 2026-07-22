@@ -16,6 +16,11 @@ images are stratified by ``sentiment × in_out_door``.
 Persona source
 --------------
 - ``baseline`` → ``outputs/personas_baseline.jsonl``  (flat demographic tags)
+
+Output layout
+-------------
+Each model arm writes to its own ``--output-dir``; the published Qwen3-VL corpus
+lives in ``outputs/qwen-vl/``.
 """
 
 import asyncio
@@ -29,6 +34,7 @@ import numpy as np
 
 from annotator.config import AnnotatorSettings, annotator_settings as default_cfg
 from annotator.graph import build_annotation_graph
+from annotator.nodes.hf_backend import HFBackendError
 from annotator.state import AnnotationState, CONDITIONS
 
 # Dummy persona record used for no-persona conditions (no demographic conditioning).
@@ -250,6 +256,9 @@ async def _annotate_one(
 
     try:
         final_state: AnnotationState = await graph.ainvoke(initial_state)
+    except HFBackendError:
+        # Missing weights or an occupied GPU: fail the run, not the triple.
+        raise
     except Exception as exc:
         log.error(
             "annotation_triple_error",
@@ -291,15 +300,41 @@ async def run_annotation_batch(
     n_personas: int = 200,
     n_images: int = 500,
     limit: int | None = None,
+    model: str | None = None,
+    think: bool = True,
+    temperature: float | None = None,
+    personas_jsonl: Path | None = None,
+    images_from_jsonl: Path | None = None,
+    backend: str = "ollama",
+    published_parity: bool = False,
 ) -> dict:
     """Annotate ``n_personas × n_images`` for a single condition.
 
     Args:
-        condition:  'baseline' | 'full_persona'
-        cfg:        Settings override (defaults to module singleton).
-        n_personas: Number of personas to sample (stratified).
-        n_images:   Number of unique images to sample (stratified).
-        limit:      If set, cap total triples (for smoke-testing).
+        condition:         'baseline' | 'full_persona'
+        cfg:               Settings override (defaults to module singleton).
+        n_personas:        Number of personas to sample (stratified).
+        n_images:          Number of unique images to sample (stratified).
+        limit:             If set, cap total triples (for smoke-testing).
+        model:             Ollama model tag.  When None the default annotator
+                           singleton is used, reproducing the published run
+                           exactly.  When set (e.g. ``'gemma4:e4b'``) a custom
+                           annotator node is built instead.
+        think:             Extended-thinking flag; only applies when *model* is set.
+        temperature:       Sampling temperature; only applies when *model* is set.
+                           Falls back to ``cfg.annotation_temperature``.
+        personas_jsonl:    Override the persona source file.  Use this to run a
+                           subset (e.g. the economic-status profiles) rather
+                           than the full 1,200-agent baseline.
+        images_from_jsonl: When provided, restrict the image set to exactly the
+                           image IDs present in that annotations JSONL, instead
+                           of drawing a fresh stratified sample.  Pass the
+                           published ``annotations_baseline.jsonl`` to pin the
+                           run to the same 50 images used in the paper.
+        backend:           ``'ollama'`` (default, as published) or ``'hf'`` for
+                           local bf16 weights.  With ``'hf'``, *model* is a
+                           HuggingFace repo id and inference is sequential, so
+                           ``annotation_max_concurrent`` should be left at 1.
 
     Returns:
         Summary dict: {condition, total, success, failed, duration_s}
@@ -315,7 +350,7 @@ async def run_annotation_batch(
     rng = np.random.default_rng(cfg.random_seed)
 
     # ── Load personas ─────────────────────────────────────────────────────────
-    personas_path = cfg.personas_baseline_jsonl
+    personas_path = personas_jsonl or cfg.personas_baseline_jsonl
     log.info("loading_personas", condition=condition, path=str(personas_path))
     personas = load_baseline_personas(personas_path)
 
@@ -325,7 +360,31 @@ async def run_annotation_batch(
     log.info("loaded_images", total_annotations=len(all_images))
 
     personas = _stratified_sample_personas(personas, n_personas, rng)
-    images   = _stratified_sample_images(all_images, n_images, rng)
+
+    if images_from_jsonl is not None:
+        # Pin to an existing run's image set so results are directly comparable.
+        pinned_ids = _load_image_ids_from_baseline(images_from_jsonl)
+        if not pinned_ids:
+            raise ValueError(
+                f"No image IDs found in {images_from_jsonl}. "
+                "Pass a populated annotations JSONL, or omit --images-from-jsonl "
+                "to draw a fresh stratified sample."
+            )
+        seen: set[str] = set()
+        images = []
+        for img in all_images:
+            if img["id"] in pinned_ids and img["id"] not in seen:
+                seen.add(img["id"])
+                images.append(img)
+        log.info(
+            "image_set_pinned",
+            source=str(images_from_jsonl),
+            pinned_ids=len(pinned_ids),
+            matched_images=len(images),
+        )
+    else:
+        images = _stratified_sample_images(all_images, n_images, rng)
+
     log.info(
         "sampled",
         condition=condition,
@@ -358,9 +417,29 @@ async def run_annotation_batch(
         )
 
     total = len(triples)
-    log.info("annotation_batch_start", condition=condition, total=total)
+    log.info(
+        "annotation_batch_start",
+        condition=condition,
+        total=total,
+        model=model or cfg.vision_model,
+        backend=backend,
+        published_parity=published_parity,
+        temperature=(
+            cfg.annotation_temperature if temperature is None else temperature
+        ),
+        think=think,
+    )
 
-    graph = build_annotation_graph()
+    # model=None keeps the published default annotator singleton untouched.
+    graph = (
+        build_annotation_graph(
+            model=model, think=think, cfg=cfg,
+            temperature=temperature, backend=backend,
+            published_parity=published_parity,
+        )
+        if model is not None
+        else build_annotation_graph()
+    )
 
     # Pre-load all selected images once to eliminate redundant per-triple disk I/O
     log.info("image_cache_preload_start", n_images=len(images))
@@ -454,15 +533,19 @@ async def run_no_persona_annotation_batch(
     limit: int | None = None,
     baseline_jsonl: Path | None = None,
     n_runs: int = 1,
+    model: str | None = None,
+    temperature: float | None = None,
+    backend: str = "ollama",
+    published_parity: bool = False,
 ) -> dict:
     """Annotate images with qwen3-vl:8b without any persona conditioning.
 
     One annotation is produced per image (no persona loop).  Results are
     written to separate JSONL files so existing baseline results are never
     modified:
-      - think=True  → ``outputs/annotations_no_persona_think.jsonl``
-      - think=False → ``outputs/annotations_no_persona_no_think.jsonl``
-    Failures → ``outputs/annotation_failures_no_persona.jsonl``
+      - think=True  → ``<output_dir>/annotations_no_persona_think.jsonl``
+      - think=False → ``<output_dir>/annotations_no_persona_no_think.jsonl``
+    Failures → ``<output_dir>/annotation_failures_no_persona.jsonl``
 
     Args:
         think:          When True, qwen3-vl:8b uses extended chain-of-thought.
@@ -482,6 +565,16 @@ async def run_no_persona_annotation_batch(
                         the file is never overwritten.  Re-running is safe:
                         already-completed pass/image pairs are skipped
                         automatically.
+        model:          Ollama model tag override; falls back to
+                        ``cfg.no_persona_model``.
+        temperature:    Sampling temperature; falls back to
+                        ``cfg.annotation_temperature``.
+        backend:        ``'ollama'`` (default, as published) or ``'hf'``.  Under
+                        ``'hf'`` the *think* flag drives the chat template's
+                        ``enable_thinking`` switch for models that support it
+                        (e.g. gemma-4), so the think / no-think variants are
+                        genuinely distinct; for models without it the two
+                        coincide.
 
     Returns:
         Summary dict: {condition, total, success, failed, duration_s, output}
@@ -526,7 +619,12 @@ async def run_no_persona_annotation_batch(
                    else cfg.annotations_no_persona_no_think_jsonl)
     failed_path = cfg.annotation_failures_no_persona_jsonl
 
-    graph = build_annotation_graph(model=cfg.no_persona_model, think=think, cfg=cfg)
+    resolved_model = model or cfg.no_persona_model
+    graph = build_annotation_graph(
+        model=resolved_model, think=think, cfg=cfg,
+        temperature=temperature, backend=backend,
+        published_parity=published_parity,
+    )
 
     log.info("image_cache_preload_start", n_images=len(images))
     image_cache = await _preload_image_cache(images, cfg.image_dir)
@@ -565,8 +663,11 @@ async def run_no_persona_annotation_batch(
                 run=run_idx,
                 n_runs=n_runs,
                 n_images=len(run_images),
-                model=cfg.no_persona_model,
+                model=resolved_model,
                 think=think,
+                temperature=(
+                    cfg.annotation_temperature if temperature is None else temperature
+                ),
             )
 
             if not run_images:

@@ -81,6 +81,41 @@ class AnnotatorSettings(Settings):
     Frees the inference slot sooner, improving parallel throughput.
     Set via ANNOTATION_NUM_PREDICT env var."""
 
+    annotation_temperature: float = 0.1
+    """Sampling temperature for the vision annotator.
+
+    The published experiment used 0.1.  The temperature ablation re-runs the
+    same personas and images at 0.0, where Ollama decodes greedily — note that
+    every agent of a given profile then shares one prompt and produces
+    identical output, so within-persona convergence becomes trivially 1.0.
+
+    Set via ANNOTATION_TEMPERATURE env var."""
+
+    hf_max_new_tokens: int = 512
+    """Generation cap for the HuggingFace backend.
+
+    Ollama takes ``annotation_num_predict = -1`` (unlimited), but transformers
+    needs a concrete bound.  Annotation JSON runs ~80-120 tokens; 512 leaves
+    room for the longer retry responses without letting a degenerate repetition
+    loop consume the run.  Set via HF_MAX_NEW_TOKENS env var."""
+
+    hf_parity_max_new_tokens: int = 2048
+    """Generation cap used by the HF backend under ``published_parity``.
+
+    The published run set ``num_predict = -1`` (unlimited).  transformers needs
+    a finite bound, so this stands in for it: high enough never to bind on an
+    ~80-120 token annotation, while still stopping a runaway repetition loop.
+    Set via HF_PARITY_MAX_NEW_TOKENS env var."""
+
+    hf_think_max_new_tokens: int = 2048
+    """Generation cap used by the HF backend when extended thinking is enabled.
+
+    With ``enable_thinking`` the model emits a reasoning channel (~800 tokens)
+    *before* the ~80-120 token annotation JSON, so the no-think caps would
+    truncate the answer.  2048 leaves ample room for both while still bounding a
+    runaway reasoning loop.  Applies regardless of ``published_parity``.
+    Set via HF_THINK_MAX_NEW_TOKENS env var."""
+
     # ── Output paths (override parent properties for annotation outputs) ──────
     @property
     def annotations_baseline_jsonl(self) -> Path:

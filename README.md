@@ -147,16 +147,16 @@ uv run python scripts/run_annotation.py \
 # think=True
 uv run python scripts/run_annotation_no_persona.py \
     --think \
-    --baseline-jsonl outputs/annotations_baseline.jsonl \
+    --baseline-jsonl outputs/qwen-vl/annotations_baseline.jsonl \
     --max-concurrent 1 \
-    --output-dir outputs/
+    --output-dir outputs/qwen-vl/
 
 # think=False
 uv run python scripts/run_annotation_no_persona.py \
     --no-think \
-    --baseline-jsonl outputs/annotations_baseline.jsonl \
+    --baseline-jsonl outputs/qwen-vl/annotations_baseline.jsonl \
     --max-concurrent 1 \
-    --output-dir outputs/
+    --output-dir outputs/qwen-vl/
 ```
 
 On Google Colab (T4 GPU), use `colab/setup_colab_no_persona.ipynb` — it handles Ollama installation, image extraction from Drive, and both conditions end-to-end.
@@ -220,7 +220,29 @@ Each image must be accessible as `data/raw_images/{image_id}.jpg`.
 
 ## Outputs
 
-Pre-computed results are included. Each line in `outputs/annotations_baseline.jsonl` is a JSON record:
+Each model arm lives in its own directory under `outputs/`, so later experiments sit
+alongside the published corpus rather than being mixed into one flat folder:
+
+```
+outputs/
+├── qwen-vl/                       # published corpus — Qwen3-VL:8b via Ollama, T=0.1
+│   ├── annotations_baseline.jsonl            59,708 records
+│   ├── annotations_no_persona_think.jsonl       250
+│   ├── annotations_no_persona_no_think.jsonl    250
+│   └── annotation_failures.jsonl                292
+├── gemma-4-E4B-it_t01/            # gemma4 sanity check, T=0.1   (run-gemma-sanity-check.sh
+│                                  #  + no-persona via run-gemma-no-persona.sh)
+├── gemma-4-E4B-it_t00/            # gemma4 temperature ablation  (run-temperature0-ablation.sh)
+├── Qwen3-VL-8B-Instruct_t00/      # Qwen temperature ablation    (run-temperature0-ablation.sh)
+├── qwen3vl-8b_t01_matched/        # matched control              (prepare-comparison-set.sh)
+└── personas_*.jsonl               # persona source files
+```
+
+`src/utils/common.py` exposes `QWEN_VL_DIR` for the published corpus and `OUTPUT_DIR`
+for the root. See [docs/running_gemma_and_temperature0.md](docs/running_gemma_and_temperature0.md)
+for the experiment runbook.
+
+Each line in `outputs/qwen-vl/annotations_baseline.jsonl` is a JSON record:
 
 ```json
 {
