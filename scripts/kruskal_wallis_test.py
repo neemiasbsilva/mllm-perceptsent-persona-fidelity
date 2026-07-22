@@ -9,7 +9,7 @@ Usage:
     python scripts/kruskal_wallis_test.py [--input <path>] [--output <path>]
 
 Example:
-    python scripts/kruskal_wallis_test.py --input outputs/annotations_baseline.jsonl
+    python scripts/kruskal_wallis_test.py --input outputs/qwen-vl/annotations_baseline.jsonl
     python scripts/kruskal_wallis_test.py  # uses defaults
 """
 
@@ -144,8 +144,8 @@ def main():
     parser.add_argument(
         '--input', '-i',
         type=str,
-        default='outputs/annotations_baseline.jsonl',
-        help='Path to annotations JSONL file (default: outputs/annotations_baseline.jsonl)'
+        default='outputs/qwen-vl/annotations_baseline.jsonl',
+        help='Path to annotations JSONL file (default: outputs/qwen-vl/annotations_baseline.jsonl)'
     )
     parser.add_argument(
         '--output', '-o',
