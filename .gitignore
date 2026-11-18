@@ -19,8 +19,10 @@ env/
 .env
 .env.local
 
-# Outputs — annotation files are tracked; the run log of every arm directory is not
-outputs/**/run.log
+# Outputs — the annotations of every run live in the Hugging Face dataset
+# (`scripts/hub_outputs.py push` and `pull`); git keeps the analysis tables only
+outputs/*
+!outputs/analysis/
 *ITS.md
 *.zip
 
