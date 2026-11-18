@@ -1,0 +1,13 @@
+*.sh text eol=lf
+*.py text eol=lf
+*.toml text eol=lf
+*.md text eol=lf
+*.tex text eol=lf
+*.json text eol=lf
+*.jsonl text eol=lf
+*.csv text eol=lf
+*.txt text eol=lf
+*.ipynb text eol=lf
+
+# The PerceptSent release as published, CRLF included, byte for byte.
+data/perceptsent-raw/dataset.json -text
