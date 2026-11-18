@@ -13,6 +13,8 @@ PROFILE_SET="${PROFILE_SET:-0300}"
 NEED_GIB="${NEED_GIB:-17}"
 OUT_ROOT="${OUT_ROOT:-outputs/extension}"
 LIMIT="${LIMIT:-}"
+PUSH_DEFAULT=1; [ -n "$LIMIT" ] && PUSH_DEFAULT=0
+PUSH="${PUSH:-$PUSH_DEFAULT}"
 
 FIDELITY_IDS="data/image_sets/fidelity.txt"
 PROFILE_IDS="data/image_sets/profiles_${PROFILE_SET}.txt"
@@ -37,6 +39,7 @@ echo "  Temperature : $TEMPERATURE    Reasoning: $THINK_TAG    Prompt: $PROMPT_V
 echo "  Stages      : $STAGES    (profile set: $PROFILE_SET)"
 echo "  Label probs : $LABEL_PROBS"
 echo "  Output      : $OUT_DIR"
+echo "  Push to Hub : $PUSH"
 [ -n "$LIMIT" ] && echo "  [SMOKE TEST] Limit: $LIMIT requests per stage"
 echo ""
 
@@ -51,6 +54,7 @@ if [ "${SKIP_GPU_CHECK:-0}" != "1" ]; then
   preflight_gpu_free "$NEED_GIB"
 fi
 preflight_backend hf "$MODEL"
+if [ "$PUSH" = "1" ]; then preflight_hub_push; fi
 
 OUTPUTS=""
 
@@ -71,6 +75,7 @@ case " $STAGES " in *" fidelity "*)
     --image-ids-file "$FIDELITY_IDS" \
     $THINK_ARG $COMMON_ARGS
   OUTPUTS="$OUTPUTS $OUT_DIR/annotations_no_persona_${THINK_TAG/nothink/no_think}.jsonl"
+  if [ "$PUSH" = "1" ]; then push_run_dir "$OUT_DIR"; fi
 ;; esac
 
 case " $STAGES " in *" profiles "*)
@@ -84,6 +89,7 @@ case " $STAGES " in *" profiles "*)
     --order image \
     $THINK_ARG $COMMON_ARGS
   OUTPUTS="$OUTPUTS $OUT_DIR/annotations_baseline.jsonl"
+  if [ "$PUSH" = "1" ]; then push_run_dir "$OUT_DIR"; fi
 ;; esac
 
 case " $STAGES " in *" no_persona_profiles "*)
@@ -93,6 +99,7 @@ case " $STAGES " in *" no_persona_profiles "*)
     --image-ids-file "$PROFILE_IDS" \
     $THINK_ARG $COMMON_ARGS
   OUTPUTS="$OUTPUTS $OUT_DIR/annotations_no_persona_${THINK_TAG/nothink/no_think}.jsonl"
+  if [ "$PUSH" = "1" ]; then push_run_dir "$OUT_DIR"; fi
 ;; esac
 
 echo ""

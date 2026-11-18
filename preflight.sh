@@ -59,6 +59,26 @@ PY
   esac
 }
 
+preflight_hub_push() {
+  echo "--- Preflight: Hugging Face dataset for the results"
+  if ! env -u HF_HUB_OFFLINE uv run python scripts/hub_outputs.py check; then
+    echo "  The results are pushed after every stage. Log in with a write token" >&2
+    echo "  (uv run hf auth login), or set PUSH=0 and push later from a node with internet:" >&2
+    echo "  uv run python scripts/hub_outputs.py push" >&2
+    exit 1
+  fi
+}
+
+push_run_dir() {
+  local run_dir="$1"
+  echo ""
+  echo "--- Push: $run_dir  ->  Hugging Face dataset"
+  if ! env -u HF_HUB_OFFLINE uv run python scripts/hub_outputs.py push "$run_dir"; then
+    echo "WARNING: the push failed; the files stay in $run_dir. Push them later:" >&2
+    echo "  uv run python scripts/hub_outputs.py push $run_dir" >&2
+  fi
+}
+
 report_output() {
   for f in "$@"; do
     [ -e "$f" ] || continue
