@@ -142,8 +142,8 @@ uv run python scripts/smoke_test_model.py --model google/gemma-4-31B-it --precis
 persona on the 3,296 images; the profile stage puts the 24 profiles on a profile set.
 Requests go image by image, so an interrupted run resumes where it stopped. A request
 that still fails after its retries goes to `annotation_failures.jsonl` and the stage goes
-on; running the same command again retries it, and a stage stops only when none of its
-requests succeeds. The profile
+on; running the same command again retries it, and a stage stops only when its file
+holds no annotation at all. The profile
 sets are nested and go in list order, so a run on 1,000 images holds the 300-image set
 complete once it passes its 300th image. After every stage the run pushes its directory
 to the Hugging Face dataset; a failed push leaves the files in place and says how to
