@@ -1,0 +1,138 @@
+{
+  "split": {
+    "br_tasks": 992,
+    "non_br_tasks": 1508,
+    "br_ratings": 9920,
+    "non_br_ratings": 15080,
+    "shared_images": 3270,
+    "shared_images_two_each": 2180
+  },
+  "n_boot": 2000,
+  "seed": 20261117,
+  "sentiment": {
+    "gap": -0.024643221202854233,
+    "ci_images": [
+      -0.05438455657492355,
+      0.0059511977573903484
+    ],
+    "ci_annotators": [
+      -0.14792100228459126,
+      0.1041368633600186
+    ],
+    "n_images": 3270,
+    "groups": {
+      "BR": {
+        "n_ratings": 8720,
+        "n_annotator_ids": 52,
+        "mean_score": 0.3475790010193766,
+        "extreme": 0.3603720693170224,
+        "neutral": 0.22563710499490428,
+        "distribution": {
+          "Negative": 0.1075688073394478,
+          "SlightlyNegative": 0.1784403669724752,
+          "Neutral": 0.22563710499490428,
+          "SlightlyPositive": 0.23555045871559815,
+          "Positive": 0.25280326197757463
+        }
+      },
+      "non-BR": {
+        "n_ratings": 7630,
+        "n_annotator_ids": 66,
+        "mean_score": 0.3722222222222211,
+        "extreme": 0.37071865443424973,
+        "neutral": 0.22010703363914408,
+        "distribution": {
+          "Negative": 0.10496941896024431,
+          "SlightlyNegative": 0.17925586136595362,
+          "Neutral": 0.22010703363914408,
+          "SlightlyPositive": 0.22991845056065252,
+          "Positive": 0.2657492354740054
+        }
+      }
+    },
+    "nemd_between_groups": 0.006160805300711201,
+    "heterogeneity": {
+      "variance_of_gap": 0.7377363109283379,
+      "expected_from_rating_noise": 0.7263925745334886,
+      "p_value": 0.25537231384307846
+    },
+    "by_stratum": {
+      "scene=Indoor": {
+        "estimate": -0.056079664570230614,
+        "lo": -0.18553459119496854,
+        "hi": 0.07549790356394115,
+        "n": 159
+      },
+      "scene=Outdoor": {
+        "estimate": -0.023036537019179258,
+        "lo": -0.05247910639665702,
+        "hi": 0.008098949962498611,
+        "n": 3111
+      },
+      "band=middle": {
+        "estimate": 0.012847222222222225,
+        "lo": -0.050095486111111094,
+        "hi": 0.07336588541666657,
+        "n": 960
+      },
+      "band=negative": {
+        "estimate": -0.07876275510204081,
+        "lo": -0.13765146683673468,
+        "hi": -0.01689519557823131,
+        "n": 784
+      },
+      "band=positive": {
+        "estimate": -0.020423765836609875,
+        "lo": -0.059907437745740505,
+        "hi": 0.017477610310179102,
+        "n": 1526
+      }
+    }
+  },
+  "sentiment_two_each": {
+    "gap": -0.07469418960244648,
+    "ci_images": [
+      -0.10703363914373089,
+      -0.042582186544342523
+    ],
+    "ci_annotators": [
+      -0.2035687767336151,
+      0.07133923331270182
+    ],
+    "n_images": 2180
+  },
+  "pair_agreement": {
+    "raw": {
+      "same_group": 0.2737559463132858,
+      "cross_group": 0.25807212028542303,
+      "difference": 0.015683826027862724,
+      "ci_images": [
+        0.009434006540944615,
+        0.021976766904519194
+      ],
+      "n_images": 3270
+    },
+    "form": {
+      "same_group": 0.27793280665987086,
+      "cross_group": 0.26242354740061163,
+      "difference": 0.015509259259259257,
+      "ci_images": [
+        0.009352765035677882,
+        0.02173315919130139
+      ],
+      "n_images": 3270
+    }
+  },
+  "tags": {
+    "raw": {
+      "n_tested": 30,
+      "n_differ_over_images": 24,
+      "n_differ_over_annotators": 12
+    },
+    "form": {
+      "n_tested": 37,
+      "n_differ_over_images": 25,
+      "n_differ_over_annotators": 14
+    }
+  }
+}
