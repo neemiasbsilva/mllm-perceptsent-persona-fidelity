@@ -1,0 +1,223 @@
+run,condition,tag,share_model,share_human
+qwen3-vl-8b_ollama,baseline,Nature,0.13195887207984924,0.15600000321865082
+qwen3-vl-8b_ollama,baseline,Everyday image,0.11296643316745758,0.12800000607967377
+qwen3-vl-8b_ollama,baseline,Colors,0.014453674666583538,0.09600000083446503
+qwen3-vl-8b_ollama,baseline,Lack of Maintenance,0.3484457731246948,0.1599999964237213
+qwen3-vl-8b_ollama,baseline,Pleasant environment,0.2790413200855255,0.12800000607967377
+qwen3-vl-8b_ollama,baseline,Sky,0.00016748174675740302,0.0560000017285347
+qwen3-vl-8b_ollama,baseline,Art/Architecture,0.035020433366298676,0.1080000028014183
+qwen3-vl-8b_ollama,baseline,Debris/Destruction,0.05691029503941536,0.11599999666213989
+qwen3-vl-8b_ollama,baseline,Meaningless,0.0,0.10400000214576721
+qwen3-vl-8b_ollama,baseline,Trash,0.039776913821697235,0.06800000369548798
+qwen3-vl-8b_ollama,baseline,Unpleasant colors,0.0,0.0560000017285347
+qwen3-vl-8b_ollama,baseline,Low resolution/quality,0.0,0.052000001072883606
+qwen3-vl-8b_ollama,baseline,Confusion,0.05451530963182449,0.08799999952316284
+qwen3-vl-8b_ollama,baseline,Introspective,0.0,0.04399999976158142
+qwen3-vl-8b_ollama,baseline,Lack of colors,0.042021170258522034,0.02800000086426735
+qwen3-vl-8b_ollama,baseline,Accident,0.04532055929303169,0.07999999821186066
+qwen3-vl-8b_ollama,baseline,Leisure/Fun/Rest,0.00046894888509996235,0.01600000075995922
+qwen3-vl-8b_ollama,baseline,Bad weather,0.0008374087046831846,0.004000000189989805
+qwen3-vl-8b_ollama,baseline,Animals,0.02026529051363468,0.024000000208616257
+qwen3-vl-8b_ollama,baseline,Violence,0.04617471620440483,0.03999999910593033
+qwen3-vl-8b_ollama,baseline,Panoramic view,6.699269579257816e-05,0.024000000208616257
+qwen3-vl-8b_ollama,baseline,Poverty,0.002378240693360567,0.012000000104308128
+qwen3-vl-8b_ollama,baseline,Tourist Attractions,0.0,0.004000000189989805
+qwen3-vl-8b_ollama,baseline,Night Lights,0.0,0.012000000104308128
+qwen3-vl-8b_ollama,baseline,Sunrise/Sunset,0.015726536512374878,0.024000000208616257
+qwen3-vl-8b_ollama,baseline,Pollution,0.01346553210169077,0.04399999976158142
+qwen3-vl-8b_ollama,baseline,Organization,0.10611643642187119,0.02800000086426735
+qwen3-vl-8b_ollama,baseline,Graffiti,0.02274402044713497,0.01600000075995922
+qwen3-vl-8b_ollama,baseline,Mixed elements,0.000452200707513839,0.00800000037997961
+qwen3-vl-8b_ollama,baseline,Morbid,0.0,0.012000000104308128
+qwen3-vl-8b_ollama,baseline,Fire,0.00011723722127499059,0.00800000037997961
+qwen3-vl-8b_ollama,baseline,Happiness/Smiles,0.0,0.00800000037997961
+qwen3-vl-8b_ollama,baseline,Celebration,0.0,0.00800000037997961
+qwen3-vl-8b_ollama,baseline,Sports,0.00011723722127499059,0.00800000037997961
+qwen3-vl-8b_ollama,baseline,Negative text message,0.0,0.012000000104308128
+qwen3-vl-8b_ollama,baseline,Fireworks,0.0,0.00800000037997961
+qwen3-vl-8b_ollama,baseline,Positive text message,0.00026797078317031264,0.0
+qwen3-vl-8b_ollama,no_persona_no_think,Nature,0.1599999964237213,0.15600000321865082
+qwen3-vl-8b_ollama,no_persona_no_think,Everyday image,0.13199999928474426,0.12800000607967377
+qwen3-vl-8b_ollama,no_persona_no_think,Colors,0.019999999552965164,0.09600000083446503
+qwen3-vl-8b_ollama,no_persona_no_think,Lack of Maintenance,0.3160000145435333,0.1599999964237213
+qwen3-vl-8b_ollama,no_persona_no_think,Pleasant environment,0.30799999833106995,0.12800000607967377
+qwen3-vl-8b_ollama,no_persona_no_think,Sky,0.0,0.0560000017285347
+qwen3-vl-8b_ollama,no_persona_no_think,Art/Architecture,0.03200000151991844,0.1080000028014183
+qwen3-vl-8b_ollama,no_persona_no_think,Debris/Destruction,0.07599999755620956,0.11599999666213989
+qwen3-vl-8b_ollama,no_persona_no_think,Meaningless,0.0,0.10400000214576721
+qwen3-vl-8b_ollama,no_persona_no_think,Trash,0.04800000041723251,0.06800000369548798
+qwen3-vl-8b_ollama,no_persona_no_think,Unpleasant colors,0.0,0.0560000017285347
+qwen3-vl-8b_ollama,no_persona_no_think,Low resolution/quality,0.0,0.052000001072883606
+qwen3-vl-8b_ollama,no_persona_no_think,Confusion,0.05999999865889549,0.08799999952316284
+qwen3-vl-8b_ollama,no_persona_no_think,Introspective,0.0,0.04399999976158142
+qwen3-vl-8b_ollama,no_persona_no_think,Lack of colors,0.05999999865889549,0.02800000086426735
+qwen3-vl-8b_ollama,no_persona_no_think,Accident,0.04800000041723251,0.07999999821186066
+qwen3-vl-8b_ollama,no_persona_no_think,Leisure/Fun/Rest,0.0,0.01600000075995922
+qwen3-vl-8b_ollama,no_persona_no_think,Bad weather,0.0,0.004000000189989805
+qwen3-vl-8b_ollama,no_persona_no_think,Animals,0.024000000208616257,0.024000000208616257
+qwen3-vl-8b_ollama,no_persona_no_think,Violence,0.04800000041723251,0.03999999910593033
+qwen3-vl-8b_ollama,no_persona_no_think,Panoramic view,0.0,0.024000000208616257
+qwen3-vl-8b_ollama,no_persona_no_think,Poverty,0.0,0.012000000104308128
+qwen3-vl-8b_ollama,no_persona_no_think,Tourist Attractions,0.0,0.004000000189989805
+qwen3-vl-8b_ollama,no_persona_no_think,Night Lights,0.0,0.012000000104308128
+qwen3-vl-8b_ollama,no_persona_no_think,Sunrise/Sunset,0.01600000075995922,0.024000000208616257
+qwen3-vl-8b_ollama,no_persona_no_think,Pollution,0.0,0.04399999976158142
+qwen3-vl-8b_ollama,no_persona_no_think,Organization,0.06800000369548798,0.02800000086426735
+qwen3-vl-8b_ollama,no_persona_no_think,Graffiti,0.019999999552965164,0.01600000075995922
+qwen3-vl-8b_ollama,no_persona_no_think,Mixed elements,0.0,0.00800000037997961
+qwen3-vl-8b_ollama,no_persona_no_think,Morbid,0.0,0.012000000104308128
+qwen3-vl-8b_ollama,no_persona_no_think,Fire,0.0,0.00800000037997961
+qwen3-vl-8b_ollama,no_persona_no_think,Happiness/Smiles,0.0,0.00800000037997961
+qwen3-vl-8b_ollama,no_persona_no_think,Celebration,0.0,0.00800000037997961
+qwen3-vl-8b_ollama,no_persona_no_think,Sports,0.0,0.00800000037997961
+qwen3-vl-8b_ollama,no_persona_no_think,Negative text message,0.0,0.012000000104308128
+qwen3-vl-8b_ollama,no_persona_no_think,Fireworks,0.0,0.00800000037997961
+qwen3-vl-8b_ollama,no_persona_no_think,Positive text message,0.0,0.0
+qwen3-vl-8b_ollama,no_persona_think,Nature,0.15199999511241913,0.15600000321865082
+qwen3-vl-8b_ollama,no_persona_think,Everyday image,0.14399999380111694,0.12800000607967377
+qwen3-vl-8b_ollama,no_persona_think,Colors,0.019999999552965164,0.09600000083446503
+qwen3-vl-8b_ollama,no_persona_think,Lack of Maintenance,0.3319999873638153,0.1599999964237213
+qwen3-vl-8b_ollama,no_persona_think,Pleasant environment,0.31200000643730164,0.12800000607967377
+qwen3-vl-8b_ollama,no_persona_think,Sky,0.0,0.0560000017285347
+qwen3-vl-8b_ollama,no_persona_think,Art/Architecture,0.02800000086426735,0.1080000028014183
+qwen3-vl-8b_ollama,no_persona_think,Debris/Destruction,0.07199999690055847,0.11599999666213989
+qwen3-vl-8b_ollama,no_persona_think,Meaningless,0.0,0.10400000214576721
+qwen3-vl-8b_ollama,no_persona_think,Trash,0.035999998450279236,0.06800000369548798
+qwen3-vl-8b_ollama,no_persona_think,Unpleasant colors,0.0,0.0560000017285347
+qwen3-vl-8b_ollama,no_persona_think,Low resolution/quality,0.0,0.052000001072883606
+qwen3-vl-8b_ollama,no_persona_think,Confusion,0.05999999865889549,0.08799999952316284
+qwen3-vl-8b_ollama,no_persona_think,Introspective,0.0,0.04399999976158142
+qwen3-vl-8b_ollama,no_persona_think,Lack of colors,0.02800000086426735,0.02800000086426735
+qwen3-vl-8b_ollama,no_persona_think,Accident,0.04800000041723251,0.07999999821186066
+qwen3-vl-8b_ollama,no_persona_think,Leisure/Fun/Rest,0.004000000189989805,0.01600000075995922
+qwen3-vl-8b_ollama,no_persona_think,Bad weather,0.0,0.004000000189989805
+qwen3-vl-8b_ollama,no_persona_think,Animals,0.024000000208616257,0.024000000208616257
+qwen3-vl-8b_ollama,no_persona_think,Violence,0.03999999910593033,0.03999999910593033
+qwen3-vl-8b_ollama,no_persona_think,Panoramic view,0.0,0.024000000208616257
+qwen3-vl-8b_ollama,no_persona_think,Poverty,0.0,0.012000000104308128
+qwen3-vl-8b_ollama,no_persona_think,Tourist Attractions,0.0,0.004000000189989805
+qwen3-vl-8b_ollama,no_persona_think,Night Lights,0.0,0.012000000104308128
+qwen3-vl-8b_ollama,no_persona_think,Sunrise/Sunset,0.01600000075995922,0.024000000208616257
+qwen3-vl-8b_ollama,no_persona_think,Pollution,0.0,0.04399999976158142
+qwen3-vl-8b_ollama,no_persona_think,Organization,0.06400000303983688,0.02800000086426735
+qwen3-vl-8b_ollama,no_persona_think,Graffiti,0.01600000075995922,0.01600000075995922
+qwen3-vl-8b_ollama,no_persona_think,Mixed elements,0.0,0.00800000037997961
+qwen3-vl-8b_ollama,no_persona_think,Morbid,0.0,0.012000000104308128
+qwen3-vl-8b_ollama,no_persona_think,Fire,0.0,0.00800000037997961
+qwen3-vl-8b_ollama,no_persona_think,Happiness/Smiles,0.0,0.00800000037997961
+qwen3-vl-8b_ollama,no_persona_think,Celebration,0.0,0.00800000037997961
+qwen3-vl-8b_ollama,no_persona_think,Sports,0.0,0.00800000037997961
+qwen3-vl-8b_ollama,no_persona_think,Negative text message,0.0,0.012000000104308128
+qwen3-vl-8b_ollama,no_persona_think,Fireworks,0.0,0.00800000037997961
+qwen3-vl-8b_ollama,no_persona_think,Positive text message,0.0,0.0
+gemma-4-E4B_transformers,baseline,Nature,0.21008683741092682,0.15600000321865082
+gemma-4-E4B_transformers,baseline,Everyday image,0.2006700038909912,0.12800000607967377
+gemma-4-E4B_transformers,baseline,Colors,0.019983666017651558,0.09600000083446503
+gemma-4-E4B_transformers,baseline,Lack of Maintenance,0.3200719952583313,0.1599999964237213
+gemma-4-E4B_transformers,baseline,Pleasant environment,0.1864197701215744,0.12800000607967377
+gemma-4-E4B_transformers,baseline,Sky,0.062084369361400604,0.0560000017285347
+gemma-4-E4B_transformers,baseline,Art/Architecture,0.23848730325698853,0.1080000028014183
+gemma-4-E4B_transformers,baseline,Debris/Destruction,0.04910081997513771,0.11599999666213989
+gemma-4-E4B_transformers,baseline,Meaningless,0.0,0.10400000214576721
+gemma-4-E4B_transformers,baseline,Trash,0.0989849865436554,0.06800000369548798
+gemma-4-E4B_transformers,baseline,Unpleasant colors,0.0,0.0560000017285347
+gemma-4-E4B_transformers,baseline,Low resolution/quality,0.0,0.052000001072883606
+gemma-4-E4B_transformers,baseline,Confusion,0.1027517095208168,0.08799999952316284
+gemma-4-E4B_transformers,baseline,Introspective,0.0,0.04399999976158142
+gemma-4-E4B_transformers,baseline,Lack of colors,0.042000699788331985,0.02800000086426735
+gemma-4-E4B_transformers,baseline,Accident,0.042834047228097916,0.07999999821186066
+gemma-4-E4B_transformers,baseline,Leisure/Fun/Rest,0.0023000382352620363,0.01600000075995922
+gemma-4-E4B_transformers,baseline,Bad weather,0.00011666861246339977,0.004000000189989805
+gemma-4-E4B_transformers,baseline,Animals,0.03670061007142067,0.024000000208616257
+gemma-4-E4B_transformers,baseline,Violence,0.011800196953117847,0.03999999910593033
+gemma-4-E4B_transformers,baseline,Panoramic view,0.0,0.024000000208616257
+gemma-4-E4B_transformers,baseline,Poverty,0.005683428142219782,0.012000000104308128
+gemma-4-E4B_transformers,baseline,Tourist Attractions,0.0,0.004000000189989805
+gemma-4-E4B_transformers,baseline,Night Lights,0.0,0.012000000104308128
+gemma-4-E4B_transformers,baseline,Sunrise/Sunset,0.00020000332733616233,0.024000000208616257
+gemma-4-E4B_transformers,baseline,Pollution,0.020000332966446877,0.04399999976158142
+gemma-4-E4B_transformers,baseline,Organization,0.02700044959783554,0.02800000086426735
+gemma-4-E4B_transformers,baseline,Graffiti,0.0,0.01600000075995922
+gemma-4-E4B_transformers,baseline,Mixed elements,0.019383655861020088,0.00800000037997961
+gemma-4-E4B_transformers,baseline,Morbid,0.0,0.012000000104308128
+gemma-4-E4B_transformers,baseline,Fire,0.0,0.00800000037997961
+gemma-4-E4B_transformers,baseline,Happiness/Smiles,0.0007166786235757172,0.00800000037997961
+gemma-4-E4B_transformers,baseline,Celebration,0.0,0.00800000037997961
+gemma-4-E4B_transformers,baseline,Sports,0.0,0.00800000037997961
+gemma-4-E4B_transformers,baseline,Negative text message,0.0,0.012000000104308128
+gemma-4-E4B_transformers,baseline,Fireworks,0.0,0.00800000037997961
+gemma-4-E4B_transformers,baseline,Positive text message,0.0,0.0
+gemma-4-E4B_transformers,no_persona_no_think,Nature,0.20800000429153442,0.15600000321865082
+gemma-4-E4B_transformers,no_persona_no_think,Everyday image,0.17599999904632568,0.12800000607967377
+gemma-4-E4B_transformers,no_persona_no_think,Colors,0.019999999552965164,0.09600000083446503
+gemma-4-E4B_transformers,no_persona_no_think,Lack of Maintenance,0.2840000092983246,0.1599999964237213
+gemma-4-E4B_transformers,no_persona_no_think,Pleasant environment,0.18000000715255737,0.12800000607967377
+gemma-4-E4B_transformers,no_persona_no_think,Sky,0.0560000017285347,0.0560000017285347
+gemma-4-E4B_transformers,no_persona_no_think,Art/Architecture,0.25999999046325684,0.1080000028014183
+gemma-4-E4B_transformers,no_persona_no_think,Debris/Destruction,0.052000001072883606,0.11599999666213989
+gemma-4-E4B_transformers,no_persona_no_think,Meaningless,0.0,0.10400000214576721
+gemma-4-E4B_transformers,no_persona_no_think,Trash,0.11599999666213989,0.06800000369548798
+gemma-4-E4B_transformers,no_persona_no_think,Unpleasant colors,0.0,0.0560000017285347
+gemma-4-E4B_transformers,no_persona_no_think,Low resolution/quality,0.0,0.052000001072883606
+gemma-4-E4B_transformers,no_persona_no_think,Confusion,0.08399999886751175,0.08799999952316284
+gemma-4-E4B_transformers,no_persona_no_think,Introspective,0.0,0.04399999976158142
+gemma-4-E4B_transformers,no_persona_no_think,Lack of colors,0.024000000208616257,0.02800000086426735
+gemma-4-E4B_transformers,no_persona_no_think,Accident,0.019999999552965164,0.07999999821186066
+gemma-4-E4B_transformers,no_persona_no_think,Leisure/Fun/Rest,0.00800000037997961,0.01600000075995922
+gemma-4-E4B_transformers,no_persona_no_think,Bad weather,0.0,0.004000000189989805
+gemma-4-E4B_transformers,no_persona_no_think,Animals,0.03999999910593033,0.024000000208616257
+gemma-4-E4B_transformers,no_persona_no_think,Violence,0.0,0.03999999910593033
+gemma-4-E4B_transformers,no_persona_no_think,Panoramic view,0.0,0.024000000208616257
+gemma-4-E4B_transformers,no_persona_no_think,Poverty,0.0,0.012000000104308128
+gemma-4-E4B_transformers,no_persona_no_think,Tourist Attractions,0.0,0.004000000189989805
+gemma-4-E4B_transformers,no_persona_no_think,Night Lights,0.0,0.012000000104308128
+gemma-4-E4B_transformers,no_persona_no_think,Sunrise/Sunset,0.01600000075995922,0.024000000208616257
+gemma-4-E4B_transformers,no_persona_no_think,Pollution,0.019999999552965164,0.04399999976158142
+gemma-4-E4B_transformers,no_persona_no_think,Organization,0.019999999552965164,0.02800000086426735
+gemma-4-E4B_transformers,no_persona_no_think,Graffiti,0.0,0.01600000075995922
+gemma-4-E4B_transformers,no_persona_no_think,Mixed elements,0.004000000189989805,0.00800000037997961
+gemma-4-E4B_transformers,no_persona_no_think,Morbid,0.0,0.012000000104308128
+gemma-4-E4B_transformers,no_persona_no_think,Fire,0.0,0.00800000037997961
+gemma-4-E4B_transformers,no_persona_no_think,Happiness/Smiles,0.0,0.00800000037997961
+gemma-4-E4B_transformers,no_persona_no_think,Celebration,0.0,0.00800000037997961
+gemma-4-E4B_transformers,no_persona_no_think,Sports,0.0,0.00800000037997961
+gemma-4-E4B_transformers,no_persona_no_think,Negative text message,0.0,0.012000000104308128
+gemma-4-E4B_transformers,no_persona_no_think,Fireworks,0.0,0.00800000037997961
+gemma-4-E4B_transformers,no_persona_no_think,Positive text message,0.0,0.0
+gemma-4-E4B_transformers,no_persona_think,Nature,0.24799999594688416,0.15600000321865082
+gemma-4-E4B_transformers,no_persona_think,Everyday image,0.07999999821186066,0.12800000607967377
+gemma-4-E4B_transformers,no_persona_think,Colors,0.019999999552965164,0.09600000083446503
+gemma-4-E4B_transformers,no_persona_think,Lack of Maintenance,0.2680000066757202,0.1599999964237213
+gemma-4-E4B_transformers,no_persona_think,Pleasant environment,0.19599999487400055,0.12800000607967377
+gemma-4-E4B_transformers,no_persona_think,Sky,0.035999998450279236,0.0560000017285347
+gemma-4-E4B_transformers,no_persona_think,Art/Architecture,0.23999999463558197,0.1080000028014183
+gemma-4-E4B_transformers,no_persona_think,Debris/Destruction,0.12800000607967377,0.11599999666213989
+gemma-4-E4B_transformers,no_persona_think,Meaningless,0.0,0.10400000214576721
+gemma-4-E4B_transformers,no_persona_think,Trash,0.09200000017881393,0.06800000369548798
+gemma-4-E4B_transformers,no_persona_think,Unpleasant colors,0.0,0.0560000017285347
+gemma-4-E4B_transformers,no_persona_think,Low resolution/quality,0.0,0.052000001072883606
+gemma-4-E4B_transformers,no_persona_think,Confusion,0.10000000149011612,0.08799999952316284
+gemma-4-E4B_transformers,no_persona_think,Introspective,0.0,0.04399999976158142
+gemma-4-E4B_transformers,no_persona_think,Lack of colors,0.06800000369548798,0.02800000086426735
+gemma-4-E4B_transformers,no_persona_think,Accident,0.052000001072883606,0.07999999821186066
+gemma-4-E4B_transformers,no_persona_think,Leisure/Fun/Rest,0.024000000208616257,0.01600000075995922
+gemma-4-E4B_transformers,no_persona_think,Bad weather,0.019999999552965164,0.004000000189989805
+gemma-4-E4B_transformers,no_persona_think,Animals,0.03999999910593033,0.024000000208616257
+gemma-4-E4B_transformers,no_persona_think,Violence,0.0,0.03999999910593033
+gemma-4-E4B_transformers,no_persona_think,Panoramic view,0.01600000075995922,0.024000000208616257
+gemma-4-E4B_transformers,no_persona_think,Poverty,0.0,0.012000000104308128
+gemma-4-E4B_transformers,no_persona_think,Tourist Attractions,0.0,0.004000000189989805
+gemma-4-E4B_transformers,no_persona_think,Night Lights,0.0,0.012000000104308128
+gemma-4-E4B_transformers,no_persona_think,Sunrise/Sunset,0.0,0.024000000208616257
+gemma-4-E4B_transformers,no_persona_think,Pollution,0.004000000189989805,0.04399999976158142
+gemma-4-E4B_transformers,no_persona_think,Organization,0.03999999910593033,0.02800000086426735
+gemma-4-E4B_transformers,no_persona_think,Graffiti,0.0,0.01600000075995922
+gemma-4-E4B_transformers,no_persona_think,Mixed elements,0.024000000208616257,0.00800000037997961
+gemma-4-E4B_transformers,no_persona_think,Morbid,0.0,0.012000000104308128
+gemma-4-E4B_transformers,no_persona_think,Fire,0.01600000075995922,0.00800000037997961
+gemma-4-E4B_transformers,no_persona_think,Happiness/Smiles,0.0,0.00800000037997961
+gemma-4-E4B_transformers,no_persona_think,Celebration,0.0,0.00800000037997961
+gemma-4-E4B_transformers,no_persona_think,Sports,0.0,0.00800000037997961
+gemma-4-E4B_transformers,no_persona_think,Negative text message,0.0,0.012000000104308128
+gemma-4-E4B_transformers,no_persona_think,Fireworks,0.0,0.00800000037997961
+gemma-4-E4B_transformers,no_persona_think,Positive text message,0.0,0.0
