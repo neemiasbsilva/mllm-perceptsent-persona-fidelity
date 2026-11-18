@@ -6,7 +6,7 @@
 ![Transformers](https://img.shields.io/badge/Transformers-5.14-FFD21E?logo=huggingface&logoColor=black)
 ![LangGraph](https://img.shields.io/badge/LangGraph-1.0-1C3C3C?logo=langchain&logoColor=white)
 ![Data](https://img.shields.io/badge/data-Hugging%20Face-FFD21E?logo=huggingface&logoColor=black)
-![tests](https://img.shields.io/badge/tests-120-4c1)
+![tests](https://img.shields.io/badge/tests-137-4c1)
 ![License](https://img.shields.io/badge/license-CC%20BY%204.0-lightgrey)
 
 Persona prompts change what multimodal LLMs say about urban scenes, but a change is not
@@ -38,17 +38,22 @@ src/annotator/       annotation pipeline: prompts, transformers and Ollama backe
 src/perceptsent/     human reference: groups, image sets, tag map, statistics, fidelity
                      measures, plates
 scripts/             run_annotation*.py, smoke_test_model.py, build_*.py, analyze_*.py,
-                     hub_inputs.py
-run-extension.sh     the runs of one model on the cluster
+                     hub_inputs.py (images), hub_outputs.py (annotations)
+run-all.sh           every run of the paper, in order, on one GPU
+run-extension.sh     the runs of one model
 run-serving-setup-check.sh
                      one setting changed at a time on the 50 workshop images
 data/                PerceptSent ratings, prompt vocabulary, image lists, persona files,
                      tag map
-outputs/             the two corpora of the earlier papers; analysis tables
+outputs/analysis/    analysis tables; the annotations of the runs are in the Hugging Face
+                     dataset and land in outputs/ when pulled
 notebooks/           one notebook per analysis, drawing the plates
 figures/             the plates, PDF and PNG
-tests/               120 tests that load no model and reach no network
+tests/               137 tests that load no model and reach no network
 ```
+
+Git holds the code, the commands and the inputs the runs need. Images and annotations
+live in the private Hugging Face dataset, and the scripts move them in and out.
 
 ## Installation
 
@@ -75,6 +80,7 @@ plotting stack, `dev` pytest; the tests need `hf`.
 | Image lists | `data/image_sets/*.txt` and `manifest.json` with the seed, strata and SHA-256 of every list |
 | Persona files | `data/personas/nationality.jsonl`, `data/personas/profiles_24.jsonl` |
 | Images | private Hugging Face dataset [`neemiasbsilva/mllm-perceptsent-persona-fidelity`](https://huggingface.co/datasets/neemiasbsilva/mllm-perceptsent-persona-fidelity): `raw_images.tar`, exactly the 3,296 images of the lists, with their SHA-256 |
+| Annotations | the same dataset, under `outputs/` at the paths the runs write: the corpora of the earlier papers (`outputs/qwen-vl/`, `outputs/gemma-4-E4B-it_t01/`) and every run of this study (`outputs/extension/<arm>/`, `outputs/serving_setup/<arm>/`) |
 | Per-task BR flags | `data/private/br_assignment_hashes.json`, derived from the raw Brazilian file; not in git, unreleased until the PerceptSent authors agree. Only the analyses need it |
 | Checkpoints | the public Hugging Face repositories of the four models |
 
@@ -90,6 +96,24 @@ uv run python scripts/hub_inputs.py pull       # 296 MiB -> data/raw_images/, ch
 every image of every list against its checksum; `--local-dir` unpacks it elsewhere. When
 the dataset holds the BR flags, `pull` puts them in `data/private/` as well; otherwise
 copy that file by hand where the analyses run.
+
+The annotations move with `scripts/hub_outputs.py`, which needs a token that can write
+to the dataset for `push`:
+
+```bash
+uv run python scripts/hub_outputs.py check                 # the token can push
+uv run python scripts/hub_outputs.py push --dry-run        # what the Hub lacks, by file
+uv run python scripts/hub_outputs.py push                  # every run directory in outputs/
+uv run python scripts/hub_outputs.py push outputs/extension/<arm>
+uv run python scripts/hub_outputs.py pull                  # every run, at main
+uv run python scripts/hub_outputs.py pull outputs/qwen-vl --revision <commit>
+```
+
+`push` uploads the `*.jsonl` files and the `run_manifest.json` of each run directory that
+differ from the Hub, never `run.log`, `outputs/analysis/` or `outputs/smoke/`, and never
+deletes a file on the Hub. It snapshots each file up to its last complete record, so it is
+safe while a run is still writing. `pull` keeps a local file that differs from the Hub,
+such as a run still in progress, unless `--force` is given.
 
 The checkpoints download into `$HF_HOME` the first time a run loads them. On a cluster
 whose GPU nodes have no internet, fetch them on the login node first:
@@ -116,7 +140,14 @@ uv run python scripts/smoke_test_model.py --model google/gemma-4-31B-it --precis
 
 **2. Run** each model once. The fidelity stage puts the two nationality personas and no
 persona on the 3,296 images; the profile stage puts the 24 profiles on a profile set.
-Requests go image by image, so an interrupted run resumes where it stopped.
+Requests go image by image, so an interrupted run resumes where it stopped. A request
+that still fails after its retries goes to `annotation_failures.jsonl` and the stage goes
+on; running the same command again retries it, and a stage stops only when none of its
+requests succeeds. The profile
+sets are nested and go in list order, so a run on 1,000 images holds the 300-image set
+complete once it passes its 300th image. After every stage the run pushes its directory
+to the Hugging Face dataset; a failed push leaves the files in place and says how to
+push them later.
 
 ```bash
 MODEL=Qwen/Qwen3-VL-8B-Instruct bash run-extension.sh
@@ -139,11 +170,55 @@ MODEL=google/gemma-4-E4B-it STAGES=profiles PROFILE_SET=1000 bash run-extension.
 | `NEED_GIB` | `17` | GPU memory the run checks for |
 | `OUT_ROOT` | `outputs/extension` | |
 | `LIMIT` | | cap of requests per stage |
+| `PUSH` | `1` (`0` with `LIMIT`) | push the run directory to the dataset after every stage |
 
 Each run writes to `outputs/extension/<model>__<precision>__t<temperature>__<reasoning>/`.
 Its `run_manifest.json` records the model, the checkpoint revision, the precision, the
 prompt hash, the persona and image files with their hashes and the package versions, and
 refuses a second arm in the same directory.
+
+**The whole queue in one `screen` session.** `run-all.sh` runs every stage the paper
+needs on one GPU, in the order the results are wanted: the smoke tests of the four models,
+then of the two reasoning settings at the 4,096-token cap of the serving-setup check (a
+FAIL stops the queue), the fidelity stage of each model, the serving-setup check, then the
+24 profiles on 1,000 images. The small models
+run in bf16, the large ones in 4-bit on a 32 GB card. At the rates of the paper's budget
+that is about 50 GPU-hours for the fidelity stage, 15 for the serving setup and 120 for
+the profiles.
+
+```bash
+screen -S persona -L -Logfile "$HOME/persona-queue.log"
+cd mllm-perceptsent-persona-fidelity
+git pull --ff-only
+uv sync --locked --all-groups
+uv run python scripts/hub_outputs.py check
+uv run python scripts/hub_inputs.py pull
+bash run-all.sh
+```
+
+`Ctrl-a d` detaches and leaves the queue running; `screen -r persona` reattaches and
+`tail -f "$HOME/persona-queue.log"` follows it from outside. To resume after a stop, leave
+out the steps that are done; each stage skips the annotations it already holds:
+
+```bash
+STEPS="smoke_reasoning fidelity serving_setup profiles" bash run-all.sh
+STEPS="fidelity serving_setup profiles" bash run-all.sh
+STEPS="profiles" bash run-all.sh
+LARGE_MODELS="google/gemma-4-31B-it Qwen/Qwen3.6-27B" bash run-all.sh
+```
+
+| Variable | Default | |
+|---|---|---|
+| `STEPS` | `smoke smoke_reasoning fidelity serving_setup profiles` | in this order |
+| `SMALL_MODELS` | `Qwen/Qwen3-VL-8B-Instruct google/gemma-4-E4B-it` | bf16 |
+| `LARGE_MODELS` | `google/gemma-4-31B-it Qwen/Qwen3.8-27B` | `LARGE_PRECISION` |
+| `LARGE_PRECISION` | `4bit` | `bf16` with `LARGE_NEED_GIB=64` on an 80 GB card |
+| `THINKING_MODELS` | `Qwen/Qwen3-VL-8B-Thinking google/gemma-4-E4B-it` | the `smoke_reasoning` step |
+| `HF_THINK_MAX_NEW_TOKENS` | `4096` | reasoning cap of `smoke_reasoning` and the serving-setup check |
+| `FINAL_PROFILE_SET` | `1000` | |
+
+On a cluster whose GPU nodes have no internet, set `PUSH=0` and push from the login node
+with `uv run python scripts/hub_outputs.py push`.
 
 **3. Serving setup.** The workshop reported 77% extreme labels for Qwen3-VL-8B under
 Ollama; transformers gives 41% on a slice of the same profiles and images. This check changes one
@@ -155,9 +230,11 @@ example, and a shuffled vocabulary.
 bash run-serving-setup-check.sh
 ```
 
-**4. Analyses** need no GPU and pick up every run under `outputs/extension/`:
+**4. Analyses** need no GPU and pick up every run under `outputs/extension/`. Pull the
+annotations first; the analyses refuse to run without the corpora of the earlier papers:
 
 ```bash
+uv run python scripts/hub_outputs.py pull
 uv run python scripts/analyze_human_groups.py   # outputs/analysis/human_groups/
 uv run python scripts/analyze_per_image.py      # outputs/analysis/per_image/
 uv run python scripts/analyze_perceptions.py    # outputs/analysis/perceptions/
