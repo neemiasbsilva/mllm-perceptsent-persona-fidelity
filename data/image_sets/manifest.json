@@ -1,6 +1,6 @@
 {
   "seed": 42,
-  "workshop_corpus": "/Users/neemiasbuceli/Documents/phd/mllm-perceptsent-persona-fidelity/outputs/qwen-vl/annotations_baseline.jsonl",
+  "workshop_corpus": "outputs/qwen-vl/annotations_baseline.jsonl",
   "stratification": "scene (majority of raters) x band of the mean human rating (negative <= -0.6, positive >= +0.6, middle otherwise)",
   "sets": {
     "fidelity": {
