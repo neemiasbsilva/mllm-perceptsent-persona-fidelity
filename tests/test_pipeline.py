@@ -164,10 +164,15 @@ def test_resume_skips_what_is_done_and_the_manifest_records_the_arm(workspace):
     assert entry["last_summary"]["success"] == 4
 
 
-def test_a_run_fails_only_when_no_request_succeeded():
-    assert not pipeline.nothing_succeeded({"success": 6583, "failed": 9})
-    assert not pipeline.nothing_succeeded({"success": 0, "failed": 0})
-    assert pipeline.nothing_succeeded({"success": 0, "failed": 3})
+def test_a_stage_fails_only_when_its_output_holds_no_annotation(tmp_path):
+    output = tmp_path / "annotations_nationality.jsonl"
+    summary = {"success": 0, "failed": 7, "output": str(output)}
+    assert pipeline.nothing_annotated(summary)
+    output.write_text("")
+    assert pipeline.nothing_annotated(summary)
+    assert not pipeline.nothing_annotated({**summary, "failed": 0})
+    output.write_text('{"annotation_id": "a"}\n')
+    assert not pipeline.nothing_annotated(summary)
 
 
 def test_a_second_arm_cannot_reuse_the_directory(workspace):

@@ -7,7 +7,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 from annotator.config import AnnotatorSettings
 from annotator.manifest import RunManifestError
-from annotator.pipeline import nothing_succeeded, run_no_persona_annotation_batch
+from annotator.pipeline import nothing_annotated, run_no_persona_annotation_batch
 from annotator.state import PROMPT_VARIANTS
 from annotator.logging_config import configure_logging, get_logger
 
@@ -255,7 +255,7 @@ def main() -> None:
     failed_total = sum(summary["failed"] for summary in summaries)
     if failed_total > 0:
         print(f"  {failed_total} failed requests are retried when the same command runs again")
-    if any(nothing_succeeded(summary) for summary in summaries):
+    if any(nothing_annotated(summary) for summary in summaries):
         sys.exit(1)
 
 

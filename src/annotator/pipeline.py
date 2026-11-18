@@ -251,8 +251,9 @@ def _build_annotation_id(persona_id: str, image_id: str, condition: str) -> str:
     return f"p{prefix}_img_{image_id}_{condition}"
 
 
-def nothing_succeeded(summary: dict) -> bool:
-    return summary["failed"] > 0 and summary["success"] == 0
+def nothing_annotated(summary: dict) -> bool:
+    output = Path(summary["output"])
+    return summary["failed"] > 0 and not (output.exists() and output.stat().st_size > 0)
 
 
 def _serialize_result(state: AnnotationState, persona: dict) -> dict:
