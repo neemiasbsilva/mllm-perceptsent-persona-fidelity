@@ -1,19 +1,3 @@
-"""Write the perception tag map to ``data/perception_tag_map.csv`` for review.
-
-One row per distinct label found in the vocabulary, in the human ratings or in
-any annotation corpus, with its lexical key, category, form option, the basis
-of the assignment and how often each source uses it.  Rows are sorted by use, so
-checking the first hundred or so covers almost all tag uses.
-
-The map itself lives in ``src/perceptsent/tags.py``.  To correct a row, add the
-label and the right category to ``data/perception_tag_overrides.csv`` (columns
-``label,category``) and run this script again.
-
-Usage
------
-uv run python scripts/build_tag_map.py
-"""
-
 import argparse
 import csv
 import json
@@ -30,7 +14,7 @@ from perceptsent.tags import TAG_MAP_CSV, build_tag_map
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+        description="Write the perception tag map to data/perception_tag_map.csv."
     )
     parser.add_argument("--output", type=Path, default=TAG_MAP_CSV)
     args = parser.parse_args()
@@ -52,7 +36,6 @@ def main() -> None:
                         counts.update(json.loads(line).get("predicted_perceptions") or [])
         usage[name] = counts
 
-    # The vocabulary column marks membership; it must not affect the ordering.
     rows = build_tag_map({k: v for k, v in usage.items() if k != "vocabulary"})
     in_vocabulary = set(vocabulary)
     for row in rows:

@@ -1,22 +1,3 @@
-"""Fidelity of the BR and counterpart personas against real annotators
-(plan section 3.5).
-
-Needs a run directory with ``annotations_nationality.jsonl`` and a no-persona
-file, as produced by the ``fidelity`` stage of ``run-extension.sh``.  For each
-such run: closeness of every condition to every annotator group, the gap
-between the two personas against the gap between the two groups, and the same
-two questions on perception tags.
-
-Writes ``outputs/analysis/fidelity/<run>/``: ``summary.json``,
-``closeness_sentiment.csv``, ``closeness_perceptions.csv``,
-``perception_gaps.csv`` and ``report.md``.
-
-Usage
------
-uv run python scripts/analyze_fidelity.py
-uv run python scripts/analyze_fidelity.py --run my_arm=outputs/extension/some_arm
-"""
-
 import argparse
 import json
 import sys
@@ -45,7 +26,6 @@ PERSONAS = ROOT / "data" / "personas" / "nationality.jsonl"
 
 
 def persona_groups(path: Path) -> dict[str, dict]:
-    """persona_id → {'group': BR or non-BR, 'nationality': ...}."""
     out = {}
     for line in path.read_text(encoding="utf-8").splitlines():
         if line.strip():
@@ -180,7 +160,7 @@ def _report(name: str, result: dict) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+        description="Closeness and difference of the nationality personas against both groups."
     )
     parser.add_argument("--run", action="append", default=[], metavar="NAME=PATH")
     parser.add_argument("--personas", type=Path, default=PERSONAS)

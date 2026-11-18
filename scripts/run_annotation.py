@@ -1,34 +1,3 @@
-"""CLI entry point for the image annotation pipeline (Phase 2).
-
-Runs the baseline condition over a stratified sample of 1,200 personas × 50 images,
-writing results to outputs/qwen-vl/annotations_baseline.jsonl.
-
-Pre-computed results are already available in outputs/qwen-vl/annotations_baseline.jsonl
-(59,708 successful annotations, 292 failures, 0.49% failure rate).
-
-Usage examples
---------------
-# Smoke-test: 3 personas x 5 images
-uv run python scripts/run_annotation.py \\
-    --condition baseline \\
-    --n-personas 3 --n-images 5 \\
-    --limit 10
-
-# Full paper replication: 1,200 personas x 50 images
-uv run python scripts/run_annotation.py --condition baseline \\
-    --n-personas 1200 --n-images 50
-
-# 20 GB GPU (2 parallel slots — requires OLLAMA_NUM_PARALLEL=2)
-uv run python scripts/run_annotation.py \\
-    --condition baseline \\
-    --max-concurrent 2
-
-# 95 GB GPU (6 parallel slots — requires OLLAMA_NUM_PARALLEL=6)
-uv run python scripts/run_annotation.py \\
-    --condition baseline \\
-    --max-concurrent 6
-"""
-
 import argparse
 import asyncio
 import sys
@@ -225,7 +194,6 @@ def _parse_args() -> argparse.Namespace:
 
 
 def _print_gpu_tuning_banner(cfg: "AnnotatorSettings") -> None:
-    """Print the Ollama server env vars required to match this run's concurrency."""
     n = cfg.annotation_max_concurrent
     print()
     print("=" * 62)
@@ -324,7 +292,6 @@ def main() -> None:
             )
         )
     except (RunManifestError, ValueError) as exc:
-        # A wrong output directory or argument combination: say so plainly.
         sys.exit(f"error: {exc}")
 
     print("\n" + "=" * 60)

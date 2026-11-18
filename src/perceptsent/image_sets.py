@@ -1,24 +1,3 @@
-"""Image sets for the extension runs (plan section 3.1).
-
-Two kinds of run cost different amounts per image, so they use different sets:
-
-``fidelity``
-    Every image rated by both annotator groups (3,270), plus the workshop
-    images outside that pool (26), so the workshop images keep every condition.
-    Three conditions per image: BR persona, counterpart persona, no persona.
-
-``profiles_0050`` ⊂ ``profiles_0300`` ⊂ ``profiles_1000``
-    The 24 workshop profiles.  The first set is the 50 workshop images.  The
-    larger ones add images from the pool with at least two ratings from each
-    group, stratified by scene and by the image's mean human rating.
-
-Nesting comes from one fixed ordering of the pool.  Inside each stratum the
-images get a random rank ``r`` and the key ``(r + 0.5) / stratum_size``; sorting
-the whole pool by that key interleaves the strata, so the first ``n`` images
-are a proportionally stratified sample for every ``n``.  Any other size can be
-cut from the same ordering later without disturbing the sets already run.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -38,7 +17,6 @@ DEFAULT_SEED = 42
 
 
 def workshop_image_ids(corpus: Path | str | None = None) -> list[str]:
-    """The 50 image IDs of the workshop corpus, sorted."""
     path = Path(corpus or WORKSHOP_CORPUS)
     ids: set[str] = set()
     with open(path, encoding="utf-8") as fh:
@@ -53,13 +31,6 @@ def stratified_order(
     strata: pd.Series,
     seed: int = DEFAULT_SEED,
 ) -> list[str]:
-    """Order *image_ids* so that every prefix is proportionally stratified.
-
-    Args:
-        image_ids: The pool.
-        strata:    Stratum label of each image, indexed by image ID.
-        seed:      Seed of the within-stratum shuffle and of the tie-break.
-    """
     rng = np.random.default_rng(seed)
     keyed: list[tuple[float, float, str]] = []
     pool = pd.Series(strata.loc[sorted(image_ids)])
@@ -79,18 +50,6 @@ def build_image_sets(
     sizes: tuple[int, ...] = PROFILE_SIZES,
     seed: int = DEFAULT_SEED,
 ) -> dict[str, list[str]]:
-    """Return the image-ID lists, in run order.
-
-    Args:
-        ratings:      Ratings with a ``group`` column.
-        workshop_ids: The workshop's image IDs; they open every list.
-        sizes:        Sizes of the nested profile sets, including the workshop
-                      set itself as the smallest.
-        seed:         Seed of the stratified ordering.
-
-    Returns:
-        ``fidelity``, ``profiles_pool_order`` and one ``profiles_NNNN`` per size.
-    """
     counts = image_group_counts(ratings)
     table = image_table(ratings)
     workshop = sorted(workshop_ids)
@@ -120,7 +79,6 @@ def build_image_sets(
 
 
 def describe_set(image_ids: list[str], ratings: pd.DataFrame) -> dict:
-    """Counts that describe one set: strata and how many images have both groups."""
     counts = image_group_counts(ratings)
     table = image_table(ratings)
     ids = list(image_ids)
@@ -138,12 +96,10 @@ def describe_set(image_ids: list[str], ratings: pd.DataFrame) -> dict:
 
 
 def sha256_of_ids(image_ids: list[str]) -> str:
-    """Hash of a list in order, for run manifests."""
     return hashlib.sha256("\n".join(image_ids).encode("utf-8")).hexdigest()
 
 
 def write_image_sets(sets: dict[str, list[str]], out_dir: Path | str | None = None) -> Path:
-    """Write one ``<name>.txt`` per set, one image ID per line, in run order."""
     target = Path(out_dir or IMAGE_SETS_DIR)
     target.mkdir(parents=True, exist_ok=True)
     for name, ids in sets.items():
@@ -152,11 +108,6 @@ def write_image_sets(sets: dict[str, list[str]], out_dir: Path | str | None = No
 
 
 def read_image_ids(path: Path | str) -> list[str]:
-    """Read an image-ID list: one ID per line, blanks and ``#`` comments skipped.
-
-    Order is kept and duplicates are dropped, because the order of a profile
-    set is its stratified run order.
-    """
     seen: set[str] = set()
     ids: list[str] = []
     with open(path, encoding="utf-8") as fh:

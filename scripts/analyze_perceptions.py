@@ -1,20 +1,3 @@
-"""Perception fidelity for every run, at every level of the tag map
-(plan section 3.5, "Perceptions").
-
-For each run and condition: how much of what the agent tags lies in the space
-people tag in, how well one annotation agrees with the five human raters of the
-image, and how much it draws from the start of the prompt's list.  People are
-measured the same way on the same images.
-
-Writes ``outputs/analysis/perceptions/``: ``summary.json``, ``tag_shares.csv``
-and ``report.md``.
-
-Usage
------
-uv run python scripts/analyze_perceptions.py
-uv run python scripts/analyze_perceptions.py --run my_arm=outputs/serving_setup/some_arm
-"""
-
 import argparse
 import json
 import sys
@@ -59,7 +42,7 @@ def measure(perceptions, frame, human, level, space, n_boot, seed, is_human=Fals
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+        description="Perception tags of every run against the tags of the human raters."
     )
     parser.add_argument("--run", action="append", default=[], metavar="NAME=PATH")
     parser.add_argument("--n-boot", type=int, default=DEFAULT_BOOT)

@@ -1,5 +1,3 @@
-"""Backend helpers that need no model: reasoning split, input extension, checks."""
-
 import pytest
 import torch
 
@@ -14,8 +12,6 @@ from annotator.nodes.hf_backend import (
 
 
 class FakeTokenizer:
-    """Maps one reasoning marker to a token id, like a real tokenizer does."""
-
     unk_token_id = 0
 
     def __init__(self, marker: str, marker_id: int = 101):
@@ -65,7 +61,6 @@ def test_extend_inputs_keeps_per_token_tensors_aligned():
     assert extended["mm_token_type_ids"].tolist() == [[0, 1, 0, 0, 0]]
     assert extended["pixel_values"] is inputs["pixel_values"]
     assert extended["image_position_ids"].shape == (1, 3, 2)
-    # The original is not modified.
     assert inputs["input_ids"].shape == (1, 3)
     assert extend_inputs(inputs, torch.zeros((1, 0), dtype=torch.long))["input_ids"].shape == (1, 3)
 
@@ -77,13 +72,11 @@ def test_missing_persona_lines_are_reported():
     )
     rendered = f"<bos><|turn>system\n{system_prompt} <turn|>\n<|turn>user\nQ"
     assert system_prompt_missing_lines(rendered, system_prompt) == []
-    # A template that drops the system turn.
     assert system_prompt_missing_lines("<bos><|turn>user\nQ", system_prompt) == [
         "You are a person with the following demographic profile:",
         "- Nationality: Brazilian",
         "CRITICAL RULES:",
     ]
-    # Whitespace differences introduced by a template do not matter.
     reflowed = rendered.replace("\n", "  \n ")
     assert system_prompt_missing_lines(reflowed, system_prompt) == []
 
@@ -98,6 +91,5 @@ def test_unknown_precision_is_rejected_before_anything_loads():
 def test_four_bit_needs_a_cuda_gpu():
     if torch.cuda.is_available():
         pytest.skip("this machine has a CUDA GPU")
-    # Refused before any file is read, so a made-up model ID is enough.
     with pytest.raises(HFBackendError, match="CUDA"):
         load_hf_model("org/does-not-exist", device="cpu", precision="4bit")

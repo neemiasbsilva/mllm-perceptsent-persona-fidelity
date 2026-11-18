@@ -1,25 +1,3 @@
-"""Write the persona files of the extension runs to ``data/personas/``.
-
-``profiles_24.jsonl``
-    One agent per workshop profile (24 = 2 genders × 2 economic statuses ×
-    2 political leanings × 3 personalities).  The workshop ran 50 agents per
-    profile, all with the same prompt; the extension runs one request per
-    profile and image and reads label probabilities instead of repeating it.
-    ``persona_id`` is the profile ID of ``data/baseline_distribution.csv``.
-
-``nationality.jsonl``
-    The BR persona and its counterpart, one attribute each.  ``group`` names
-    the annotator group each persona is compared with.  The counterpart says
-    "American" because a prompt cannot say "non-BR"; change it with
-    ``--counterpart`` once the PerceptSent authors confirm how the non-BR
-    annotators were recruited.
-
-Usage
------
-uv run python scripts/build_extension_personas.py
-uv run python scripts/build_extension_personas.py --counterpart American
-"""
-
 import argparse
 import csv
 import json
@@ -33,7 +11,6 @@ FIELDS = ("gender", "economic_status", "political_spectrum", "personality")
 
 
 def load_profiles(dist_csv: Path) -> list[dict]:
-    """One record per profile, sorted by the four attributes."""
     profiles: dict[str, dict] = {}
     with open(dist_csv, encoding="utf-8", newline="") as fh:
         for row in csv.DictReader(fh):
@@ -65,7 +42,7 @@ def _write_jsonl(records: list[dict], path: Path) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+        description="Write the persona files of the runs to data/personas/."
     )
     parser.add_argument("--dist-csv", type=Path, default=DIST_CSV)
     parser.add_argument("--out-dir", type=Path, default=OUT_DIR)
@@ -74,7 +51,6 @@ def main() -> None:
     args = parser.parse_args()
 
     profiles = load_profiles(args.dist_csv)
-    # An annotation ID keeps the first 8 characters of the persona ID.
     prefixes = {p["persona_id"][:8] for p in profiles}
     if len(prefixes) != len(profiles):
         sys.exit("error: two profile IDs share their first 8 characters")

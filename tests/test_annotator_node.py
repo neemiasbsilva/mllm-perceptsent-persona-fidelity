@@ -1,5 +1,3 @@
-"""The annotator node: what it stores beside the answer, and across retries."""
-
 import asyncio
 import json
 
@@ -66,8 +64,6 @@ def test_answer_label_scores_and_generation_are_stored():
 
 
 def test_prompt_scores_come_from_the_first_attempt():
-    """A retry appends a correction to the prompt; the label distribution of
-    interest is the one under the published prompt."""
     llm = FakeLLM([_Response("not json", meta("first")), _Response(GOOD, meta("retry"))])
     result = run(llm)
     assert result["parse_retries"] == 1
@@ -95,8 +91,6 @@ def test_exhausted_retries_keep_the_raw_response_and_metadata():
 
 
 def test_a_plain_langchain_message_still_works():
-    """Ollama returns a message without annotation_meta."""
-
     class Message:
         content = GOOD
         usage_metadata = {"input_tokens": 3400, "output_tokens": 950}

@@ -1,9 +1,3 @@
-"""The cluster smoke test, run here against a stub so its own logic is checked.
-
-The real thing loads a model; this replaces the graph with a stub that answers
-like one, so every check of the script runs and both verdicts are exercised.
-"""
-
 import importlib.util
 import json
 import sys
@@ -30,7 +24,6 @@ class StubGraph:
         self.mass, self.reasoning_tokens = mass, reasoning_tokens
 
     async def ainvoke(self, state):
-        # Nationality moves the probabilities a little, as a real model would.
         lean = 0.05 if state["persona_id"] == "nat-br" else 0.0
         probs = dict.fromkeys(SENTIMENT_LABELS, 0.05)
         probs["Neutral"] = 0.8 - lean

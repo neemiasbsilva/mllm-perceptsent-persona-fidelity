@@ -1,5 +1,3 @@
-"""The analysis side on synthetic data with known answers, plus the real split."""
-
 import importlib.util
 import json
 from pathlib import Path
@@ -16,14 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 LABEL_OF = {score: label for label, score in SENTIMENT_SCORE.items()}
 
 
-# ── Synthetic data ────────────────────────────────────────────────────────────
-
 def make_ratings(n_images=60, br_shift=0, br_tag=None, seed=0) -> pd.DataFrame:
-    """Five ratings per image, alternating 3 BR + 2 non-BR and 2 BR + 3 non-BR.
-
-    Non-BR raters give the image's base score; BR raters give it plus *br_shift*.
-    Every rater tags "Nature"; BR raters also tag *br_tag* when given.
-    """
     rng = np.random.default_rng(seed)
     rows = []
     for i in range(n_images):
@@ -57,8 +48,6 @@ def make_annotations(image_scores: dict[str, int], persona_id="p", tags_=("Natur
     return pd.DataFrame(rows)
 
 
-# ── stats ─────────────────────────────────────────────────────────────────────
-
 def test_nemd_known_values():
     one_hot = np.eye(5)
     assert stats.nemd(one_hot[0], one_hot[0]) == 0.0
@@ -88,8 +77,6 @@ def test_bootstrap_mean_brackets_the_mean():
     assert result["lo"] < result["estimate"] < result["hi"]
     assert result["estimate"] == pytest.approx(values.mean())
 
-
-# ── groups and image sets ─────────────────────────────────────────────────────
 
 def test_hash_matches_md5_and_groups_are_assigned():
     assert groups.hash_assignment_id("group9_form8") == "41b88499c8b7c88ab09667b09c73b487"
@@ -155,15 +142,12 @@ def test_rating_band():
         "negative", "negative", "middle", "middle", "positive", "positive"]
 
 
-# ── tags ──────────────────────────────────────────────────────────────────────
-
 def test_lexical_key_removes_spelling_only():
     assert tags.lexical_key("Lack of Maintenance (Negative)") == "lack of maintenance"
     assert tags.lexical_key("Animals(Positive)") == "animals"
     assert tags.lexical_key("Bad Weather") == tags.lexical_key("Bad weather")
     assert tags.lexical_key('"Closed"* environment') == "closed environment"
     assert tags.lexical_key("Corrosion / rust") == "corrosion/rust"
-    # A parenthesis that is not a valence qualifier is part of the label.
     assert tags.lexical_key("Empty (lack of people/animals)") == "empty (lack of people/animals)"
 
 
@@ -185,7 +169,6 @@ def test_levels_and_rollup():
     assert tags.map_label("Calm environment", "form_rollup", {}) == "Pleasant environment"
     assert tags.map_label("Urban environment", "form_rollup", {}) is None
     assert tags.map_label("Nature", "raw", {}) == "Nature"
-    # Two labels of one annotation in the same category count once.
     assert tags.map_tags(["Calm", "Peaceful environment", "Nature"], "category", {}) == (
         "Calm/Peaceful", "Nature")
     with pytest.raises(ValueError):
@@ -210,12 +193,10 @@ def test_overrides_file_is_validated(tmp_path):
         tags.load_overrides(bad)
 
 
-# ── human groups ──────────────────────────────────────────────────────────────
-
 def test_a_constant_shift_between_groups_is_recovered():
     ratings = make_ratings(br_shift=1)
     result = human_groups.gap_summary(ratings, ratings["score"].to_numpy(float), n_boot=300)
-    assert 0.6 < result["gap"] <= 1.0          # clipping at the scale end trims a few
+    assert 0.6 < result["gap"] <= 1.0
     assert result["ci_images"][0] > 0.5 and result["ci_annotators"][0] > 0.4
 
 
@@ -238,8 +219,6 @@ def test_a_tag_only_one_group_uses_stands_out():
     pairs = human_groups.pair_agreement(ratings, "form", n_boot=200)
     assert pairs["same_group"] > pairs["cross_group"]
 
-
-# ── per-image statistics ──────────────────────────────────────────────────────
 
 def profile_frame(effect=-0.5, repeats=6, seed=0) -> pd.DataFrame:
     rng = np.random.default_rng(seed)
@@ -296,7 +275,7 @@ def test_repeat_agreement_from_samples():
         "image_id": ["a"] * 4, "profile": ["p"] * 4,
         "sentiment": ["Neutral", "Neutral", "Neutral", "Positive"], "score": [0, 0, 0, 2],
     })
-    assert per_image.repeat_agreement(frame)["agreement"] == pytest.approx(0.5)   # 3 of 6 pairs
+    assert per_image.repeat_agreement(frame)["agreement"] == pytest.approx(0.5)
 
 
 def test_human_variance_split_is_unbiased_for_pure_noise():
@@ -320,8 +299,6 @@ def test_matched_budget_prefers_the_side_closer_to_people():
     assert result["difference"] < 0
 
 
-# ── perceptions ───────────────────────────────────────────────────────────────
-
 def test_perception_measures_on_identical_and_disjoint_tags():
     ratings = make_ratings(n_images=20)
     space = perceptions.tag_space(ratings, "raw")
@@ -332,7 +309,6 @@ def test_perception_measures_on_identical_and_disjoint_tags():
     assert perceptions.image_agreement(same, ratings, "raw", space, 100)["estimate"] == pytest.approx(1.0)
     assert perceptions.image_agreement(other, ratings, "raw", space, 100)["estimate"] == 0.0
     assert perceptions.human_agreement(ratings, "raw", space, 100)["estimate"] == pytest.approx(1.0)
-    # A paraphrase counts only once it is mapped.
     calm = make_annotations({"img000": 0}, tags_=("Calm environment",))
     form = perceptions.tag_space(ratings, "form")
     assert perceptions.vocabulary_coverage(calm["perceptions"], "form", form)["share"] == 0.0
@@ -346,12 +322,10 @@ def test_position_share_counts_listed_labels_only():
     assert result == {"share": pytest.approx(2 / 3), "n_listed_uses": 3, "first_n_labels": 2}
 
 
-# ── fidelity ──────────────────────────────────────────────────────────────────
-
 @pytest.mark.parametrize("model_ci, human_ci, outcome", [
     ((-0.02, 0.03), (-0.05, 0.01), "reproduced"),
-    ((0.20, 0.30), (-0.05, 0.01), "amplified"),      # a gap people do not have
-    ((-0.01, 0.02), (0.10, 0.14), "flattened"),      # a real gap erased
+    ((0.20, 0.30), (-0.05, 0.01), "amplified"),
+    ((-0.01, 0.02), (0.10, 0.14), "flattened"),
     ((0.03, 0.05), (0.10, 0.14), "flattened"),
     ((0.30, 0.40), (0.10, 0.14), "amplified"),
     ((-0.30, -0.20), (0.10, 0.14), "reversed"),
@@ -381,7 +355,7 @@ def test_faithful_personas_are_close_and_reproduce_the_gap():
     table = table.set_index(["condition", "group"])["closeness"]
     assert table["BR persona", BR] == pytest.approx(1.0)
     assert table["counterpart", NON_BR] == pytest.approx(1.0)
-    assert table["BR persona", NON_BR] < 0.9          # the wrong group is farther
+    assert table["BR persona", NON_BR] < 0.9
     difference = fidelity.sentiment_difference(br, cp, ratings, n_boot=200)
     assert difference["outcome"] == "reproduced"
     assert difference["model_gap"] == pytest.approx(difference["human_gap"])
@@ -419,8 +393,6 @@ def test_perception_difference_reads_direction_and_size():
     assert close["BR persona", BR] == pytest.approx(1.0)
     assert close["counterpart", BR] < close["BR persona", BR]
 
-
-# ── the scripts, end to end on a synthetic run ───────────────────────────────
 
 def load_script(name: str):
     spec = importlib.util.spec_from_file_location(name, ROOT / "scripts" / f"{name}.py")
@@ -464,4 +436,4 @@ def test_fidelity_script_on_a_synthetic_run(tmp_path):
     assert result["perception_difference"]["size"] == pytest.approx(1.0)
     report = script._report("arm", result)
     assert "Brazilian persona" in report and "no persona" in report and "reproduced" in report
-    assert script.analyse_run(tmp_path, ratings, personas, 10, 1) is None      # no such files
+    assert script.analyse_run(tmp_path, ratings, personas, 10, 1) is None

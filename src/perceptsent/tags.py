@@ -1,41 +1,3 @@
-"""The perception tag map: raw label → lexical key → category → form option.
-
-Why a map is needed
--------------------
-PerceptSent annotators ticked perception options on a form and could add free
-text.  37 form options hold 98% of all tag uses by people.  The 593-label
-vocabulary of the workshop prompt, however, is every distinct string anyone
-ever entered, so most of its entries are one-off free-text labels.  Models pick
-those heavily ("Abandoned", "Calm environment", "Dark tones"), and two form
-options are not even in the list verbatim ("Animals", "Bad weather").  Comparing
-raw strings would therefore say more about spelling than about perception.
-
-Four levels, from literal to interpreted
-----------------------------------------
-``raw``       the string as written
-``lexical``   case, spacing, quotes and a trailing ``(Positive)``/``(Negative)``
-              removed.  No judgement involved.
-``category``  the perception the label expresses: one of the 37 form options or
-              one of the extra categories below, for ideas the form lacks.
-``form``      the form option, or None when the category is not on the form.
-``form_rollup``  as ``form``, but a few extra categories are folded into their
-              nearest form option (``ROLLUP``), which is a judgement call.
-
-How a label gets its category, in this order
---------------------------------------------
-1. ``data/perception_tag_overrides.csv`` — corrections made by hand.
-2. Its lexical key is a form option.                          basis ``lexical``
-3. ``SEMANTIC`` — assignments made by reading the label.      basis ``semantic``
-4. ``RULES`` — the first keyword pattern that matches.        basis ``keyword``
-5. Otherwise ``Other``.                                       basis ``unmapped``
-
-**Status: draft.**  Steps 3 and 4 are one person's reading and have not been
-checked by a second.  ``scripts/build_tag_map.py`` writes every label with its
-category, basis and usage counts to ``data/perception_tag_map.csv``, sorted by
-use, so the rows that matter can be reviewed; corrections go into the overrides
-file.  Analyses report the literal levels beside the interpreted ones.
-"""
-
 from __future__ import annotations
 
 import csv
@@ -52,8 +14,6 @@ TAG_MAP_CSV = ROOT / "data" / "perception_tag_map.csv"
 LEVELS = ("raw", "lexical", "category", "form", "form_rollup")
 
 MIXED = "Mixed elements"
-"""Short name of the form option 'It has positive and negative elements
-(please indicate which in "Comments")'."""
 
 FORM_OPTIONS = (
     "Nature", "Everyday image", "Colors", "Lack of Maintenance",
@@ -66,8 +26,6 @@ FORM_OPTIONS = (
     "Happiness/Smiles", "Celebration", "Sports", "Negative text message",
     "Fireworks", "Positive text message",
 )
-"""The 37 options annotators ticked.  Identified from the data: every label used
-at least 35 times by people; together they hold 98% of human tag uses."""
 
 OTHER = "Other"
 
@@ -80,7 +38,6 @@ EXTRA_CATEGORIES = (
     "Closed/Narrow", "Atmosphere", "Texture/Materials", "Technology/Modernity",
     "Gloomy/Dull", "Photography/Composition", "Emergency/Disaster", OTHER,
 )
-"""Ideas that labels express and the form does not offer."""
 
 CATEGORIES = FORM_OPTIONS + EXTRA_CATEGORIES
 
@@ -91,18 +48,12 @@ ROLLUP = {
     "Disorder": "Confusion",
     "Cleanliness/Order": "Organization",
 }
-"""Extra category → nearest form option, used only by ``form_rollup``.  Each is
-a judgement: "Confusion" and "Organization" read as the form's words for a
-disorderly and an orderly scene (Portuguese "confusão" and "organização")."""
 
-
-# ── Lexical level ─────────────────────────────────────────────────────────────
 
 _VALENCE_SUFFIX = re.compile(r"\s*\((positive|negative)\)\s*$")
 
 
 def lexical_key(label: str) -> str:
-    """Normalise spelling without interpreting the label."""
     key = str(label).strip().lower()
     key = key.replace("“", '"').replace("”", '"').replace("’", "'")
     key = _VALENCE_SUFFIX.sub("", key)
@@ -119,11 +70,7 @@ _FORM_BY_KEY[
 ] = MIXED
 
 
-# ── Category level ────────────────────────────────────────────────────────────
-
 SEMANTIC: dict[str, str] = {
-    # Read one by one: labels with heavy use by people or models where a
-    # keyword would mislead, or where no keyword applies.
     "animal": "Animals",
     "cute": "Animals",
     "maintenance": "Construction/Work",
@@ -180,7 +127,6 @@ SEMANTIC: dict[str, str] = {
 }
 
 RULES: tuple[tuple[str, str], ...] = (
-    # First match wins, so the order resolves labels that fit two ideas.
     (MIXED, r"positive.*negative|negative.*positive|^positive:|^negative:"),
     ("Abandonment", r"abandon"),
     ("Lack of Maintenance", r"maintenance|decay|dilapidat|deteriorat|corro|rust|run[- ]?down|\bworn\b|neglect"),
@@ -247,11 +193,6 @@ _COMPILED_RULES = tuple((category, re.compile(pattern)) for category, pattern in
 
 
 def load_overrides(path: Path | str | None = None) -> dict[str, str]:
-    """Hand corrections: a CSV with columns ``label`` and ``category``.
-
-    The label is matched on its lexical key.  An unknown category is an error,
-    so a typo cannot silently create a new category.
-    """
     target = Path(path or OVERRIDES_CSV)
     if not target.exists():
         return {}
@@ -281,11 +222,6 @@ def _categorise_default(label: str) -> tuple[str, str]:
 
 
 def categorise(label: str, overrides: dict[str, str] | None = None) -> tuple[str, str]:
-    """Return ``(category, basis)`` for a raw label; see the module docstring.
-
-    With the default overrides the result is cached per label: corpora repeat a
-    few hundred labels tens of thousands of times.
-    """
     if overrides is None:
         return _categorise_default(str(label))
     key = lexical_key(label)
@@ -303,7 +239,6 @@ def categorise(label: str, overrides: dict[str, str] | None = None) -> tuple[str
 
 
 def map_label(label: str, level: str, overrides: dict[str, str] | None = None) -> str | None:
-    """Map one raw label to *level*.  ``form`` levels return None off the form."""
     if level == "raw":
         return str(label)
     if level == "lexical":
@@ -323,12 +258,6 @@ def map_label(label: str, level: str, overrides: dict[str, str] | None = None) -
 def map_tags(
     tags: Iterable[str], level: str, overrides: dict[str, str] | None = None
 ) -> tuple[str, ...]:
-    """Map the tags of one annotation to *level*, without repeats.
-
-    Two raw labels of one annotation that fall in the same category count once:
-    the unit is "this annotation mentions the perception".  Labels with no value
-    at the level (off-form labels at a ``form`` level) are dropped.
-    """
     seen: list[str] = []
     for tag in tags:
         mapped = map_label(tag, level, overrides)
@@ -338,11 +267,6 @@ def map_tags(
 
 
 def build_tag_map(usage: dict[str, dict[str, int]]) -> list[dict]:
-    """One row per raw label with its mapping and usage counts, most used first.
-
-    Args:
-        usage: source name → {raw label → number of uses}.
-    """
     labels = sorted({label for counts in usage.values() for label in counts})
     totals = {source: max(1, sum(counts.values())) for source, counts in usage.items()}
     rows = []

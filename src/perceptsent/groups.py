@@ -1,21 +1,3 @@
-"""BR and non-BR annotator groups.
-
-The public PerceptSent file hashes every task and worker ID with MD5.  The raw
-IDs of the Brazilian tasks are in ``../perceptsent-br/brasileiros_isolados.json``,
-so hashing those gives the set of public task IDs that belong to BR annotators.
-Every other task is non-BR: the paper does not call them US because their
-countries are not confirmed.
-
-Two sources, tried in this order:
-
-1. ``data/private/br_assignment_hashes.json`` — the derived list of hashed task
-   IDs, written by ``scripts/build_group_labels.py``.  It lets the analysis run
-   on a machine that does not have the raw Brazilian file.  The folder is
-   git-ignored: whether the per-task BR flag may be released is an open point
-   with the PerceptSent authors.
-2. The raw Brazilian file itself.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -34,9 +16,6 @@ GROUPS = (BR, NON_BR)
 DEFAULT_BR_JSON = ROOT.parent / "perceptsent-br" / "brasileiros_isolados.json"
 DEFAULT_HASHES_JSON = ROOT / "data" / "private" / "br_assignment_hashes.json"
 
-# Counts the mapping must reproduce on the public PerceptSent file.  A mismatch
-# means the wrong Brazilian file or a changed dataset, and every downstream
-# number would be wrong without any error.
 EXPECTED = {
     "br_tasks": 992,
     "non_br_tasks": 1508,
@@ -48,23 +27,18 @@ EXPECTED = {
 
 
 class GroupLabelError(RuntimeError):
-    """The BR task list is missing or does not match the dataset."""
-
-
+    pass
 def hash_assignment_id(raw_id: str) -> str:
-    """MD5 of a raw task ID, as used by the public PerceptSent file."""
     return hashlib.md5(raw_id.encode("utf-8")).hexdigest()
 
 
 def br_hashes_from_raw(br_json: Path | str) -> set[str]:
-    """Hash every task ID in the raw Brazilian file."""
     with open(br_json, encoding="utf-8") as fh:
         tasks = json.load(fh)["tarefas"]
     return {hash_assignment_id(task["assignment_id"]) for task in tasks}
 
 
 def save_br_hashes(hashes: set[str], path: Path | str | None = None) -> Path:
-    """Write the derived list of BR task hashes (git-ignored location)."""
     target = Path(path or DEFAULT_HASHES_JSON)
     target.parent.mkdir(parents=True, exist_ok=True)
     payload = {
@@ -84,12 +58,6 @@ def load_br_hashes(
     hashes_json: Path | str | None = None,
     br_json: Path | str | None = None,
 ) -> set[str]:
-    """Return the hashed IDs of the BR tasks.
-
-    Looks for the derived list first and the raw Brazilian file second.  Both
-    locations can be overridden by argument or by the ``PERCEPTSENT_BR_HASHES``
-    and ``PERCEPTSENT_BR_JSON`` environment variables.
-    """
     derived = Path(
         hashes_json or os.environ.get("PERCEPTSENT_BR_HASHES") or DEFAULT_HASHES_JSON
     )
@@ -109,7 +77,6 @@ def load_br_hashes(
 
 
 def add_groups(ratings: pd.DataFrame, br_hashes: set[str]) -> pd.DataFrame:
-    """Return *ratings* with a ``group`` column (``BR`` or ``non-BR``)."""
     labelled = ratings.copy()
     is_br = labelled["assignment_id"].isin(br_hashes)
     labelled["group"] = is_br.map({True: BR, False: NON_BR})
@@ -117,7 +84,6 @@ def add_groups(ratings: pd.DataFrame, br_hashes: set[str]) -> pd.DataFrame:
 
 
 def image_group_counts(ratings: pd.DataFrame) -> pd.DataFrame:
-    """Return ratings per image and group: columns ``BR`` and ``non-BR``."""
     counts = (
         ratings.groupby(["image_id", "group"]).size().unstack(fill_value=0)
     )
@@ -128,13 +94,11 @@ def image_group_counts(ratings: pd.DataFrame) -> pd.DataFrame:
 
 
 def shared_image_ids(counts: pd.DataFrame, min_per_group: int = 1) -> list[str]:
-    """Images with at least *min_per_group* ratings from each group."""
     keep = (counts[BR] >= min_per_group) & (counts[NON_BR] >= min_per_group)
     return sorted(counts.index[keep])
 
 
 def summarise(ratings: pd.DataFrame) -> dict[str, int]:
-    """Counts that describe the split, in the keys of :data:`EXPECTED`."""
     counts = image_group_counts(ratings)
     tasks = ratings.drop_duplicates("assignment_id")["group"].value_counts()
     by_group = ratings["group"].value_counts()
@@ -149,7 +113,6 @@ def summarise(ratings: pd.DataFrame) -> dict[str, int]:
 
 
 def check_expected(summary: dict[str, int]) -> None:
-    """Raise if the split does not reproduce the known counts."""
     wrong = {
         key: (summary.get(key), value)
         for key, value in EXPECTED.items()
@@ -169,7 +132,6 @@ def load_grouped_ratings(
     br_json: Path | str | None = None,
     check: bool = True,
 ) -> pd.DataFrame:
-    """Load the ratings with their ``group`` column, verified by default."""
     from perceptsent.data import load_ratings
 
     ratings = add_groups(load_ratings(dataset_json), load_br_hashes(hashes_json, br_json))

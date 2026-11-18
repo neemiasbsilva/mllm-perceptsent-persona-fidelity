@@ -1,23 +1,3 @@
-"""Node: vision_annotator.
-
-Calls the configured vision model via Ollama with the assembled system prompt
-and base64 image, then parses the structured JSON response.
-
-Each call is bounded by ``LLM_TIMEOUT_S`` (default 180 s) via asyncio.wait_for
-and capped at ``ANNOTATION_NUM_PREDICT`` tokens to prevent hangs on slow hardware.
-
-Retry logic:
-  - On timeout: re-invoke up to ``max_parse_retries`` times with a compact prompt.
-  - On malformed JSON: re-invoke with a correction instruction appended.
-  - On invalid sentiment label: attempt to fuzzy-correct before retrying.
-  - After exhausting retries: record the failure and surface the raw output.
-
-Public API
-----------
-  vision_annotator        — default async node (baseline, qwen3-vl, think=True)
-  build_annotator_node()  — factory: returns a node with custom model/think args
-"""
-
 import asyncio
 import json
 import re
@@ -33,22 +13,6 @@ from annotator.logging_config import get_logger
 
 log = get_logger(__name__)
 
-# ── Default LLM (baseline condition) ─────────────────────────────────────────
-#
-# NOTE — preserved as-is for reproducibility of the published run.
-#
-# ``ChatOllama`` (langchain-ollama 1.0.1) declares neither ``think`` nor
-# ``options`` as fields, and inherits ``extra="ignore"``, so both arguments
-# below are silently dropped at construction: ``reasoning`` is the field that
-# drives the API's ``think`` flag, and ``seed``/``num_ctx`` are top-level
-# fields rather than members of an ``options`` dict.  The published results
-# were therefore produced with temperature 0.1 and num_predict -1 applied, but
-# with no seed, no explicit num_ctx, and think left at the model default.
-#
-# Correcting this here would change the published baseline, so the singleton
-# keeps its original (effective) behaviour.  ``build_annotator_node`` below
-# passes every parameter as a declared field and is what the gemma sanity
-# check, the temperature ablation, and the no-persona re-runs use.
 _llm = ChatOllama(
     model=annotator_settings.vision_model,
     base_url=annotator_settings.ollama_base_url,
@@ -61,7 +25,6 @@ _llm = ChatOllama(
     },
 )
 
-# ── Sentiment label normalisation map ────────────────────────────────────────
 _SENTIMENT_ALIASES: dict[str, str] = {
     "positive":          "Positive",
     "slightlypositive":  "SlightlyPositive",
@@ -89,9 +52,6 @@ def _extract_json(text: str) -> dict:
     return json.loads(match.group())
 
 
-# ── Response metadata ─────────────────────────────────────────────────────────
-
-# What the published singleton effectively ran with (see the note on ``_llm``).
 _PUBLISHED_RUN_META: dict = {
     "model": annotator_settings.vision_model,
     "backend": "ollama",
@@ -109,11 +69,6 @@ _META_NUMBERS = (
 
 
 def _response_meta(response) -> dict:
-    """Per-call metadata of a response, whatever backend produced it.
-
-    The HF backend attaches ``annotation_meta``.  A LangChain message from
-    Ollama carries token usage and, when reasoning is on, the reasoning text.
-    """
     meta = getattr(response, "annotation_meta", None)
     if meta is not None:
         return dict(meta)
@@ -132,13 +87,6 @@ def _response_meta(response) -> dict:
 
 
 def _pick_label_scores(first: dict | None, last_meta: dict) -> dict | None:
-    """Which attempt's label scores describe this annotation.
-
-    Scores read from the prompt alone belong to the first attempt: a retry
-    appends a correction to the prompt, and the label distribution of interest
-    is the one under the published prompt.  Scores read after a reasoning block
-    belong to the attempt whose reasoning produced the accepted answer.
-    """
     latest = last_meta.get("label_scores")
     if latest and latest.get("context") == "post_reasoning":
         return latest
@@ -146,7 +94,6 @@ def _pick_label_scores(first: dict | None, last_meta: dict) -> dict | None:
 
 
 def _generation_record(run_meta: dict | None, meta: dict, duration_ms: int) -> dict:
-    """How the response was produced, for the annotation record."""
     record = dict(run_meta or {})
     for key in _META_NUMBERS:
         if meta.get(key) is not None:
@@ -156,19 +103,12 @@ def _generation_record(run_meta: dict | None, meta: dict, duration_ms: int) -> d
     return record
 
 
-# ── Core annotation logic (shared by default node and factory nodes) ──────────
-
 async def _run_annotation(
     state: AnnotationState,
     llm: ChatOllama,
     cfg: AnnotatorSettings,
     run_meta: dict | None = None,
 ) -> AnnotationState:
-    """Execute the annotation retry loop using the given *llm* instance.
-
-    *run_meta* holds what is constant for the node (model, backend, precision,
-    reasoning flag, temperature); it is stored with every annotation.
-    """
     persona_id    = state["persona_id"]
     image_id      = state["image_id"]
     condition     = state["condition"]
@@ -222,9 +162,6 @@ async def _run_annotation(
             )
             continue
         except HFBackendError:
-            # Infrastructure, not a bad generation.  Abort the whole run: a
-            # retry cannot fix missing weights or an occupied GPU, and looping
-            # over 5,000 triples would bury the real cause under empty records.
             raise
         except (json.JSONDecodeError, Exception) as exc:
             log.warning(
@@ -259,12 +196,6 @@ async def _run_annotation(
         caption       = str(parsed.get("caption", "")).strip()
         justification = str(parsed.get("justification", "")).strip()
 
-        # A truncated generation frequently yields a well-formed sentiment but
-        # an empty caption/justification — the two fields the text analysis is
-        # built on.  Without this check such records are written as successes
-        # and silently thin out the corpus, since the caller only tests
-        # ``predicted_sentiment``.  Retry instead: the same ladder that repairs
-        # malformed JSON handles it.
         empty_fields = [
             name for name, value in (("caption", caption),
                                      ("justification", justification))
@@ -329,14 +260,9 @@ async def _run_annotation(
     }
 
 
-# ── Default node (used by baseline graph) ────────────────────────────────────
-
 async def vision_annotator(state: AnnotationState) -> AnnotationState:
-    """Default annotation node — uses baseline LLM singleton (think=True)."""
     return await _run_annotation(state, _llm, annotator_settings, _PUBLISHED_RUN_META)
 
-
-# ── Factory for custom model / think setting ──────────────────────────────────
 
 def build_annotator_node(
     model: str,
@@ -348,60 +274,6 @@ def build_annotator_node(
     precision: str = "bf16",
     label_probs: bool = False,
 ) -> Callable[[AnnotationState], "Coroutine[AnnotationState]"]:
-    """Return an async annotation node using *model* and the given *think* flag.
-
-    Every parameter is passed as a **declared** ``ChatOllama`` field.  The class
-    inherits ``extra="ignore"``, so anything it does not declare — notably
-    ``think`` (the field is ``reasoning``) and ``options`` — is dropped without
-    warning.  See the note on the ``_llm`` singleton above.
-
-    No seed is set, deliberately.  All agents of a profile share one system
-    prompt, so a fixed seed would make them produce identical annotations and
-    collapse within-persona variance to zero.  Unseeded sampling is what makes
-    replicate agents meaningful, and matches the published run.
-
-    Args:
-        model:       Ollama model tag, e.g. ``'qwen3-vl:8b'``.
-        think:       When True, chain-of-thought thinking tokens are generated
-                     before the final JSON response.  When False, the model
-                     responds directly without a reasoning prefix.
-        cfg:         Optional settings override; falls back to the module singleton.
-        temperature: Sampling temperature.  Falls back to
-                     ``cfg.annotation_temperature`` (0.1) when None.  0.0 is
-                     honoured — it is passed through explicitly rather than
-                     being treated as unset.
-        backend:     ``'ollama'`` (default, as the published run) or ``'hf'``
-                     for local bf16 weights via transformers.  With ``'hf'``,
-                     *model* is a HuggingFace repo id rather than an Ollama tag.
-                     *think* is honoured for models whose chat template supports
-                     ``enable_thinking`` (e.g. gemma-4); for others it is a no-op.
-        published_parity:
-                     Reproduce the *effective* generation settings of the
-                     published corpus, so a new model is directly comparable to
-                     it.  Only ``temperature`` and ``num_predict`` ever reached
-                     Ollama in that run — ``think``, ``num_ctx``, and ``seed``
-                     were silently dropped by ChatOllama (see the note on
-                     ``_llm``).  Parity therefore leaves all three unset rather
-                     than "fixing" them: a corrected parameter would make the
-                     new run differ from the corpus it is meant to be compared
-                     against.
-
-                     Under ``backend='ollama'`` the match is exact.  Under
-                     ``'hf'`` it is as close as the backend permits — the token
-                     cap is raised so it never binds (standing in for
-                     ``num_predict=-1``), no reasoning prefix is requested, and
-                     the full model context is available.  Weight precision
-                     still differs (bf16 vs the published Q4_K_M) and cannot be
-                     reconciled; note it when reporting.
-        precision:   Weight precision under ``'hf'``: ``'bf16'`` (default) or
-                     ``'4bit'`` for the large models on a 32 GB card.  Under
-                     ``'ollama'`` the precision is whatever the model tag ships.
-        label_probs: Under ``'hf'``, also return the probability of each of the
-                     five sentiment labels for every request.
-
-    Returns:
-        An async callable with the same signature as ``vision_annotator``.
-    """
     resolved_cfg = cfg or annotator_settings
     resolved_temp = (
         resolved_cfg.annotation_temperature if temperature is None else temperature
@@ -425,15 +297,12 @@ def build_annotator_node(
     }
 
     if published_parity and backend == "ollama":
-        # Exactly the parameters that took effect in the published run.
-        # Nothing else is passed, deliberately: see the docstring.
         llm = ChatOllama(
             model=model,
             base_url=resolved_cfg.ollama_base_url,
             temperature=resolved_temp,
             num_predict=resolved_cfg.annotation_num_predict,
         )
-        # ``think`` never reached Ollama in this configuration.
         parity_meta = {**run_meta, "think": None}
 
         async def _parity_node(state: AnnotationState) -> AnnotationState:
@@ -447,10 +316,6 @@ def build_annotator_node(
     if backend == "hf":
         from annotator.nodes.hf_backend import HFVisionChat
 
-        # Token budget: thinking prepends a ~800-token reasoning channel, so it
-        # needs its own larger cap.  Otherwise, under parity mirror the published
-        # ``num_predict = -1`` with a bound high enough never to bind (annotation
-        # JSON runs ~80-120 tokens); the plain path uses the tighter default.
         if think:
             max_new_tokens = resolved_cfg.hf_think_max_new_tokens
         elif published_parity:

@@ -1,5 +1,3 @@
-"""The published prompt is frozen; the new blocks and variants are derived from it."""
-
 import hashlib
 
 import pytest
@@ -19,7 +17,6 @@ PROFILE = {
 
 
 def test_published_prompts_are_byte_identical_to_the_workshop_run():
-    """Hashes taken from the code that produced the workshop corpus."""
     assert sha(vision.ANNOTATION_INSTRUCTION) == vision.PUBLISHED_INSTRUCTION_SHA256
     assert sha(vision.build_no_persona_system_prompt()) == (
         "69a837855a89630be03991f738c204d35b5a83a4178ae542b779bcd0ed131e24"
@@ -37,7 +34,6 @@ def test_nationality_personas_differ_in_one_word():
     assert pairs == [("Brazilian", "American")]
     assert "- Nationality: Brazilian" in brazilian
     assert "Gender" not in brazilian.split("TASK")[0]
-    # Same rules and same instruction as a workshop profile.
     assert brazilian.endswith(vision.ANNOTATION_INSTRUCTION)
     assert "CRITICAL RULES:" in brazilian
 
@@ -59,7 +55,7 @@ def test_shuffled_vocabulary_keeps_the_labels_and_changes_the_order():
     shuffled = vision.shuffled_vocabulary()
     assert sorted(shuffled) == sorted(vision._PERCEPTIONS_VOCAB)
     assert shuffled != vision._PERCEPTIONS_VOCAB
-    assert shuffled == vision.shuffled_vocabulary()          # fixed seed
+    assert shuffled == vision.shuffled_vocabulary()
     variant = vision.build_annotation_instruction("shuffled_vocab")
     assert len(variant) == len(vision.ANNOTATION_INSTRUCTION)
     assert variant != vision.ANNOTATION_INSTRUCTION

@@ -1,10 +1,3 @@
-"""Label probabilities: the plan, the arithmetic and the backend glue.
-
-No model weights are involved.  The backend test uses a small Markov "model"
-whose next-token logits depend only on the last token, so the right answer can
-be worked out by hand.
-"""
-
 import math
 from types import SimpleNamespace
 
@@ -22,8 +15,6 @@ from annotator.nodes.label_scoring import (
 )
 from annotator.state import SENTIMENT_LABELS
 
-# A toy tokenizer shaped like the real ones: the prefix is two tokens, the plain
-# labels are one token each, and the two "Slightly" labels share a first token.
 PREFIX_TOKENS = [10, 11]
 LABEL_TOKENS = {
     "Positive": [20],
@@ -43,7 +34,6 @@ def test_plan_needs_one_pass_when_slightly_labels_share_a_path():
     plan = build_label_plan(toy_encode, SENTIMENT_LABELS)
     assert plan.common == tuple(PREFIX_TOKENS)
     assert plan.n_passes == 1
-    # The single path is a Slightly label without its last token.
     assert plan.paths == ((10, 11, 30),)
     assert plan.token_ids == (10, 11, 20, 21, 22, 30)
 
@@ -62,7 +52,7 @@ def test_plan_adds_a_pass_for_every_multi_token_branch():
 
 
 def test_plan_rejects_labels_that_cannot_be_told_apart():
-    tokens = dict(LABEL_TOKENS, Negative=[30])  # a prefix of both Slightly labels
+    tokens = dict(LABEL_TOKENS, Negative=[30])
 
     def encode(text):
         return PREFIX_TOKENS + tokens[text[len(ANSWER_PREFIX):]]
@@ -72,8 +62,6 @@ def test_plan_rejects_labels_that_cannot_be_told_apart():
 
 
 def _rows_from(table: dict[tuple[int, ...], dict[int, float]], plan):
-    """Build a ``logprob_rows`` callable from next-token probabilities per prefix."""
-
     def rows(path):
         out = np.full((len(path) + 1, len(plan.token_ids)), -np.inf)
         for j in range(len(path) + 1):
@@ -90,7 +78,7 @@ def test_scores_multiply_over_all_tokens_and_renormalise():
     table = {
         (): {10: 0.9},
         (10,): {11: 0.8},
-        (10, 11): {20: 0.10, 21: 0.20, 22: 0.30, 30: 0.25},   # 0.15 goes elsewhere
+        (10, 11): {20: 0.10, 21: 0.20, 22: 0.30, 30: 0.25},
         (10, 11, 30): {20: 0.6, 22: 0.4},
     }
     scores = score_labels(plan, _rows_from(table, plan))
@@ -107,12 +95,10 @@ def test_scores_multiply_over_all_tokens_and_renormalise():
     assert sum(scores["probs"].values()) == pytest.approx(1.0)
     assert scores["prefix_logprob"] == pytest.approx(math.log(0.9 * 0.8))
     assert scores["n_passes"] == 1
-    # The order of the labels is the order they were given in.
     assert list(scores["probs"]) == list(SENTIMENT_LABELS)
 
 
 def test_first_token_shortcut_would_be_wrong():
-    """The two Slightly labels share a first token; only full scoring splits them."""
     plan = build_label_plan(toy_encode, SENTIMENT_LABELS)
     table = {
         (): {10: 1.0}, (10,): {11: 1.0},
@@ -136,14 +122,10 @@ def test_repeat_agreement():
     assert repeat_agreement({"a": 0.5, "b": 0.5}) == pytest.approx(0.5)
 
 
-# ── Backend glue, with a Markov stand-in for the model ───────────────────────
-
 VOCAB = 64
 
 
 class MarkovModel:
-    """Next-token logits depend only on the last token.  No weights."""
-
     def __init__(self, probabilities: dict[int, dict[int, float]], supports_keep=True,
                  top_k=None, top_p=None):
         self.table = torch.full((VOCAB, VOCAB), -30.0)
@@ -171,7 +153,7 @@ class MarkovModel:
 
 
 PROBABILITIES = {
-    7: {10: 0.9},                                  # last prompt token -> first prefix token
+    7: {10: 0.9},
     10: {11: 0.8},
     11: {20: 0.10, 21: 0.20, 22: 0.30, 30: 0.25},
     30: {20: 0.6, 22: 0.4},
@@ -203,16 +185,13 @@ def test_backend_scores_match_the_markov_model(supports_keep):
     assert scores["probs"]["Negative"] == pytest.approx(0.30 / 0.85, rel=1e-4)
     assert scores["probs"]["SlightlyPositive"] == pytest.approx(0.15 / 0.85, rel=1e-4)
     assert scores["prefix_logprob"] == pytest.approx(math.log(0.72), rel=1e-4)
-    # One forward pass: the prompt (4 tokens) plus the single path (3 tokens).
     assert [call["length"] for call in model.calls] == [7]
     if supports_keep:
         assert model.calls[0]["logits_to_keep"] == 4
-    # At temperature one with no top-k/top-p the sampler draws from the model.
     assert scores["sampled"]["probs"] == pytest.approx(scores["probs"], rel=1e-4)
 
 
 def test_sampled_distribution_sharpens_each_step_separately():
-    """At temperature T the sampler sharpens every token step over the vocabulary."""
     temperature = 0.5
     model = MarkovModel(PROBABILITIES)
     scores = _chat(temperature)._score_labels(model, _context())
@@ -232,14 +211,12 @@ def test_sampled_distribution_sharpens_each_step_separately():
     assert sampled["mass"] == pytest.approx(mass, rel=1e-4)
     for label, value in raw.items():
         assert sampled["probs"][label] == pytest.approx(value / mass, rel=1e-4)
-    # The model's own probabilities are untouched by the run temperature.
     assert scores["probs"]["Negative"] == pytest.approx(0.30 / 0.85, rel=1e-4)
-    # No extra forward pass was needed for the second distribution.
     assert len(model.calls) == 1
 
 
 def test_top_k_from_the_checkpoint_removes_unlikely_labels():
-    model = MarkovModel(PROBABILITIES, top_k=2)   # keeps Negative and Slightly at step one
+    model = MarkovModel(PROBABILITIES, top_k=2)
     sampled = _chat(temperature=1.0)._score_labels(model, _context())["sampled"]
     assert sampled["probs"]["Positive"] == 0.0
     assert sampled["probs"]["Neutral"] == 0.0

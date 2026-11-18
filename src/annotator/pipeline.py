@@ -1,36 +1,3 @@
-"""Async batch orchestrator for the image annotation pipeline.
-
-Outer loop: images × personas
-Execution: semaphore-bounded concurrency (ANNOTATION_MAX_CONCURRENT slots).
-           Set ANNOTATION_MAX_CONCURRENT = OLLAMA_NUM_PARALLEL to saturate
-           all GPU inference slots without overwhelming the server queue.
-           When ANNOTATION_MAX_CONCURRENT=1 the behaviour is fully sequential.
-Outputs: append-safe JSONL (one file per condition) + annotation_failures.jsonl
-
-Image set
----------
-One of three sources, in this order of precedence:
-- ``image_ids_file``    a plain list of image IDs, run in the order of the file
-                        (the extension's sets in ``data/image_sets/``);
-- ``images_from_jsonl`` the image IDs found in an existing annotations file
-                        (pins a run to the workshop's 50 images);
-- a fresh sample of ``n_images``, stratified by ``sentiment × in_out_door``.
-
-Persona source
---------------
-- ``baseline``    → ``outputs/personas_baseline.jsonl`` (four demographic tags);
-                    sampled down to ``n_personas``, stratified by
-                    ``political_spectrum × economic_status``.
-- ``nationality`` → a file given with ``personas_jsonl``
-                    (``data/personas/nationality.jsonl``).
-
-Output layout
--------------
-Each arm writes to its own ``--output-dir``; the published Qwen3-VL corpus
-lives in ``outputs/qwen-vl/``.  The directory's ``run_manifest.json`` records
-what the arm was run with and refuses a different arm: see ``annotator.manifest``.
-"""
-
 import asyncio
 import hashlib
 import json
@@ -52,7 +19,6 @@ from annotator.state import (
     PROMPT_VARIANTS,
 )
 
-# Dummy persona record used for no-persona conditions (no demographic conditioning).
 _NO_PERSONA_RECORD = {
     "persona_id":       "no_persona",
     "raw_demographics": {},
@@ -62,19 +28,13 @@ from annotator.logging_config import get_logger
 log = get_logger(__name__)
 
 ORDERS = ("persona", "image")
-"""Order of the triples.  ``persona`` finishes one persona over every image
-before the next (the workshop's order).  ``image`` finishes every persona on one
-image before the next, so an interrupted run leaves complete images."""
 
-
-# ── Sampling helpers ──────────────────────────────────────────────────────────
 
 def _stratified_sample_personas(
     personas: list[dict],
     n: int,
     rng: np.random.Generator,
 ) -> list[dict]:
-    """Stratify personas by political_spectrum × economic_status, sample n total."""
     if n >= len(personas):
         return personas
 
@@ -91,8 +51,7 @@ def _stratified_sample_personas(
         indices = rng.choice(len(group), size=take, replace=False)
         selected.extend(group[i] for i in indices)
 
-    # Top up or trim to exactly n
-    rng.shuffle(selected)  # type: ignore[arg-type]
+    rng.shuffle(selected)
     return selected[:n]
 
 
@@ -101,8 +60,6 @@ def _stratified_sample_images(
     n: int,
     rng: np.random.Generator,
 ) -> list[dict]:
-    """Stratify images by sentiment × in_out_door, sample n unique images."""
-    # Deduplicate images (dataset has 5 annotations per image; keep one per id)
     seen: set[str] = set()
     unique: list[dict] = []
     for img in images:
@@ -125,19 +82,11 @@ def _stratified_sample_images(
         indices = rng.choice(len(group), size=take, replace=False)
         selected.extend(group[i] for i in indices)
 
-    rng.shuffle(selected)  # type: ignore[arg-type]
+    rng.shuffle(selected)
     return selected[:n]
 
 
-# ── Dataset loaders ───────────────────────────────────────────────────────────
-
 def load_baseline_personas(personas_jsonl: Path) -> list[dict]:
-    """Load persona records from ``personas_baseline.jsonl``.
-
-    Baseline records have flat top-level demographic fields.  This function
-    normalises each record by wrapping those fields into a ``raw_demographics``
-    sub-dict so the downstream assembler is condition-agnostic.
-    """
     personas = []
     with open(personas_jsonl, encoding="utf-8") as fh:
         for line in fh:
@@ -145,7 +94,6 @@ def load_baseline_personas(personas_jsonl: Path) -> list[dict]:
             if not line:
                 continue
             p = json.loads(line)
-            # Normalise: wrap flat fields into raw_demographics
             p["raw_demographics"] = {
                 "gender":             p.get("gender", "Unknown"),
                 "economic_status":    p.get("economic_status", "Unknown"),
@@ -157,13 +105,6 @@ def load_baseline_personas(personas_jsonl: Path) -> list[dict]:
 
 
 def load_nationality_personas(personas_jsonl: Path) -> list[dict]:
-    """Load nationality personas: one record per line with ``persona_id`` and
-    ``nationality``.
-
-    The baseline loader would fill the four workshop attributes with
-    "Unknown"; a nationality persona carries that one attribute and nothing
-    else, so it has its own loader and its own prompt block.
-    """
     personas = []
     with open(personas_jsonl, encoding="utf-8") as fh:
         for number, line in enumerate(fh, 1):
@@ -189,14 +130,12 @@ def load_nationality_personas(personas_jsonl: Path) -> list[dict]:
 
 
 def load_personas(personas_jsonl: Path, condition: str) -> list[dict]:
-    """Load the persona file of a persona condition."""
     if condition == "nationality":
         return load_nationality_personas(personas_jsonl)
     return load_baseline_personas(personas_jsonl)
 
 
 def load_images(dataset_json: Path) -> list[dict]:
-    """Flatten all image records from the perceptsent dataset.json tasks list."""
     with open(dataset_json, encoding="utf-8") as fh:
         data = json.load(fh)
     images = [img for task in data["tasks"] for img in task["images"]]
@@ -204,10 +143,6 @@ def load_images(dataset_json: Path) -> list[dict]:
 
 
 def read_image_ids_file(path: Path) -> list[str]:
-    """Read an image-ID list: one ID per line, order kept, duplicates dropped.
-
-    Blank lines and lines starting with ``#`` are skipped.
-    """
     seen: set[str] = set()
     ids: list[str] = []
     with open(path, encoding="utf-8") as fh:
@@ -221,7 +156,6 @@ def read_image_ids_file(path: Path) -> list[str]:
 
 
 def _images_in_file_order(all_images: list[dict], image_ids_file: Path) -> list[dict]:
-    """The dataset records of the images listed in *image_ids_file*, in its order."""
     ids = read_image_ids_file(image_ids_file)
     if not ids:
         raise ValueError(f"No image IDs found in {image_ids_file}.")
@@ -244,7 +178,6 @@ def _resolve_images(
     n_images: int,
     rng: np.random.Generator,
 ) -> tuple[list[dict], str]:
-    """Choose the image set of a run; returns the images and where they came from."""
     if image_ids_file is not None and images_from_jsonl is not None:
         raise ValueError(
             "Give either an image-ID file or an annotations file to take the "
@@ -261,7 +194,6 @@ def _resolve_images(
         return images, str(image_ids_file)
 
     if images_from_jsonl is not None:
-        # Pin to an existing run's image set so results are directly comparable.
         pinned_ids = _load_image_ids_from_baseline(images_from_jsonl)
         if not pinned_ids:
             raise ValueError(
@@ -295,14 +227,7 @@ def _image_set_details(images: list[dict], source: str) -> dict:
     }
 
 
-# ── Resume helper ─────────────────────────────────────────────────────────────
-
 def _load_done_annotation_ids(jsonl_path: Path) -> set[str]:
-    """Return the set of annotation_ids already written to *jsonl_path*.
-
-    Used by ``run_annotation_batch`` to skip already-completed triples on
-    restart, avoiding redundant llava calls.
-    """
     done: set[str] = set()
     if not jsonl_path.exists():
         return done
@@ -321,10 +246,7 @@ def _load_done_annotation_ids(jsonl_path: Path) -> set[str]:
     return done
 
 
-# ── Per-triple runner ─────────────────────────────────────────────────────────
-
 def _build_annotation_id(persona_id: str, image_id: str, condition: str) -> str:
-    # Use first 8 chars of the UUID for a compact but unique prefix
     prefix = str(persona_id)[:8]
     return f"p{prefix}_img_{image_id}_{condition}"
 
@@ -349,11 +271,8 @@ def _serialize_result(state: AnnotationState, persona: dict) -> dict:
         "justification":          state["justification"],
         "parse_retries":          state["parse_retries"],
         "timestamp_utc":          ts,
-        # ── Added for the journal extension ──────────────────────────────────
         "prompt_variant":         state.get("prompt_variant") or "published",
         "raw_response":           state.get("raw_response", ""),
-        # Probability of each label under the model (temperature one) and under
-        # the sampler of this run; None when the backend cannot score labels.
         "label_probs":            scores.get("probs"),
         "label_mass":             scores.get("mass"),
         "label_prefix_logprob":   scores.get("prefix_logprob"),
@@ -368,18 +287,6 @@ async def _preload_image_cache(
     images: list[dict],
     image_dir: Path,
 ) -> dict[str, str]:
-    """Base64-encode every unique image once, concurrently, before annotation.
-
-    Eliminates N-fold redundant disk I/O for N personas × M images: each
-    image is read and encoded once, then shared across all personas.
-
-    Args:
-        images:    List of unique image dicts (each must have an ``"id"`` key).
-        image_dir: Directory containing ``{image_id}.jpg`` files.
-
-    Returns:
-        Mapping of ``image_id → base64-encoded JPEG string``.
-    """
     import base64
 
     async def _load_one(image_id: str) -> tuple[str, str]:
@@ -401,7 +308,6 @@ async def _annotate_one(
     image_cache: dict[str, str] | None = None,
     prompt_variant: str = "published",
 ) -> bool:
-    """Run one (persona × image × condition) triple through the annotation graph."""
     persona_id = persona["persona_id"]
     image_id   = image["id"]
 
@@ -426,7 +332,6 @@ async def _annotate_one(
     try:
         final_state: AnnotationState = await graph.ainvoke(initial_state)
     except HFBackendError:
-        # Missing weights or an occupied GPU: fail the run, not the triple.
         raise
     except Exception as exc:
         log.error(
@@ -468,7 +373,6 @@ def _check_arm_arguments(
     label_probs: bool,
     prompt_variant: str,
 ) -> None:
-    """Reject argument combinations that would be ignored without any error."""
     if prompt_variant not in PROMPT_VARIANTS:
         raise ValueError(
             f"prompt_variant must be one of {PROMPT_VARIANTS}, got '{prompt_variant}'"
@@ -480,8 +384,6 @@ def _check_arm_arguments(
             "used and these settings would not take effect."
         )
 
-
-# ── Public entry point ────────────────────────────────────────────────────────
 
 async def run_annotation_batch(
     condition: str,
@@ -502,45 +404,6 @@ async def run_annotation_batch(
     prompt_variant: str = "published",
     order: str = "persona",
 ) -> dict:
-    """Annotate ``n_personas × n_images`` for a single persona condition.
-
-    Args:
-        condition:         'baseline' (four-attribute profiles) or 'nationality'.
-        cfg:               Settings override (defaults to module singleton).
-        n_personas:        Number of personas to sample (stratified).
-        n_images:          Number of unique images to sample (stratified).
-        limit:             If set, cap total triples (for smoke-testing).
-        model:             Ollama model tag.  When None the default annotator
-                           singleton is used, reproducing the published run
-                           exactly.  When set (e.g. ``'gemma4:e4b'``) a custom
-                           annotator node is built instead.
-        think:             Extended-thinking flag; only applies when *model* is set.
-        temperature:       Sampling temperature; only applies when *model* is set.
-                           Falls back to ``cfg.annotation_temperature``.
-        personas_jsonl:    Override the persona source file.  Use this to run a
-                           subset (e.g. the economic-status profiles) rather
-                           than the full 1,200-agent baseline.  Required for
-                           the nationality condition.
-        images_from_jsonl: When provided, restrict the image set to exactly the
-                           image IDs present in that annotations JSONL, instead
-                           of drawing a fresh stratified sample.  Pass the
-                           published ``annotations_baseline.jsonl`` to pin the
-                           run to the same 50 images used in the paper.
-        backend:           ``'ollama'`` (default, as published) or ``'hf'`` for
-                           local weights.  With ``'hf'``, *model* is a
-                           HuggingFace repo id and inference is sequential, so
-                           ``annotation_max_concurrent`` should be left at 1.
-        image_ids_file:    A plain list of image IDs, one per line, run in file
-                           order.  Used for the extension's image sets.
-        precision:         Weight precision under ``'hf'``: ``'bf16'`` or ``'4bit'``.
-        label_probs:       Under ``'hf'``, store the probability of each
-                           sentiment label with every annotation.
-        prompt_variant:    ``'published'`` or one of the serving-setup arms.
-        order:             ``'persona'`` (default) or ``'image'``; see ``ORDERS``.
-
-    Returns:
-        Summary dict: {condition, total, success, failed, duration_s}
-    """
     if cfg is None:
         cfg = default_cfg
 
@@ -557,7 +420,6 @@ async def run_annotation_batch(
 
     rng = np.random.default_rng(cfg.random_seed)
 
-    # ── Load personas ─────────────────────────────────────────────────────────
     if condition == "nationality" and personas_jsonl is None:
         raise ValueError(
             "The nationality condition needs a persona file "
@@ -585,16 +447,13 @@ async def run_annotation_batch(
         n_images=len(images),
     )
 
-    # ── Output files ──────────────────────────────────────────────────────────
     out_path = cfg.annotations_jsonl_for(condition)
     failed_path = cfg.annotation_failures_jsonl
 
-    # ── Run manifest: refuse a directory that holds a different arm ───────────
     resolved_temp = (
         cfg.annotation_temperature if temperature is None else temperature
     )
     if model is None:
-        # The published singleton: fixed model and temperature, think not applied.
         identity = run_manifest.run_identity(
             cfg.vision_model, "ollama", "ollama", 0.1, prompt_variant, False
         )
@@ -620,7 +479,6 @@ async def run_annotation_batch(
         },
     )
 
-    # ── Build triples ─────────────────────────────────────────────────────────
     if order == "image":
         triples = [(p, img) for img in images for p in personas]
     else:
@@ -628,7 +486,6 @@ async def run_annotation_batch(
     if limit is not None:
         triples = triples[:limit]
 
-    # Skip triples already written to the output JSONL (resume support)
     done_ids = _load_done_annotation_ids(out_path)
     if done_ids:
         before = len(triples)
@@ -658,7 +515,6 @@ async def run_annotation_batch(
         think=think,
     )
 
-    # model=None keeps the published default annotator singleton untouched.
     graph = (
         build_annotation_graph(
             model=model, think=think, cfg=cfg,
@@ -670,8 +526,6 @@ async def run_annotation_batch(
         else build_annotation_graph()
     )
 
-    # Pre-load the images still to be annotated, once, to eliminate redundant
-    # per-triple disk I/O.  On a resumed run this skips images already done.
     pending_images = list({img["id"]: img for _, img in triples}.values())
     log.info("image_cache_preload_start", n_images=len(pending_images))
     image_cache = await _preload_image_cache(pending_images, cfg.image_dir)
@@ -691,9 +545,6 @@ async def run_annotation_batch(
     try:
         from tqdm import tqdm as tqdm_sync
 
-        # Semaphore keeps exactly `concurrency` calls in-flight at any moment,
-        # matching OLLAMA_NUM_PARALLEL on the server side.  When concurrency=1
-        # this is identical to the old sequential behaviour.
         sem = asyncio.Semaphore(concurrency)
 
         async def _bounded_annotate(p, img):
@@ -734,14 +585,7 @@ async def run_annotation_batch(
     return summary
 
 
-# ── No-persona batch runner ───────────────────────────────────────────────────
-
 def _load_image_ids_from_baseline(baseline_jsonl: Path) -> set[str]:
-    """Return the set of image IDs present in an existing annotations JSONL file.
-
-    Used to ensure the no-persona run covers the exact same images as the
-    baseline experiment rather than drawing a new random sample.
-    """
     ids: set[str] = set()
     if not baseline_jsonl.exists():
         return ids
@@ -776,54 +620,6 @@ async def run_no_persona_annotation_batch(
     label_probs: bool = False,
     prompt_variant: str = "published",
 ) -> dict:
-    """Annotate images with qwen3-vl:8b without any persona conditioning.
-
-    One annotation is produced per image (no persona loop).  Results are
-    written to separate JSONL files so existing baseline results are never
-    modified:
-      - think=True  → ``<output_dir>/annotations_no_persona_think.jsonl``
-      - think=False → ``<output_dir>/annotations_no_persona_no_think.jsonl``
-    Failures → ``<output_dir>/annotation_failures_no_persona.jsonl``
-
-    Args:
-        think:          When True, qwen3-vl:8b uses extended chain-of-thought.
-        cfg:            Settings override; falls back to module singleton.
-        n_images:       Number of unique images to sample (stratified).
-                        Ignored when *baseline_jsonl* or *image_ids_file* is
-                        provided.
-        limit:          Cap total images — useful for smoke-testing.
-        baseline_jsonl: When provided, restricts the image set to the exact
-                        image IDs present in that JSONL file (e.g. the 50
-                        images used in the baseline persona experiment).
-                        Takes priority over *n_images*.
-        n_runs:         Number of independent annotation passes over the image
-                        set.  Each pass uses a distinct persona_id
-                        (``np_r01``, ``np_r02``, …) so its annotation IDs
-                        never collide with previous passes.  Results from all
-                        passes are **appended** to the same output JSONL —
-                        the file is never overwritten.  Re-running is safe:
-                        already-completed pass/image pairs are skipped
-                        automatically.
-        model:          Ollama model tag override; falls back to
-                        ``cfg.no_persona_model``.
-        temperature:    Sampling temperature; falls back to
-                        ``cfg.annotation_temperature``.
-        backend:        ``'ollama'`` (default, as published) or ``'hf'``.  Under
-                        ``'hf'`` the *think* flag drives the chat template's
-                        ``enable_thinking`` switch for models that support it
-                        (e.g. gemma-4), so the think / no-think variants are
-                        genuinely distinct; for models without it the two
-                        coincide.
-        image_ids_file: A plain list of image IDs, one per line, run in file
-                        order.  Used for the extension's image sets.
-        precision:      Weight precision under ``'hf'``: ``'bf16'`` or ``'4bit'``.
-        label_probs:    Under ``'hf'``, store the probability of each
-                        sentiment label with every annotation.
-        prompt_variant: ``'published'`` or one of the serving-setup arms.
-
-    Returns:
-        Summary dict: {condition, total, success, failed, duration_s, output}
-    """
     if cfg is None:
         cfg = default_cfg
 
@@ -848,7 +644,6 @@ async def run_no_persona_annotation_batch(
     if limit is not None:
         images = images[:limit]
 
-    # Route to condition-specific output file — never touch existing baseline JSONL.
     out_path    = (cfg.annotations_no_persona_think_jsonl if think
                    else cfg.annotations_no_persona_no_think_jsonl)
     failed_path = cfg.annotation_failures_no_persona_jsonl
@@ -895,14 +690,11 @@ async def run_no_persona_annotation_batch(
         open(failed_path, "a", encoding="utf-8") as failed_fh,
     ):
         for run_idx in range(1, n_runs + 1):
-            # Each run uses a distinct persona_id so annotation IDs never
-            # collide across runs, making every run idempotently resumable.
             persona_record = {
                 "persona_id":       f"np_r{run_idx:02d}",
                 "raw_demographics": {},
             }
 
-            # Resume: determine which images this run still needs.
             done_ids = _load_done_annotation_ids(out_path)
             run_images = [
                 img for img in images

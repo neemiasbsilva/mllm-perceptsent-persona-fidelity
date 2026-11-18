@@ -1,22 +1,3 @@
-"""Per-image statistics for every run that has persona-profile annotations
-(plan section 3.3).
-
-For each run directory with ``annotations_baseline.jsonl``: persona contrasts
-per image, variance components in absolute terms, agreement between repeats,
-label shares, distance to the five human ratings, and the matched-budget
-comparison with the run's own no-persona annotations.  The human ratings of the
-same images are decomposed alongside.
-
-Writes ``outputs/analysis/per_image/``: ``summary.json``, ``contrasts.csv`` and
-``report.md``.  New runs under ``outputs/extension/`` are picked up
-automatically; pass ``--run name=path`` for anything elsewhere.
-
-Usage
------
-uv run python scripts/analyze_per_image.py
-uv run python scripts/analyze_per_image.py --run my_arm=outputs/serving_setup/some_arm
-"""
-
 import argparse
 import json
 import sys
@@ -173,7 +154,7 @@ def _report(results: dict, all_ratings: pd.DataFrame) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+        description="Per-image persona contrasts and variance components of every run with persona profiles."
     )
     parser.add_argument("--run", action="append", default=[], metavar="NAME=PATH",
                         help="Extra run directory to include.")

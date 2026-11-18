@@ -1,23 +1,3 @@
-"""Write the image-ID lists of the extension runs to ``data/image_sets/``.
-
-``fidelity.txt``            3,296 images: every image rated by both annotator
-                            groups plus the workshop images outside that pool.
-``profiles_0050.txt``       the 50 workshop images.
-``profiles_0300.txt``       those plus 250 from the stratified pool.
-``profiles_1000.txt``       those plus 700 more.
-``profiles_pool_order.txt`` the whole pool in its stratified order, so another
-                            size can be cut later.
-``manifest.json``           seed, counts, strata and a hash of every list.
-
-The lists are deterministic: the same dataset, BR task list and seed always
-give the same files.  The run scripts read them with ``--image-ids-file``.
-
-Usage
------
-uv run python scripts/build_image_sets.py
-uv run python scripts/build_image_sets.py --sizes 50 300 1000 2000
-"""
-
 import argparse
 import json
 import sys
@@ -40,7 +20,7 @@ from perceptsent.image_sets import (
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+        description="Write the image-ID lists of the runs to data/image_sets/."
     )
     parser.add_argument("--sizes", type=int, nargs="+", default=list(PROFILE_SIZES),
                         help="Sizes of the nested profile sets.")

@@ -1,17 +1,3 @@
-"""How BR and non-BR annotators differ on the images both groups rated.
-
-Plan section 3.4.  Everything is computed **within image**: an image's BR
-ratings are compared with the same image's non-BR ratings, so differences
-between the images the two groups happened to see cannot enter.
-
-Two intervals are reported for each quantity, because two things were sampled:
-
-* resampling **images** answers "would other images give the same gap?";
-* resampling **annotators** answers "would other annotators give the same gap?".
-  BR ratings come from 54 group IDs, so this interval is much wider, and it is
-  the honest one for any claim about Brazilian annotators in general.
-"""
-
 from __future__ import annotations
 
 from itertools import combinations
@@ -34,15 +20,11 @@ from perceptsent.tags import FORM_OPTIONS, map_tags
 
 
 def shared_ratings(ratings: pd.DataFrame, min_per_group: int = 1) -> pd.DataFrame:
-    """Ratings of the images with at least *min_per_group* ratings from each group."""
     keep = set(shared_image_ids(image_group_counts(ratings), min_per_group))
     return ratings[ratings["image_id"].isin(keep)].reset_index(drop=True)
 
 
-# ── Within-image gap of any per-rating value ──────────────────────────────────
-
 def per_image_gap(ratings: pd.DataFrame, values: np.ndarray) -> pd.Series:
-    """BR mean minus non-BR mean of *values*, per image."""
     frame = pd.DataFrame(
         {"image_id": ratings["image_id"].to_numpy(), "group": ratings["group"].to_numpy(),
          "value": np.asarray(values, dtype=float)}
@@ -58,12 +40,6 @@ def gap_over_annotators(
     seed: int = DEFAULT_SEED,
     level: float = 0.95,
 ) -> tuple[float, float]:
-    """Interval of the mean within-image gap when annotators are resampled.
-
-    Annotator IDs are drawn with replacement inside each group; a drawn
-    annotator brings all of its ratings, as many times as it was drawn.  Images
-    that lose every rating of one group in a replicate drop out of it.
-    """
     rng = np.random.default_rng(seed)
     image_code, images = pd.factorize(ratings["image_id"])
     n_images = len(images)
@@ -95,7 +71,6 @@ def gap_summary(
     n_boot: int = DEFAULT_BOOT,
     seed: int = DEFAULT_SEED,
 ) -> dict:
-    """Mean within-image gap with both intervals."""
     gaps = per_image_gap(ratings, values)
     over_images = bootstrap_mean(gaps.to_numpy(), n_boot, seed)
     lo, hi = gap_over_annotators(ratings, values, n_boot, seed)
@@ -107,15 +82,7 @@ def gap_summary(
     }
 
 
-# ── Sentiment ─────────────────────────────────────────────────────────────────
-
 def group_label_distributions(ratings: pd.DataFrame) -> dict[str, np.ndarray]:
-    """Label distribution of each group with every image weighted equally.
-
-    A rating weighs ``1 / (ratings of its group on its image)``, so both groups'
-    distributions describe the same mix of images whatever the number of
-    ratings each gave.
-    """
     out = {}
     for group in GROUPS:
         sub = ratings[ratings["group"] == group]
@@ -129,13 +96,6 @@ def group_label_distributions(ratings: pd.DataFrame) -> dict[str, np.ndarray]:
 def gap_heterogeneity(
     ratings: pd.DataFrame, n_perm: int = 2000, seed: int = DEFAULT_SEED
 ) -> dict:
-    """Does the sentiment gap vary across images more than rating noise alone?
-
-    The variance of the per-image gap is compared with its distribution when
-    the five ratings of each image are shuffled among the same group slots.
-    Shuffling keeps each image's ratings and each image's group counts and
-    removes any link between group and rating.
-    """
     rng = np.random.default_rng(seed)
     ordered = ratings.sort_values("image_id")
     sizes = ordered.groupby("image_id").size()
@@ -164,7 +124,6 @@ def gap_heterogeneity(
 def sentiment_analysis(
     ratings: pd.DataFrame, n_boot: int = DEFAULT_BOOT, seed: int = DEFAULT_SEED
 ) -> dict:
-    """Everything the paper reports on sentiment for the two groups."""
     scores = ratings["score"].to_numpy(dtype=float)
     result = gap_summary(ratings, scores, n_boot, seed)
 
@@ -195,15 +154,9 @@ def sentiment_analysis(
     return result
 
 
-# ── Perceptions ───────────────────────────────────────────────────────────────
-
 def tag_indicator_matrix(
     ratings: pd.DataFrame, level: str, tags: list[str] | None = None
 ) -> tuple[np.ndarray, list[str]]:
-    """Rating × tag matrix of 0/1: does the rating mention the tag at *level*?
-
-    When *tags* is None the columns are every tag that occurs, most used first.
-    """
     mapped = [map_tags(row, level) for row in ratings["perceptions"]]
     if tags is None:
         counts: dict[str, int] = {}
@@ -229,13 +182,6 @@ def tag_usage_by_group(
     seed: int = DEFAULT_SEED,
     annotator_intervals: bool = True,
 ) -> pd.DataFrame:
-    """Share of ratings that mention each tag, per group, and the gap.
-
-    One row per tag: the image-balanced share in each group, the within-image
-    gap (BR minus non-BR) with an interval over images and, optionally, over
-    annotators, a p-value and its Benjamini-Hochberg adjustment across the tags
-    tested.
-    """
     if level in ("form", "form_rollup"):
         matrix, tags = tag_indicator_matrix(ratings, level, list(FORM_OPTIONS))
     else:
@@ -278,11 +224,6 @@ def pair_agreement(
     ratings: pd.DataFrame, level: str = "form", n_boot: int = DEFAULT_BOOT,
     seed: int = DEFAULT_SEED,
 ) -> dict:
-    """Do two raters of the same group agree on tags more than raters of different groups?
-
-    Jaccard similarity of the tag sets of every pair of raters of an image,
-    averaged per image over same-group pairs and over cross-group pairs.
-    """
     mapped = [frozenset(map_tags(row, level)) for row in ratings["perceptions"]]
     groups = ratings["group"].to_numpy()
     same, cross = [], []

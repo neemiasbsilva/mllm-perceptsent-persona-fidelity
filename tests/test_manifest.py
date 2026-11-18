@@ -1,5 +1,3 @@
-"""An output directory holds one arm; a different arm is refused."""
-
 import pytest
 
 from annotator.manifest import (
@@ -31,10 +29,10 @@ def test_first_run_writes_the_manifest(tmp_path):
 
 def test_same_arm_can_resume_and_add_conditions(tmp_path):
     register_run(tmp_path, identity(), "nationality", False)
-    register_run(tmp_path, identity(), "nationality", False)            # resume
-    register_run(tmp_path, identity(), "baseline", False)               # another stage
+    register_run(tmp_path, identity(), "nationality", False)
+    register_run(tmp_path, identity(), "baseline", False)
     register_run(tmp_path, identity(), "no_persona_no_think", False)
-    register_run(tmp_path, identity(), "no_persona_think", True)        # flag is in the name
+    register_run(tmp_path, identity(), "no_persona_think", True)
     assert set(load_manifest(tmp_path)["conditions"]) == {
         "nationality", "baseline", "no_persona_no_think", "no_persona_think",
     }

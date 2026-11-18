@@ -1,34 +1,3 @@
-"""Smoke test for one model and setting, to run on the GPU machine before a full run.
-
-Twenty requests through the real pipeline: 5 images × (BR persona, counterpart
-persona, one workshop profile, no persona).  It then checks what a full run
-would otherwise reveal hours in, or not at all:
-
-1. **The persona reaches the model.**  The persona lines of every condition are
-   present in the prompt as the chat template renders it.
-2. **Reasoning is on or off as requested**, judged from the output and not from
-   the flag: some templates ignore ``enable_thinking``.
-3. **The answers parse** into the four fields.
-4. **Label probabilities are sound**: they sum to one, the five labels hold
-   most of the probability after the canonical start, and the sampled label
-   agrees with the scored distribution.
-5. **The persona changes something.**  The BR and counterpart prompts differ in
-   one word; identical label probabilities on every image would be suspicious.
-6. **Arms stay apart.**  The run manifest refuses a second arm in the directory.
-
-It also prints the seconds per request, which is the number the GPU budget of
-the plan (section 4) depends on.
-
-Usage
------
-uv run python scripts/smoke_test_model.py --model google/gemma-4-E4B-it
-uv run python scripts/smoke_test_model.py --model google/gemma-4-31B-it --precision 4bit
-uv run python scripts/smoke_test_model.py --model Qwen/Qwen3-VL-8B-Thinking --think
-
-Exit code 0 when every check passes, 1 otherwise.  The report is written to
-``<output-dir>/smoke_report.json``.
-"""
-
 import argparse
 import asyncio
 import json
@@ -67,7 +36,6 @@ def _check(results: list[dict], name: str, passed: bool, detail: str, warn: bool
 
 
 def _persona_in_prompt(args, personas: dict[str, list[dict]]) -> list[str]:
-    """Render every condition's prompt with the model's processor; list what is missing."""
     from annotator.nodes.hf_backend import load_hf_model, system_prompt_missing_lines
 
     processor, _, _ = load_hf_model(args.model, precision=args.precision)
@@ -91,7 +59,7 @@ def _persona_in_prompt(args, personas: dict[str, list[dict]]) -> list[str]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+        description="Twenty requests and eight checks before a full run of one model."
     )
     parser.add_argument("--model", required=True, help="HuggingFace repo id.")
     parser.add_argument("--precision", choices=("bf16", "4bit"), default="bf16")
@@ -158,18 +126,15 @@ def main() -> None:
     expected = len(ids) * 4
     results: list[dict] = []
 
-    # 1. Persona in the prompt.
     problems = _persona_in_prompt(args, personas)
     _check(results, "persona text reaches the model", not problems,
            "all conditions" if not problems else "; ".join(problems))
 
-    # 3. Parsing (reported before reasoning so a parse failure is seen first).
     failed = sum(s["failed"] for s in summaries)
     retries = sum(1 for r in records if r.get("parse_retries", 0) > 0)
     _check(results, "answers parse", len(records) == expected and failed == 0,
            f"{len(records)} of {expected} parsed, {failed} failed, {retries} needed a retry")
 
-    # 2. Reasoning as requested, judged from the output.
     reasoning_tokens = [r["generation"].get("n_reasoning_tokens", 0) for r in records]
     with_reasoning = sum(1 for n in reasoning_tokens if n > 0)
     switchable = next((r["generation"].get("think_switchable") for r in records), None)
@@ -182,7 +147,6 @@ def main() -> None:
     _check(results, "reasoning as requested", ok,
            f"{detail}; chat template switchable: {switchable}")
 
-    # 4. Label probabilities.
     scored = [r for r in records if r.get("label_probs")]
     sums_ok = all(abs(sum(r["label_probs"].values()) - 1.0) < 1e-6 for r in scored)
     labels_ok = all(set(r["label_probs"]) == set(SENTIMENT_LABELS) for r in scored)
@@ -208,7 +172,6 @@ def main() -> None:
                    share >= 0.8, warn=share >= 0.5,
                    detail=f"{agree} of {len(sampled)} sampled labels are the most likely label")
 
-    # 5. The persona changes something.
     by_image: dict[str, dict[str, dict]] = {}
     for r in nationality:
         if r.get("label_probs"):
@@ -221,7 +184,6 @@ def main() -> None:
         _check(results, "nationality changes the label probabilities", max(gaps) > 1e-6,
                f"largest change in a label probability between the two personas: {max(gaps):.4f}")
 
-    # 6. Arms stay apart.
     manifest = load_manifest(out_dir)
     try:
         other = "4bit" if args.precision == "bf16" else "bf16"
@@ -233,7 +195,6 @@ def main() -> None:
     _check(results, "a second arm is refused in this directory",
            refused and manifest is not None, "run_manifest.json present and enforced")
 
-    # Throughput.
     generation = [r["generation"]["generation_ms"] for r in records if "generation_ms" in r["generation"]]
     scoring = [r["generation"]["scoring_ms"] for r in records if r["generation"].get("scoring_ms") is not None]
     throughput = {}

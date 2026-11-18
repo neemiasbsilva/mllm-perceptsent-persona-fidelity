@@ -1,10 +1,3 @@
-"""The batch runner end to end, with the model replaced by a stub graph.
-
-Covers what the extension added: image-ID files run in file order, the
-nationality condition and its own output file, the image-major order, the new
-record fields, resume, and the manifest that keeps arms apart.
-"""
-
 import asyncio
 import json
 
@@ -19,8 +12,6 @@ PROBS = {label: 0.2 for label in SENTIMENT_LABELS}
 
 
 class StubGraph:
-    """Stands in for the compiled graph: records calls, returns a fixed answer."""
-
     def __init__(self, kwargs):
         self.kwargs = kwargs
         self.calls: list[tuple[str, str, str, str]] = []
@@ -119,8 +110,6 @@ def test_nationality_run_follows_the_id_file_and_writes_its_own_file(workspace):
     assert summary["output"].endswith("annotations_nationality.jsonl")
     assert not cfg.annotations_baseline_jsonl.exists()
 
-    # File order of the image list (duplicates and comments dropped), and every
-    # persona finishes an image before the next image starts.
     calls = workspace["graphs"][-1].calls
     assert [(persona, image) for persona, image, _, _ in calls] == [
         ("nat-br", "img4"), ("nat-cp", "img4"),
@@ -142,7 +131,6 @@ def test_nationality_run_follows_the_id_file_and_writes_its_own_file(workspace):
     assert first["raw_response"] == '{"sentiment": "Neutral"}'
     assert first["prompt_variant"] == "published"
     assert first["generation"]["n_output_tokens"] == 80
-    # The workshop's fields are all still there.
     for key in ("persona_id", "image_id", "condition", "predicted_sentiment",
                 "predicted_perceptions", "caption", "justification",
                 "parse_retries", "timestamp_utc"):
@@ -160,7 +148,7 @@ def test_resume_skips_what_is_done_and_the_manifest_records_the_arm(workspace):
     cfg = workspace["settings"]()
     run_nationality(workspace, cfg, limit=2)
     summary = run_nationality(workspace, cfg)
-    assert summary["total"] == 4                       # the two done triples are skipped
+    assert summary["total"] == 4
     assert len(read_jsonl(cfg.annotations_nationality_jsonl)) == 6
 
     manifest = load_manifest(cfg.output_dir)
@@ -185,7 +173,6 @@ def test_a_second_arm_cannot_reuse_the_directory(workspace):
             run_nationality(workspace, cfg, **change)
     with pytest.raises(RunManifestError):
         run_nationality(workspace, cfg, think=True)
-    # Nothing was written by the refused runs.
     assert len(read_jsonl(cfg.annotations_nationality_jsonl)) == 6
 
 

@@ -1,10 +1,3 @@
-"""Small statistical helpers shared by the analyses.
-
-Everything here treats **images as the unit of inference**.  Annotations of one
-image are not independent draws, so intervals come from resampling images (or
-annotators, where stated), never from pooling annotations.
-"""
-
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
@@ -17,13 +10,10 @@ DEFAULT_BOOT = 2000
 DEFAULT_SEED = 20261117
 
 
-# ── Distributions and distances ───────────────────────────────────────────────
-
 def score_distribution(
     scores: Sequence[float] | np.ndarray,
     weights: Sequence[float] | np.ndarray | None = None,
 ) -> np.ndarray:
-    """Distribution over the five labels from scores on the -2..+2 scale."""
     values = np.asarray(scores, dtype=int) + 2
     if values.size == 0:
         return np.full(N_LABELS, np.nan)
@@ -34,12 +24,6 @@ def score_distribution(
 
 
 def nemd(p: Sequence[float] | np.ndarray, q: Sequence[float] | np.ndarray) -> float:
-    """Normalised earth mover's distance between two ordinal distributions.
-
-    ``sum_k |F_p(k) - F_q(k)| / (K - 1)``: 0 for identical distributions, 1 when
-    all mass sits at opposite ends of the scale.  This is the distance behind
-    the accuracy term of Population Fidelity (arXiv:2609.36253).
-    """
     p_arr = np.asarray(p, dtype=float)
     q_arr = np.asarray(q, dtype=float)
     if p_arr.shape != q_arr.shape:
@@ -50,13 +34,11 @@ def nemd(p: Sequence[float] | np.ndarray, q: Sequence[float] | np.ndarray) -> fl
 
 
 def expected_score(distribution: Sequence[float] | np.ndarray) -> float:
-    """Mean score on the -2..+2 scale of a distribution over the five labels."""
     dist = np.asarray(distribution, dtype=float)
     return float((dist * (np.arange(dist.shape[-1]) - 2)).sum(axis=-1))
 
 
 def cosine(u: np.ndarray, v: np.ndarray) -> float:
-    """Cosine similarity; ``nan`` when either vector is all zeros."""
     nu, nv = float(np.linalg.norm(u)), float(np.linalg.norm(v))
     if nu == 0.0 or nv == 0.0:
         return float("nan")
@@ -64,7 +46,6 @@ def cosine(u: np.ndarray, v: np.ndarray) -> float:
 
 
 def jensen_shannon(p: np.ndarray, q: np.ndarray) -> float:
-    """Jensen-Shannon divergence in bits (0 identical, 1 disjoint)."""
     p_arr = np.asarray(p, dtype=float)
     q_arr = np.asarray(q, dtype=float)
     p_arr = p_arr / p_arr.sum()
@@ -77,8 +58,6 @@ def jensen_shannon(p: np.ndarray, q: np.ndarray) -> float:
 
     return 0.5 * _kl(p_arr, mid) + 0.5 * _kl(q_arr, mid)
 
-
-# ── Bootstraps ────────────────────────────────────────────────────────────────
 
 def _quantiles(samples: np.ndarray, level: float) -> tuple[float, float]:
     samples = samples[~np.isnan(samples)]
@@ -94,7 +73,6 @@ def bootstrap_mean(
     seed: int = DEFAULT_SEED,
     level: float = 0.95,
 ) -> dict[str, float]:
-    """Mean of per-image values with a percentile interval over images."""
     arr = np.asarray(values, dtype=float)
     arr = arr[~np.isnan(arr)]
     if arr.size == 0:
@@ -112,12 +90,6 @@ def bootstrap_statistic(
     seed: int = DEFAULT_SEED,
     level: float = 0.95,
 ) -> dict[str, float]:
-    """Interval for any statistic of a set of items (images or annotators).
-
-    *statistic* receives an array of item indices, with repeats, and returns a
-    number.  It is called once with every index for the point estimate and
-    *n_boot* times with resampled indices.
-    """
     rng = np.random.default_rng(seed)
     estimate = float(statistic(np.arange(n_items)))
     samples = np.array(
@@ -128,15 +100,7 @@ def bootstrap_statistic(
     return {"estimate": estimate, "lo": lo, "hi": hi, "n": int(n_items)}
 
 
-# ── Tests across many items ───────────────────────────────────────────────────
-
 def paired_p_value(differences: Sequence[float] | np.ndarray) -> float:
-    """Two-sided p-value that the mean per-image difference is zero.
-
-    A t statistic on per-image differences.  With thousands of images the
-    normal approximation is safe, and it needs no assumption about the shape
-    of each image's difference.
-    """
     from scipy import stats as sps
 
     arr = np.asarray(differences, dtype=float)
@@ -148,7 +112,6 @@ def paired_p_value(differences: Sequence[float] | np.ndarray) -> float:
 
 
 def benjamini_hochberg(p_values: Sequence[float] | np.ndarray) -> np.ndarray:
-    """Benjamini-Hochberg adjusted p-values (``nan`` entries stay ``nan``)."""
     p = np.asarray(p_values, dtype=float)
     adjusted = np.full(p.shape, np.nan)
     valid = ~np.isnan(p)

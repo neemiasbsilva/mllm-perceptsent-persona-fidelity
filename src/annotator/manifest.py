@@ -1,19 +1,3 @@
-"""Run manifest: what an output directory was produced with.
-
-An annotation ID encodes the persona, the image and the condition, and nothing
-else.  Two arms that differ in model, precision, temperature, prompt variant or
-reasoning would therefore share their IDs, and writing the second into the
-directory of the first would make the resume logic skip it as already done,
-leaving one file that silently mixes two settings.
-
-``register_run`` prevents that.  Each output directory gets a
-``run_manifest.json`` with the *identity* of the arm, and a later run into the
-same directory must have the same identity or it is refused.  The manifest also
-records what a paper needs to describe the run: the persona and image files with
-their hashes, package versions, the code revision and what the backend reported
-about the checkpoint.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -34,19 +18,15 @@ IDENTITY_KEYS = (
     "prompt_variant",
     "published_parity",
 )
-"""Settings that define an arm.  All must match to reuse an output directory."""
 
 
 class RunManifestError(RuntimeError):
-    """A run was pointed at a directory that holds a different arm."""
-
-
+    pass
 def _now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def file_fingerprint(path: Path | str | None) -> dict | None:
-    """Path, SHA-256 and line count of a text file; None when there is no file."""
     if path is None:
         return None
     target = Path(path)
@@ -79,7 +59,6 @@ def _git(*args: str) -> str | None:
 
 
 def environment() -> dict:
-    """Interpreter, package versions and code revision of this process."""
     status = _git("status", "--porcelain")
     return {
         "python": sys.version.split()[0],
@@ -101,7 +80,6 @@ def run_identity(
     prompt_variant: str = "published",
     published_parity: bool = False,
 ) -> dict:
-    """The settings that define an arm, in the keys of ``IDENTITY_KEYS``."""
     return {
         "model": model,
         "backend": backend,
@@ -132,22 +110,6 @@ def register_run(
     think: bool | None,
     details: dict | None = None,
 ) -> dict:
-    """Record a run in the directory's manifest, refusing a different arm.
-
-    Args:
-        output_dir: Where the annotations are written.
-        identity:   From :func:`run_identity`.
-        condition:  The condition about to run.
-        think:      Reasoning flag of this condition.  A persona condition must
-                    keep the flag it first ran with; the two no-persona
-                    conditions encode it in their name.
-        details:    Anything else worth keeping for this condition, such as the
-                    fingerprints of the persona and image files.
-
-    Raises:
-        RunManifestError: If the directory already holds another arm, or the
-            same condition with a different reasoning flag.
-    """
     manifest = load_manifest(output_dir)
 
     if manifest is None:
@@ -196,8 +158,6 @@ def register_run(
 
 
 def record_backends(output_dir: Path | str, descriptions: dict) -> None:
-    """Add what the backends reported about themselves (checkpoint revision,
-    sampling defaults, label token ids) to an existing manifest."""
     if not descriptions:
         return
     manifest = load_manifest(output_dir)
@@ -208,7 +168,6 @@ def record_backends(output_dir: Path | str, descriptions: dict) -> None:
 
 
 def record_summary(output_dir: Path | str, condition: str, summary: dict) -> None:
-    """Store the outcome of the latest run of *condition* (counts, duration)."""
     manifest = load_manifest(output_dir)
     if manifest is None or condition not in manifest.get("conditions", {}):
         return

@@ -1,16 +1,6 @@
 #!/usr/bin/env bash
-# Shared preflight helpers for the gemma / temperature-0 experiment drivers.
-# Sourced, not executed.
-#
-# Every check here has a matching failure mode that otherwise only surfaces
-# hundreds of annotations into a multi-hour run, as an opaque parse error.
 
 preflight_gpu_free() {
-  # $1 = GiB the run needs resident (gemma4-E4B and Qwen3-VL-8B are ~17 in bf16)
-  #
-  # These models do not fit alongside each other on a 32 GB card.  Without this
-  # check a second concurrent run dies with a CUDA OOM partway through, after
-  # the image cache is built and the output directory already exists.
   local need_gib="${1:-17}"
 
   command -v nvidia-smi >/dev/null 2>&1 || return 0
@@ -31,13 +21,10 @@ preflight_gpu_free() {
 }
 
 preflight_backend() {
-  # $1 = backend (hf|ollama), $2 = model id/tag
   local backend="$1" model="$2"
 
   case "$backend" in
     hf)
-      # Fail now if the weights or their optional deps are absent, rather than
-      # after the image cache has been built.
       if ! uv run python - "$model" <<'PY'
 import sys
 from transformers import AutoConfig
@@ -80,11 +67,6 @@ report_output() {
 }
 
 preflight_image_ids() {
-  # $1 = image-ID list (one ID per line) that the run will annotate
-  #
-  # The extension runs take their images from data/image_sets/*.txt instead of
-  # an annotations file.  Same failure mode as preflight_common: a missing
-  # image only surfaces once the run reaches it.
   local ids_file="$1"
 
   echo "--- Preflight: image set $ids_file"

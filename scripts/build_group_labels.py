@@ -1,19 +1,3 @@
-"""Derive the BR task list from the raw Brazilian PerceptSent file.
-
-Writes ``data/private/br_assignment_hashes.json``: the MD5 hashes of the task
-IDs answered by BR annotators.  With that file the group analyses run on any
-machine, without the raw Brazilian data.  The folder is git-ignored.
-
-The script fails if the split does not reproduce the known counts (992 BR and
-1,508 non-BR tasks, 3,270 images rated by both groups, 2,180 with two ratings
-from each).
-
-Usage
------
-uv run python scripts/build_group_labels.py
-uv run python scripts/build_group_labels.py --br-json /path/to/brasileiros_isolados.json
-"""
-
 import argparse
 import json
 import sys
@@ -36,7 +20,7 @@ from perceptsent.groups import (
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+        description="Write the hashed IDs of the tasks of BR annotators to data/private/."
     )
     parser.add_argument("--br-json", type=Path, default=DEFAULT_BR_JSON,
                         help="Raw Brazilian PerceptSent file.")

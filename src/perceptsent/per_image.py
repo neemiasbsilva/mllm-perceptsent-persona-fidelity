@@ -1,21 +1,3 @@
-"""Per-image statistics for the persona profiles (plan section 3.3).
-
-The workshop paper tested profiles with a pooled Kruskal-Wallis test, which
-treats its 59,708 annotations as independent.  They are not: all annotations of
-one image share that image.  Here every persona contrast is computed **per
-image** and the uncertainty comes from resampling images, which is what a model
-with random image effects would give, without a new dependency.
-
-Two kinds of corpus are handled the same way:
-
-* **Repeated agents** (the workshop and PANDORA corpora): fifty sampled
-  annotations per profile and image.  A cell's mean and variance come from the
-  samples.
-* **Label probabilities** (the extension runs): one request per profile and
-  image.  A cell's mean and variance come from the sampler's label
-  distribution (``ps_<label>`` columns), which is what the fifty agents sample.
-"""
-
 from __future__ import annotations
 
 import numpy as np
@@ -33,7 +15,6 @@ CONTRASTS = (
     ("personality", "Pragmatic", "Analytical"),
     ("personality", "Empathetic", "Pragmatic"),
 )
-"""Attribute, first level, second level: the contrast is first minus second."""
 
 _SAMPLED = [f"ps_{label}" for label in SENTIMENT_ORDER]
 _MODEL = [f"p_{label}" for label in SENTIMENT_ORDER]
@@ -41,11 +22,6 @@ _SCALE = np.arange(N_LABELS) - 2
 
 
 def cell_table(frame: pd.DataFrame, by: tuple[str, ...] = ("image_id", "profile")) -> pd.DataFrame:
-    """One row per cell (image × profile by default): mean, variance, count.
-
-    Uses the sampler's label probabilities when the run stored them and the
-    sampled annotations otherwise.  ``source`` says which.
-    """
     keys = list(by)
     if all(column in frame.columns for column in _SAMPLED) and frame[_SAMPLED[0]].notna().all():
         probs = frame[_SAMPLED].to_numpy(dtype=float)
@@ -73,13 +49,6 @@ def cell_table(frame: pd.DataFrame, by: tuple[str, ...] = ("image_id", "profile"
 def attribute_contrasts(
     frame: pd.DataFrame, n_boot: int = DEFAULT_BOOT, seed: int = DEFAULT_SEED
 ) -> pd.DataFrame:
-    """Each persona contrast, per image, averaged over images.
-
-    For a contrast such as low income minus high income, the image's value is
-    the mean cell score of the profiles at the first level minus the mean at
-    the second.  Profiles are balanced over the other attributes, so the
-    difference isolates the attribute.
-    """
     cells = cell_table(frame)
     parts = cells["profile"].str.split("|", expand=True)
     parts.columns = list(PROFILE_FIELDS)
@@ -102,13 +71,6 @@ def attribute_contrasts(
 
 
 def variance_components(frame: pd.DataFrame) -> dict:
-    """Where the variance of the score comes from, in squared scale points.
-
-    ``image`` and ``profile`` are the variances of the image and profile means,
-    ``interaction`` what the cell means add beyond both, and ``within_cell`` the
-    variance among repeats of one request.  Shares are of the total.  Reporting
-    the absolute values keeps models comparable when their totals differ.
-    """
     cells = cell_table(frame)
     weights = cells["n"].to_numpy(dtype=float)
     total_n = weights.sum()
@@ -136,14 +98,6 @@ def variance_components(frame: pd.DataFrame) -> dict:
 
 
 def human_variance_components(ratings: pd.DataFrame) -> dict:
-    """The same split for people: between images and between raters of an image.
-
-    With five raters per image the variance of the image means overstates the
-    variance between images, because each mean still carries a fifth of the
-    rater variance.  These are therefore the unbiased one-way random-effects
-    estimates: the within-image mean square for raters, and the between-image
-    mean square minus it, divided by the raters per image, for images.
-    """
     grouped = ratings.groupby("image_id")["score"]
     sizes = grouped.size().to_numpy(dtype=float)
     means = grouped.mean().to_numpy(dtype=float)
@@ -167,12 +121,6 @@ def human_variance_components(ratings: pd.DataFrame) -> dict:
 
 
 def repeat_agreement(frame: pd.DataFrame) -> dict:
-    """Chance that two repeats of one request give the same label.
-
-    From samples: the share of agent pairs of a cell that agree, averaged over
-    cells.  From label probabilities: ``sum_k q_k**2`` under the sampler's
-    distribution, averaged over requests.
-    """
     if all(column in frame.columns for column in _SAMPLED) and frame[_SAMPLED[0]].notna().all():
         probs = frame[_SAMPLED].to_numpy(dtype=float)
         return {"agreement": float((probs**2).sum(axis=1).mean()), "source": "label_probs"}
@@ -186,11 +134,6 @@ def repeat_agreement(frame: pd.DataFrame) -> dict:
 
 
 def label_shares(frame: pd.DataFrame) -> dict:
-    """Share of each label, of the extreme labels and of Neutral.
-
-    With label probabilities the shares are the mean of the sampler's
-    distributions, which is what repeated sampling converges to.
-    """
     if all(column in frame.columns for column in _SAMPLED) and frame[_SAMPLED[0]].notna().all():
         dist = frame[_SAMPLED].to_numpy(dtype=float).mean(axis=0)
     else:
@@ -203,17 +146,13 @@ def label_shares(frame: pd.DataFrame) -> dict:
     }
 
 
-# ── Against the five human ratings of each image ──────────────────────────────
-
 def image_distributions(scores: pd.Series, image_ids: pd.Series) -> pd.DataFrame:
-    """Label distribution per image from scores (rows: images, columns: labels)."""
     table = pd.crosstab(image_ids.to_numpy(), scores.to_numpy() + 2)
     table = table.reindex(columns=range(N_LABELS), fill_value=0)
     return table.div(table.sum(axis=1), axis=0)
 
 
 def tied_majority(ratings: pd.DataFrame) -> dict:
-    """How many images have no single most frequent human label."""
     counts = pd.crosstab(ratings["image_id"], ratings["score"])
     top = counts.max(axis=1)
     tied = (counts.eq(top, axis=0).sum(axis=1) > 1)
@@ -224,11 +163,6 @@ def distance_to_humans(
     frame: pd.DataFrame, ratings: pd.DataFrame, n_boot: int = DEFAULT_BOOT,
     seed: int = DEFAULT_SEED,
 ) -> dict:
-    """Mean distance between the model's and people's label distribution per image.
-
-    Uses the five ratings as a distribution, so an image on which people split
-    is not forced into one "correct" label.
-    """
     human = image_distributions(ratings["score"], ratings["image_id"])
     model = image_distributions(frame["score"], frame["image_id"])
     shared = human.index.intersection(model.index)
@@ -244,15 +178,6 @@ def matched_budget(
     n_draws: int = 500,
     seed: int = DEFAULT_SEED,
 ) -> dict:
-    """Persona against no persona with the same number of annotations per image.
-
-    The workshop compared about 1,194 persona annotations per image with 5
-    no-persona ones.  Here the persona side is cut to the no-persona budget:
-    for each image, as many persona annotations as there are no-persona ones are
-    drawn at random, their label distribution is compared with the five human
-    ratings (nEMD), and the draw is repeated.  The no-persona distance is
-    computed once from the annotations it has.
-    """
     rng = np.random.default_rng(seed)
     human = image_distributions(ratings["score"], ratings["image_id"])
     budget = no_persona.groupby("image_id").size()

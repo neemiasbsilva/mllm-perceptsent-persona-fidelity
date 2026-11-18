@@ -1,21 +1,3 @@
-"""Annotation StateGraph: build_annotation_graph().
-
-Graph topology (linear — no conditional branching needed here; retry logic
-is internal to the annotator node):
-
-    [image_loader] → [prompt_assembler] → [vision_annotator] → END
-
-Usage
------
-    # Default (baseline condition, qwen3-vl from settings, think=True)
-    graph = build_annotation_graph()
-    result = await graph.ainvoke(initial_state)
-
-    # No-persona with custom model and think setting
-    graph = build_annotation_graph(model="qwen3-vl:8b", think=False)
-    result = await graph.ainvoke(initial_state)
-"""
-
 from langgraph.graph import END, StateGraph
 
 from annotator.nodes.annotator import vision_annotator, build_annotator_node
@@ -37,27 +19,7 @@ def build_annotation_graph(
     published_parity: bool = False,
     precision: str = "bf16",
     label_probs: bool = False,
-) -> "CompiledGraph":  # noqa: F821
-    """Construct and compile the annotation StateGraph.
-
-    Args:
-        model:       When provided, creates a new annotator node using this Ollama
-                     model instead of the default singleton (e.g. ``'qwen3-vl:8b'``).
-        think:       Passed to the annotator node — controls extended thinking.
-                     Ignored when *model* is None (default node always uses think=True).
-        cfg:         Optional ``AnnotatorSettings`` override; used when *model* is set.
-        temperature: Sampling temperature override; used when *model* is set.
-                     Falls back to ``cfg.annotation_temperature`` when None.
-        backend:     ``'ollama'`` (default) or ``'hf'`` for local bf16 weights.
-        published_parity:
-                     Reproduce the effective configuration of the published
-                     corpus so a new model is comparable to it.
-        precision:   Weight precision under ``'hf'``: ``'bf16'`` or ``'4bit'``.
-        label_probs: Under ``'hf'``, also score the five sentiment labels.
-
-    Returns:
-        A compiled LangGraph graph ready for ``ainvoke``.
-    """
+) -> "CompiledGraph":
     if model is not None:
         annotator_node = build_annotator_node(
             model=model, think=think, cfg=cfg,

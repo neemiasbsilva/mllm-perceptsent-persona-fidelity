@@ -1,17 +1,3 @@
-"""BR and non-BR annotators on the images both groups rated (plan section 3.4).
-
-No model is involved.  Writes to ``outputs/analysis/human_groups/``:
-
-``summary.json``       every number below, with both intervals
-``tags_<level>.csv``   per-tag usage and gap at the raw, lexical and form levels
-``report.md``          the same in prose and tables
-
-Usage
------
-uv run python scripts/analyze_human_groups.py
-uv run python scripts/analyze_human_groups.py --n-boot 5000
-"""
-
 import argparse
 import json
 import sys
@@ -133,7 +119,7 @@ def _report(summary: dict, tags: dict) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+        description="How BR and non-BR annotators differ on the images both groups rated."
     )
     parser.add_argument("--n-boot", type=int, default=DEFAULT_BOOT)
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED)

@@ -1,12 +1,3 @@
-"""Annotation corpora as tables.
-
-A *run directory* holds the output of one arm (one model and setting):
-``annotations_baseline.jsonl`` (workshop profiles), ``annotations_nationality.jsonl``
-(BR persona and counterpart) and the two no-persona files.  The workshop corpus
-is ``outputs/qwen-vl`` and the PANDORA Gemma corpus ``outputs/gemma-4-E4B-it_t01``;
-extension runs live under ``outputs/extension/``.
-"""
-
 from __future__ import annotations
 
 import json
@@ -31,18 +22,9 @@ KNOWN_RUNS = {
     "qwen3-vl-8b_ollama": OUTPUTS / "qwen-vl",
     "gemma-4-E4B_transformers": OUTPUTS / "gemma-4-E4B-it_t01",
 }
-"""Corpora that exist before any extension run."""
 
 
 def load_annotations(path: Path | str) -> pd.DataFrame:
-    """One row per annotation.
-
-    Columns: the identifiers, ``sentiment`` and ``score`` (-2..+2),
-    ``perceptions`` (tuple), one column per persona attribute found in
-    ``raw_demographics``, ``profile`` (the four workshop attributes joined, when
-    present) and, when the run stored them, ``p_<label>`` with the model's label
-    probabilities and ``ps_<label>`` with the sampler's.
-    """
     rows = []
     with open(path, encoding="utf-8") as fh:
         for line in fh:
@@ -76,13 +58,11 @@ def load_annotations(path: Path | str) -> pd.DataFrame:
 
 
 def run_files(run_dir: Path | str) -> dict[str, Path]:
-    """The condition files present in a run directory."""
     base = Path(run_dir)
     return {name: base / file for name, file in FILES.items() if (base / file).exists()}
 
 
 def discover_runs(root: Path | str | None = None) -> dict[str, Path]:
-    """Known corpora plus every extension run found under ``outputs/extension``."""
     runs = {name: path for name, path in KNOWN_RUNS.items() if path.exists()}
     extension = Path(root) if root else OUTPUTS / "extension"
     if extension.exists():
@@ -93,5 +73,4 @@ def discover_runs(root: Path | str | None = None) -> dict[str, Path]:
 
 
 def has_label_probs(frame: pd.DataFrame) -> bool:
-    """Whether the run stored label probabilities."""
     return f"p_{SENTIMENT_ORDER[0]}" in frame.columns and frame[f"p_{SENTIMENT_ORDER[0]}"].notna().any()
