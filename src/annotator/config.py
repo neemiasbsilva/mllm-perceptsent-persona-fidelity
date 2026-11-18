@@ -122,6 +122,19 @@ class AnnotatorSettings(Settings):
         return self.output_dir / "annotations_baseline.jsonl"
 
     @property
+    def annotations_nationality_jsonl(self) -> Path:
+        """Nationality personas of the journal extension (plan section 3.5)."""
+        return self.output_dir / "annotations_nationality.jsonl"
+
+    def annotations_jsonl_for(self, condition: str) -> Path:
+        """Output file of a persona condition."""
+        if condition == "baseline":
+            return self.annotations_baseline_jsonl
+        if condition == "nationality":
+            return self.annotations_nationality_jsonl
+        raise ValueError(f"no persona output file for condition '{condition}'")
+
+    @property
     def annotations_full_persona_jsonl(self) -> Path:
         return self.output_dir / "annotations_full_persona.jsonl"
 

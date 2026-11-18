@@ -38,7 +38,9 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 from annotator.config import AnnotatorSettings
 from annotator.pipeline import run_annotation_batch
-from annotator.state import CONDITIONS
+from annotator.manifest import RunManifestError
+from annotator.pipeline import ORDERS
+from annotator.state import PERSONA_CONDITIONS, PROMPT_VARIANTS
 from persona_generator.logging_config import configure_logging, get_logger
 
 
@@ -49,9 +51,12 @@ def _parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--condition",
-        choices=list(CONDITIONS),
+        choices=list(PERSONA_CONDITIONS),
         required=True,
-        help="Experimental condition. Only 'baseline' (flat demographic tags) is supported.",
+        help=(
+            "Persona condition: 'baseline' (the workshop's four demographic tags) "
+            "or 'nationality' (one tag; needs --personas-jsonl)."
+        ),
     )
     parser.add_argument(
         "--n-personas",
@@ -102,6 +107,17 @@ def _parse_args() -> argparse.Namespace:
             "annotations JSONL instead of drawing a fresh stratified sample. "
             "Pass outputs/qwen-vl/annotations_baseline.jsonl to pin the run to the same "
             "50 images used in the published paper. Overrides --n-images."
+        ),
+    )
+    parser.add_argument(
+        "--image-ids-file",
+        type=Path,
+        default=None,
+        help=(
+            "Plain list of image IDs, one per line, annotated in file order. "
+            "Use the extension's sets in data/image_sets/ (fidelity.txt, "
+            "profiles_0300.txt, ...). Overrides --n-images; cannot be combined "
+            "with --images-from-jsonl."
         ),
     )
     parser.add_argument(
@@ -166,6 +182,44 @@ def _parse_args() -> argparse.Namespace:
         type=int,
         default=None,
         help="Override RANDOM_SEED for stratified sampling.",
+    )
+    parser.add_argument(
+        "--precision",
+        choices=("bf16", "4bit"),
+        default="bf16",
+        help=(
+            "Weight precision for --backend hf: full precision in bfloat16, or "
+            "4-bit (NF4, bitsandbytes) for the 27B to 31B models on a 32 GB card."
+        ),
+    )
+    parser.add_argument(
+        "--label-probs",
+        action="store_true",
+        help=(
+            "With --backend hf, store the probability of each of the five "
+            "sentiment labels with every annotation. Replaces repeated agents "
+            "per profile."
+        ),
+    )
+    parser.add_argument(
+        "--prompt-variant",
+        choices=list(PROMPT_VARIANTS),
+        default="published",
+        help=(
+            "'published' is the workshop prompt. 'no_example' drops its example "
+            "answer and 'shuffled_vocab' shuffles the perception vocabulary: the "
+            "two prompt arms of the serving-setup check."
+        ),
+    )
+    parser.add_argument(
+        "--order",
+        choices=list(ORDERS),
+        default="persona",
+        help=(
+            "'persona' finishes one persona over every image before the next "
+            "(the workshop's order). 'image' finishes every persona on one image "
+            "before the next, so an interrupted run leaves complete images."
+        ),
     )
     return parser.parse_args()
 
@@ -239,25 +293,39 @@ def main() -> None:
         images_from_jsonl=(
             str(args.images_from_jsonl) if args.images_from_jsonl else None
         ),
+        image_ids_file=str(args.image_ids_file) if args.image_ids_file else None,
+        precision=args.precision,
+        label_probs=args.label_probs,
+        prompt_variant=args.prompt_variant,
+        order=args.order,
         output_dir=str(cfg.output_dir),
     )
 
-    summary = asyncio.run(
-        run_annotation_batch(
-            condition=args.condition,
-            cfg=cfg,
-            n_personas=args.n_personas,
-            n_images=args.n_images,
-            limit=args.limit,
-            model=args.model,
-            think=args.think,
-            temperature=args.temperature,
-            personas_jsonl=args.personas_jsonl,
-            images_from_jsonl=args.images_from_jsonl,
-            backend=args.backend,
-            published_parity=args.published_parity,
+    try:
+        summary = asyncio.run(
+            run_annotation_batch(
+                condition=args.condition,
+                cfg=cfg,
+                n_personas=args.n_personas,
+                n_images=args.n_images,
+                limit=args.limit,
+                model=args.model,
+                think=args.think,
+                temperature=args.temperature,
+                personas_jsonl=args.personas_jsonl,
+                images_from_jsonl=args.images_from_jsonl,
+                backend=args.backend,
+                published_parity=args.published_parity,
+                image_ids_file=args.image_ids_file,
+                precision=args.precision,
+                label_probs=args.label_probs,
+                prompt_variant=args.prompt_variant,
+                order=args.order,
+            )
         )
-    )
+    except (RunManifestError, ValueError) as exc:
+        # A wrong output directory or argument combination: say so plainly.
+        sys.exit(f"error: {exc}")
 
     print("\n" + "=" * 60)
     print(f"ANNOTATION COMPLETE — condition: {args.condition.upper()}")

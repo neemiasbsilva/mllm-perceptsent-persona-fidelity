@@ -53,7 +53,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 from annotator.config import AnnotatorSettings
+from annotator.manifest import RunManifestError
 from annotator.pipeline import run_no_persona_annotation_batch
+from annotator.state import PROMPT_VARIANTS
 from persona_generator.logging_config import configure_logging, get_logger
 
 
@@ -92,6 +94,16 @@ def _parse_args() -> argparse.Namespace:
             "When provided, the no-persona run uses exactly the same image IDs "
             "as the baseline experiment (recommended for paper comparisons). "
             "Overrides --n-images."
+        ),
+    )
+    parser.add_argument(
+        "--image-ids-file",
+        type=Path,
+        default=None,
+        help=(
+            "Plain list of image IDs, one per line, annotated in file order "
+            "(the extension's sets in data/image_sets/). Overrides --n-images; "
+            "cannot be combined with --baseline-jsonl."
         ),
     )
     parser.add_argument(
@@ -163,6 +175,23 @@ def _parse_args() -> argparse.Namespace:
         help="Override RANDOM_SEED for stratified image sampling.",
     )
     parser.add_argument(
+        "--precision",
+        choices=("bf16", "4bit"),
+        default="bf16",
+        help="Weight precision for --backend hf (4bit for the large models).",
+    )
+    parser.add_argument(
+        "--label-probs",
+        action="store_true",
+        help="With --backend hf, store the probability of each sentiment label.",
+    )
+    parser.add_argument(
+        "--prompt-variant",
+        choices=list(PROMPT_VARIANTS),
+        default="published",
+        help="'published', or a prompt arm of the serving-setup check.",
+    )
+    parser.add_argument(
         "--n-runs",
         type=int,
         default=1,
@@ -214,6 +243,10 @@ def _run_one(think: bool, args: argparse.Namespace, cfg: AnnotatorSettings) -> d
             temperature=args.temperature,
             backend=args.backend,
             published_parity=args.published_parity,
+            image_ids_file=args.image_ids_file,
+            precision=args.precision,
+            label_probs=args.label_probs,
+            prompt_variant=args.prompt_variant,
         )
     )
 
@@ -259,7 +292,10 @@ def main() -> None:
 
     failed_total = 0
     for think in modes:
-        summary = _run_one(think, args, cfg)
+        try:
+            summary = _run_one(think, args, cfg)
+        except (RunManifestError, ValueError) as exc:
+            sys.exit(f"error: {exc}")
         _print_summary(summary)
         failed_total += summary["failed"]
 
