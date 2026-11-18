@@ -1,0 +1,826 @@
+label,lexical,category,form,form_rollup,basis,uses_human,uses_qwen3-vl-8b_ollama,uses_gemma-4-E4B_transformers,in_prompt_vocabulary
+Nature,nature,Nature,Nature,Nature,lexical,4701,4174,9730,1
+Lack of Maintenance,lack of maintenance,Lack of Maintenance,Lack of Maintenance,Lack of Maintenance,lexical,3095,4441,9097,1
+Abandoned,abandoned,Abandonment,,Lack of Maintenance,keyword,1,16758,3705,1
+Art/Architecture,art/architecture,Art/Architecture,Art/Architecture,Art/Architecture,lexical,2125,1860,13693,1
+Everyday image,everyday image,Everyday image,Everyday image,Everyday image,lexical,3938,9,4279,1
+Pleasant environment,pleasant environment,Pleasant environment,Pleasant environment,Pleasant environment,lexical,3062,3546,63,1
+Calm environment,calm environment,Calm/Peaceful,,Pleasant environment,keyword,1,8335,8311,1
+Lack of Maintenance (Negative),lack of maintenance,Lack of Maintenance,Lack of Maintenance,Lack of Maintenance,lexical,1,12462,2,1
+Debris/Destruction,debris/destruction,Debris/Destruction,Debris/Destruction,Debris/Destruction,lexical,2005,3216,2833,1
+Colors,colors,Colors,Colors,Colors,lexical,3110,118,1206,1
+Peaceful environment,peaceful environment,Calm/Peaceful,,Pleasant environment,keyword,1,8597,4709,1
+Sky,sky,Sky,Sky,Sky,lexical,2746,0,3054,1
+Everyday environment,everyday environment,Everyday image,Everyday image,Everyday image,keyword,2,6446,5351,1
+Urban environment,urban environment,Urban environment,,,keyword,28,2767,9598,1
+Accident,accident,Accident,Accident,Accident,lexical,968,2729,2588,1
+Dark tones,dark tones,Dark tones,,,keyword,1,84,12139,1
+Absence of people,absence of people,Emptiness/Isolation,,,keyword,1,295,10573,1
+Meaningless,meaningless,Meaningless,Meaningless,Meaningless,lexical,1742,0,0,1
+Atmosphere,atmosphere,Atmosphere,,,keyword,1,0,9767,1
+Trash,trash,Trash,Trash,Trash,lexical,1527,245,0,1
+Violence,violence,Violence,Violence,Violence,lexical,783,2564,0,1
+Unpleasant colors,unpleasant colors,Unpleasant colors,Unpleasant colors,Unpleasant colors,lexical,1525,0,0,1
+Old building,old building,Old/Historical,,,keyword,2,2689,4087,1
+Low resolution/quality,low resolution/quality,Low resolution/quality,Low resolution/quality,Low resolution/quality,lexical,1420,0,0,1
+Cleanliness,cleanliness,Cleanliness/Order,,Organization,keyword,5,4011,1246,1
+Construction / Work,construction/work,Construction/Work,,,keyword,1,1727,5188,1
+Lack of colors,lack of colors,Lack of colors,Lack of colors,Lack of colors,lexical,999,783,489,1
+"Dirt, mess","dirt, mess",Dirt,,Trash,keyword,1,1548,5152,1
+Activity,activity,Activity/Crowds,,,keyword,1,1155,5800,1
+Disorder,disorder,Disorder,,Confusion,keyword,2,675,6211,1
+Greenary,greenary,Nature,Nature,Nature,keyword,1,2200,3291,1
+Confusion,confusion,Confusion,Confusion,Confusion,lexical,1184,0,0,1
+Landscape,landscape,Nature,Nature,Nature,keyword,2,1255,4844,1
+Empty,empty,Emptiness/Isolation,,,keyword,3,1602,3846,1
+Crowds,crowds,Activity/Crowds,,,keyword,1,1056,4810,1
+Introspective,introspective,Introspective,Introspective,Introspective,lexical,1000,0,0,1
+Work,work,Construction/Work,,,keyword,1,2796,865,1
+Industrialized/Run Down,industrialized/run down,Lack of Maintenance,Lack of Maintenance,Lack of Maintenance,semantic,1,47,5768,1
+Sunrise/Sunset,sunrise/sunset,Sunrise/Sunset,Sunrise/Sunset,Sunrise/Sunset,lexical,665,940,12,1
+Empty (lack of people/animals),empty (lack of people/animals),Emptiness/Isolation,,,keyword,1,1191,3302,1
+Leisure/Fun/Rest,leisure/fun/rest,Leisure/Fun/Rest,Leisure/Fun/Rest,Leisure/Fun/Rest,lexical,847,27,1,1
+Sunny weather,sunny weather,Good weather,,,keyword,2,2332,953,1
+Pollution,pollution,Pollution,Pollution,Pollution,lexical,653,12,1204,1
+Bad weather,bad weather,Bad weather,Bad weather,Bad weather,lexical,838,0,12,0
+"Human impact, urbanization","human impact, urbanization",Urban environment,,,semantic,2,0,5097,1
+Poverty,poverty,Poverty,Poverty,Poverty,lexical,697,139,341,1
+Animals,animals,Animals,Animals,Animals,lexical,792,0,0,0
+Panoramic view,panoramic view,Panoramic view,Panoramic view,Panoramic view,lexical,778,4,4,1
+Disorganization,disorganization,Disorder,,Confusion,keyword,1,2594,0,1
+Graffiti,graffiti,Graffiti,Graffiti,Graffiti,lexical,599,561,0,1
+Decay,decay,Lack of Maintenance,Lack of Maintenance,Lack of Maintenance,keyword,0,0,4620,0
+Industrial,industrial,Industrial,,,keyword,0,525,3638,1
+Closed environment,closed environment,Closed/Narrow,,,keyword,0,5,4576,0
+Natural light rays,natural light rays,Lighting,,,keyword,1,150,4210,1
+Calm,calm,Calm/Peaceful,,Pleasant environment,keyword,1,1310,2034,1
+Organization,organization,Organization,Organization,Organization,lexical,637,286,0,1
+Interesting image,interesting image,Interesting,,,keyword,1,4,4313,1
+Tourist Attractions,tourist attractions,Tourist Attractions,Tourist Attractions,Tourist Attractions,lexical,693,0,0,1
+Night Lights,night lights,Night Lights,Night Lights,Night Lights,lexical,668,0,0,1
+Simplicity,simplicity,Simplicity,,,keyword,1,117,3798,1
+Abandonment,abandonment,Abandonment,,Lack of Maintenance,keyword,6,169,3603,1
+Black and white image,black and white image,Lack of colors,Lack of colors,Lack of colors,keyword,2,1377,1210,1
+Isolation,isolation,Emptiness/Isolation,,,keyword,3,201,3125,1
+Animals(Positive),animals,Animals,Animals,Animals,lexical,1,1146,1402,1
+Protest,protest,Protest,,,keyword,12,852,1745,1
+Corrosion / rust,corrosion/rust,Lack of Maintenance,Lack of Maintenance,Lack of Maintenance,keyword,1,456,2420,1
+Dark,dark,Dark tones,,,keyword,3,1590,80,1
+Traffic Jam,traffic jam,Traffic/Transport,,,keyword,1,1344,522,1
+"Anger,Protest","anger, protest",Protest,,,keyword,1,721,1656,1
+Traffic,traffic,Traffic/Transport,,,keyword,13,533,1874,1
+Lack of maintenance,lack of maintenance,Lack of Maintenance,Lack of Maintenance,Lack of Maintenance,lexical,0,0,2867,0
+Dilapidation,dilapidation,Lack of Maintenance,Lack of Maintenance,Lack of Maintenance,keyword,0,0,2846,0
+People in a situation that doesn't seem to be positive,people in a situation that doesn't seem to be positive,People,,,semantic,1,549,1761,1
+Interesting,interesting,Interesting,,,keyword,2,538,1714,1
+Work area,work area,Construction/Work,,,keyword,1,18,2654,1
+"It has positive and negative elements (please indicate which in ""Comments"")",it has positive and negative elements (please indicate which in comments),Mixed elements,Mixed elements,Mixed elements,lexical,439,0,0,1
+Closed,closed,Closed/Narrow,,,keyword,1,171,2331,1
+Home,home,Home/Nostalgia,,,keyword,0,1450,0,0
+People in the image appear neutral,people in the image appear neutral,People,,,semantic,1,780,1213,1
+Sunny day,sunny day,Good weather,,,keyword,1,10,2596,1
+Military Personnel,military personnel,Police/Military,,,keyword,1,1398,0,1
+Danger,danger,Danger,,,keyword,2,1303,165,1
+Police,police,Police/Military,,,keyword,9,1343,0,1
+Construction,construction,Construction/Work,,,keyword,2,1236,10,1
+Common,common,Everyday image,Everyday image,Everyday image,keyword,1,301,1718,1
+Serene,serene,Calm/Peaceful,,Pleasant environment,keyword,1,301,1507,1
+Police presence,police presence,Police/Military,,,keyword,0,50,1883,0
+"Isolation, abandonment","isolation, abandonment",Abandonment,,Lack of Maintenance,keyword,1,1075,3,1
+Morbid,morbid,Morbid,Morbid,Morbid,lexical,318,0,0,1
+Work in progress,work in progress,Construction/Work,,,keyword,1,1037,0,1
+Fire,fire,Fire,Fire,Fire,lexical,306,7,4,1
+Natural lighting,natural lighting,Lighting,,,keyword,1,989,9,1
+"Dirt, trash","dirt, trash",Trash,Trash,Trash,keyword,1,532,811,1
+Clean streets,clean streets,Cleanliness/Order,,Organization,keyword,1,837,196,1
+Deteriorated / worn / corroded,deteriorated/worn/corroded,Lack of Maintenance,Lack of Maintenance,Lack of Maintenance,keyword,0,883,77,0
+Daily,daily,Everyday image,Everyday image,Everyday image,keyword,7,375,957,1
+Nostalgic,nostalgic,Home/Nostalgia,,,keyword,1,846,113,1
+Police / threatening,police/threatening,Police/Military,,,keyword,1,888,0,1
+Natural phenomenon,natural phenomenon,Nature,Nature,Nature,keyword,2,842,0,1
+Happiness/Smiles,happiness/smiles,Happiness/Smiles,Happiness/Smiles,Happiness/Smiles,lexical,245,0,43,1
+"Home"" feeling, something reminiscent of childhood","home feeling, something reminiscent of childhood",Home/Nostalgia,,,keyword,0,8,1497,0
+Graffiti (Negative),graffiti,Graffiti,Graffiti,Graffiti,lexical,1,808,0,1
+"Work Place, Organisation","work place, organisation",Cleanliness/Order,,Organization,semantic,1,796,0,1
+Apparently it's a historical piece,apparently it's a historical piece,Old/Historical,,,semantic,1,777,27,1
+"Disrespect for the environment, human impact","disrespect for the environment, human impact",Pollution,Pollution,Pollution,semantic,1,791,0,1
+Dull,dull,Gloomy/Dull,,,keyword,1,158,1126,1
+Creating,creating,Other,,,semantic,1,0,1366,1
+Good weather,good weather,Good weather,,,keyword,4,527,381,1
+Dark colors,dark colors,Dark tones,,,keyword,1,39,1284,1
+Just a normal picture,just a normal picture,Everyday image,Everyday image,Everyday image,keyword,1,83,1192,1
+"""Home"" feeling, something reminiscent of childhood","home feeling, something reminiscent of childhood",Home/Nostalgia,,,keyword,1,735,0,1
+Colorless,colorless,Lack of colors,Lack of colors,Lack of colors,keyword,0,417,572,0
+Artistic (Tones and Bokeh),artistic (tones and bokeh),Photography/Composition,,,keyword,1,45,1244,1
+Celebration,celebration,Celebration,Celebration,Celebration,lexical,216,0,0,1
+Eerie and depressing,eerie and depressing,Gloomy/Dull,,,semantic,1,0,1312,1
+Maintenance,maintenance,Construction/Work,,,semantic,0,670,92,0
+Human impact,human impact,Urban environment,,,semantic,1,2,1301,1
+Sun,sun,Good weather,,,keyword,2,36,1222,1
+Protesting,protesting,Protest,,,keyword,1,694,0,1
+Engineering,engineering,Construction/Work,,,keyword,2,85,1087,1
+abandoned place,abandoned place,Abandonment,,Lack of Maintenance,keyword,1,666,0,1
+Safety,safety,Safety,,,keyword,0,669,0,0
+Colorful wall paintings,colorful wall paintings,Art/Architecture,Art/Architecture,Art/Architecture,semantic,1,0,1213,1
+Caution,caution,Danger,,,keyword,0,0,1210,0
+Simple,simple,Simplicity,,,keyword,0,0,1202,0
+Backed up traffic,backed up traffic,Traffic/Transport,,,keyword,1,487,295,1
+Urban landscape,urban landscape,Urban environment,,,keyword,4,238,729,1
+Textures,textures,Texture/Materials,,,keyword,2,0,1173,1
+Sports,sports,Sports,Sports,Sports,lexical,183,7,0,1
+Museum,museum,Old/Historical,,,keyword,0,1,1126,0
+Narrow,narrow,Closed/Narrow,,,semantic,2,196,737,1
+Smoke,smoke,Pollution,Pollution,Pollution,semantic,0,0,1075,0
+Well-lit environment,well-lit environment,Lighting,,,keyword,1,581,0,1
+Nostalgia,nostalgia,Home/Nostalgia,,,keyword,1,576,0,1
+Trees - positive/cut wood - negative,trees - positive/cut wood - negative,Mixed elements,Mixed elements,Mixed elements,semantic,0,0,932,0
+Transport,transport,Traffic/Transport,,,keyword,0,4,901,0
+Outdoor scene,outdoor scene,Everyday image,Everyday image,Everyday image,semantic,0,0,891,0
+Organisation,organisation,Cleanliness/Order,,Organization,semantic,1,480,0,1
+Maintained,maintained,Cleanliness/Order,,Organization,semantic,1,467,0,1
+Path,path,Urban environment,,,semantic,0,0,856,0
+Architecture,architecture,Art/Architecture,Art/Architecture,Art/Architecture,semantic,0,60,736,0
+"Home feeling, something reminiscent of childhood","home feeling, something reminiscent of childhood",Home/Nostalgia,,,keyword,0,60,719,0
+Interesting view,interesting view,Interesting,,,keyword,2,1,777,1
+Animal,animal,Animals,Animals,Animals,semantic,1,74,647,1
+Damage,damage,Debris/Destruction,Debris/Destruction,Debris/Destruction,semantic,0,62,670,0
+Saturated colors,saturated colors,Colors,Colors,Colors,keyword,1,414,0,1
+"Conflict, middle east","conflict, middle east",Violence,Violence,Violence,semantic,0,3,708,0
+Armed Forces,armed forces,Police/Military,,,keyword,1,367,0,1
+Arrest,arrest,Police/Military,,,keyword,0,364,0,0
+Negative text message,negative text message,Negative text message,Negative text message,Negative text message,lexical,107,0,0,1
+Working People,working people,Construction/Work,,,keyword,1,304,91,1
+History,history,Old/Historical,,,keyword,1,269,138,1
+Building,building,Urban environment,,,keyword,0,0,613,0
+Road repairing,road repairing,Construction/Work,,,keyword,1,0,597,1
+Darkness,darkness,Dark tones,,,keyword,5,307,3,1
+Urban mess,urban mess,Disorder,,Confusion,keyword,1,2,583,1
+Disaster,disaster,Emergency/Disaster,,,keyword,0,2,569,0
+Tunnel,tunnel,Closed/Narrow,,,keyword,0,0,570,0
+Fireworks,fireworks,Fireworks,Fireworks,Fireworks,lexical,93,0,0,1
+"Protests, Confrontation","protests, confrontation",Protest,,,keyword,1,300,1,1
+Appropriately it's a historical piece,appropriately it's a historical piece,Old/Historical,,,semantic,0,301,0,0
+People at work,people at work,Construction/Work,,,keyword,1,122,286,1
+Colorful,colorful,Colors,Colors,Colors,keyword,0,278,0,0
+Cityscape,cityscape,Urban environment,,,keyword,0,0,497,0
+Dry trees,dry trees,Nature,Nature,Nature,semantic,0,268,0,0
+"Vehicles, Communication","vehicles, communication",Traffic/Transport,,,keyword,1,0,456,1
+Pleasant Urbanism,pleasant urbanism,Pleasant environment,Pleasant environment,Pleasant environment,semantic,1,224,0,1
+Minimalism,minimalism,Simplicity,,,keyword,0,0,414,0
+Lack of light,lack of light,Dark tones,,,keyword,1,1,383,1
+Possibility of riots/violence,possibility of riots/violence,Violence,Violence,Violence,semantic,1,209,0,1
+Stone,stone,Texture/Materials,,,keyword,0,0,379,0
+Clear sky,clear sky,Sky,Sky,Sky,semantic,0,0,372,0
+Heavy traffic,heavy traffic,Traffic/Transport,,,keyword,0,0,371,0
+Outdoor environment,outdoor environment,Everyday image,Everyday image,Everyday image,semantic,0,0,364,0
+Children,children,People,,,keyword,1,193,0,1
+"Horizon, hope, direction","horizon, hope, direction",Sky,Sky,Sky,semantic,1,10,332,1
+Construction/Maintenance,construction/maintenance,Construction/Work,,,semantic,1,189,0,1
+Modernity,modernity,Technology/Modernity,,,keyword,0,0,343,0
+abandonment/corrosion,abandonment/corrosion,Abandonment,,Lack of Maintenance,keyword,1,184,0,1
+Autumn,autumn,Nature,Nature,Nature,keyword,0,0,339,0
+Emergency vehicles,emergency vehicles,Traffic/Transport,,,keyword,0,185,0,0
+Lack of colors/Black and white,lack of colors/black and white,Lack of colors,Lack of colors,Lack of colors,keyword,1,11,306,1
+Great buildings. Good weather,great buildings. good weather,Art/Architecture,Art/Architecture,Art/Architecture,semantic,1,159,3,1
+Abandonment/corrosion,abandonment/corrosion,Abandonment,,Lack of Maintenance,keyword,0,156,0,0
+Broken item,broken item,Debris/Destruction,Debris/Destruction,Debris/Destruction,semantic,0,152,0,0
+Water,water,Nature,Nature,Nature,keyword,4,131,2,1
+The old and the new,the old and the new,Old/Historical,,,semantic,1,142,0,1
+Boring,boring,Gloomy/Dull,,,keyword,2,138,0,1
+"Loneliness, isolation","loneliness, isolation",Emptiness/Isolation,,,keyword,1,141,0,1
+Abandoned place,abandoned place,Abandonment,,Lack of Maintenance,keyword,0,141,0,0
+Old Construction,old construction,Construction/Work,,,keyword,1,137,0,1
+Quiet,quiet,Calm/Peaceful,,Pleasant environment,keyword,1,34,182,1
+Cute,cute,Animals,Animals,Animals,semantic,0,0,248,0
+Positive text message,positive text message,Positive text message,Positive text message,Positive text message,lexical,35,16,0,1
+"Positive: Symmetry, Negative: garbage, buildings","positive: symmetry, negative: garbage, buildings",Mixed elements,Mixed elements,Mixed elements,keyword,1,0,221,1
+Pileup/Traffic,pileup/traffic,Accident,Accident,Accident,semantic,1,116,0,1
+Lack of life,lack of life,Emptiness/Isolation,,,keyword,1,115,0,1
+deteriorated / worn / corroded,deteriorated/worn/corroded,Lack of Maintenance,Lack of Maintenance,Lack of Maintenance,keyword,1,112,0,1
+Dirt,dirt,Dirt,,Trash,keyword,6,77,28,1
+Cleaniness,cleaniness,Cleanliness/Order,,Organization,keyword,1,0,193,1
+"Indoor/outdoor scene, like a courtyard","indoor/outdoor scene, like a courtyard",Everyday image,Everyday image,Everyday image,semantic,0,0,193,0
+"Curious, interesting environment","curious, interesting environment",Interesting,,,keyword,1,12,165,1
+Loneliness,loneliness,Emptiness/Isolation,,,keyword,3,91,0,1
+Narrow place,narrow place,Closed/Narrow,,,keyword,1,3,168,1
+Just common,just common,Everyday image,Everyday image,Everyday image,keyword,1,90,5,1
+Unpleasant scene,unpleasant scene,Gloomy/Dull,,,semantic,1,0,167,1
+Gloomy,gloomy,Dark tones,,,keyword,2,86,2,1
+police,police,Police/Military,,,keyword,28,0,0,0
+Good photo perspective,good photo perspective,Photography/Composition,,,keyword,1,37,95,1
+Under construction,under construction,Construction/Work,,,keyword,0,3,163,0
+Safe environment,safe environment,Safety,,,keyword,1,87,0,1
+Balance,balance,Photography/Composition,,,keyword,1,26,110,1
+Old world charm,old world charm,Old/Historical,,,semantic,1,81,1,1
+Fun,fun,Leisure/Fun/Rest,Leisure/Fun/Rest,Leisure/Fun/Rest,semantic,1,0,145,1
+Protesters,protesters,Protest,,,keyword,0,79,0,0
+Lack of people,lack of people,Emptiness/Isolation,,,keyword,0,73,2,0
+"Police presence, riot gear","police presence, riot gear",Police/Military,,,keyword,0,72,0,0
+Transportation,transportation,Traffic/Transport,,,keyword,0,0,129,0
+traffic,traffic,Traffic/Transport,,,keyword,20,0,0,0
+Historical piece,historical piece,Old/Historical,,,keyword,0,66,0,0
+Concrete,concrete,Texture/Materials,,,keyword,0,0,120,0
+Mask/disease,mask/disease,Emergency/Disaster,,,semantic,1,62,0,1
+Very saturated colors,very saturated colors,Colors,Colors,Colors,keyword,1,60,0,1
+Texture,texture,Texture/Materials,,,keyword,0,0,110,0
+War,war,Violence,Violence,Violence,semantic,8,33,0,1
+"Isolation, prison","isolation, prison",Emptiness/Isolation,,,semantic,1,55,0,1
+Rain,rain,Bad weather,Bad weather,Bad weather,keyword,3,48,0,1
+Old,old,Old/Historical,,,keyword,1,49,0,1
+Wood texture,wood texture,Texture/Materials,,,keyword,0,0,95,0
+Street View,street view,Urban environment,,,keyword,2,36,0,1
+Dark windows,dark windows,Dark tones,,,keyword,1,39,0,1
+Winter,winter,Nature,Nature,Nature,keyword,0,0,77,0
+Historical,historical,Old/Historical,,,keyword,0,40,0,0
+Police Control,police control,Police/Military,,,keyword,4,26,0,1
+Narrow(Negative),narrow,Closed/Narrow,,,semantic,1,36,0,1
+Technology,technology,Technology/Modernity,,,keyword,2,4,51,1
+Look like normal activities,look like normal activities,Everyday image,Everyday image,Everyday image,keyword,1,35,0,1
+police/military presence,police/military presence,Police/Military,,,keyword,11,0,0,1
+protest,protest,Protest,,,keyword,11,0,0,0
+Clean surroundings,clean surroundings,Cleanliness/Order,,Organization,keyword,1,32,0,0
+Ambiance,ambiance,Atmosphere,,,keyword,0,0,61,0
+City,city,Urban environment,,,keyword,0,0,60,0
+Apparent it's a historical piece,apparent it's a historical piece,Old/Historical,,,semantic,0,32,0,0
+dry trees,dry trees,Nature,Nature,Nature,semantic,2,24,0,1
+Sea,sea,Nature,Nature,Nature,keyword,9,0,0,1
+loneliness/sadness,loneliness/sadness,Emptiness/Isolation,,,keyword,1,26,0,1
+"Dark, disorganized environment","dark, disorganized environment",Dark tones,,,keyword,1,25,0,1
+Positive: architecture,positive: architecture,Art/Architecture,Art/Architecture,Art/Architecture,semantic,0,28,0,0
+anger / protest,anger/protest,Protest,,,keyword,1,24,0,1
+Funny,funny,Happiness/Smiles,Happiness/Smiles,Happiness/Smiles,semantic,8,0,0,1
+military,military,Police/Military,,,keyword,6,6,0,1
+Lighting,lighting,Lighting,,,keyword,7,1,0,1
+cops,cops,Police/Military,,,keyword,7,0,0,0
+Police custody,police custody,Police/Military,,,keyword,1,20,0,1
+Cars,cars,Traffic/Transport,,,keyword,0,0,40,0
+Dynamism,dynamism,Activity/Crowds,,,keyword,1,18,0,1
+crowding,crowding,Activity/Crowds,,,keyword,1,17,0,1
+guns,guns,Violence,Violence,Violence,keyword,6,0,0,0
+weapons,weapons,Violence,Violence,Violence,keyword,6,0,0,0
+clean surroundings,clean surroundings,Cleanliness/Order,,Organization,keyword,1,16,0,1
+Symmetry,symmetry,Photography/Composition,,,keyword,0,19,0,0
+TRANSPORT,transport,Traffic/Transport,,,keyword,1,15,0,1
+Armed Person,armed person,Police/Military,,,keyword,1,14,1,1
+"Contrast, nature, modernity","contrast, nature, modernity",Mixed elements,Mixed elements,Mixed elements,semantic,1,5,17,1
+Gloomy tone of the tree and the house,gloomy tone of the tree and the house,Dark tones,,,keyword,1,0,25,1
+Absence of colors,absence of colors,Lack of colors,Lack of colors,Lack of colors,keyword,2,3,13,1
+Protests,protests,Protest,,,keyword,5,0,0,0
+water,water,Nature,Nature,Nature,keyword,5,0,0,0
+Dirty,dirty,Dirt,,Trash,keyword,2,10,0,1
+"police presence, riot gear","police presence, riot gear",Police/Military,,,keyword,3,6,0,1
+broken item,broken item,Debris/Destruction,Debris/Destruction,Debris/Destruction,semantic,1,12,0,1
+Apparent historical piece,apparent historical piece,Old/Historical,,,semantic,0,15,0,0
+abandonment,abandonment,Abandonment,,Lack of Maintenance,keyword,4,1,0,0
+police presence,police presence,Police/Military,,,keyword,4,1,0,1
+"Black and white, lifeless, strangeness","black and white, lifeless, strangeness",Lack of colors,Lack of colors,Lack of colors,keyword,1,11,0,1
+"Interesting, curious","interesting, curious",Interesting,,,keyword,1,11,0,1
+no people here,no people here,Emptiness/Isolation,,,keyword,1,11,0,1
+Didn't arouse feelings,didn't arouse feelings,Meaningless,Meaningless,Meaningless,semantic,4,0,0,1
+Moon,moon,Sky,Sky,Sky,keyword,4,0,0,1
+Peoples,peoples,People,,,keyword,4,0,0,1
+crime,crime,Violence,Violence,Violence,keyword,4,0,0,0
+Emergency,emergency,Emergency/Disaster,,,keyword,0,13,0,0
+Crowding,crowding,Activity/Crowds,,,keyword,0,12,0,0
+"Positive: architecture, negative: construction","positive: architecture, negative: construction",Mixed elements,Mixed elements,Mixed elements,keyword,1,8,0,1
+Vacancy,vacancy,Emptiness/Isolation,,,keyword,1,8,0,1
+Crime scene,crime scene,Violence,Violence,Violence,keyword,3,1,0,1
+Apparantly it's a historical piece,apparantly it's a historical piece,Old/Historical,,,keyword,0,11,0,0
+Loneliness/sadness,loneliness/sadness,Emptiness/Isolation,,,keyword,0,11,0,0
+Police involvement,police involvement,Police/Military,,,keyword,1,1,12,1
+Scene of confrontation,scene of confrontation,Protest,,,keyword,1,5,4,1
+Waste,waste,Other,,,unmapped,1,5,4,1
+Pandemic,pandemic,Emergency/Disaster,,,keyword,1,7,0,1
+military presence,military presence,Police/Military,,,keyword,1,7,0,1
+old structure,old structure,Old/Historical,,,keyword,1,7,0,1
+Picturesque Image,picturesque image,Photography/Composition,,,keyword,1,3,7,1
+Did not generate feelings,did not generate feelings,Meaningless,Meaningless,Meaningless,semantic,3,0,0,1
+Street view,street view,Urban environment,,,keyword,3,0,0,0
+Weather,weather,Other,,,unmapped,3,0,0,1
+"Isolation, walls, loneliness","isolation, walls, loneliness",Emptiness/Isolation,,,keyword,1,6,1,1
+"Closed"" environment",closed environment,Closed/Narrow,,,keyword,0,0,18,0
+Wilderness,wilderness,Other,,,unmapped,0,0,18,0
+Social inequality,social inequality,Poverty,Poverty,Poverty,semantic,2,3,0,1
+Weapons,weapons,Violence,Violence,Violence,keyword,2,3,0,1
+Vehicle,vehicle,Traffic/Transport,,,keyword,1,0,11,1
+Positive: Animal; Negative: Narrow,positive: animal; negative: narrow,Mixed elements,Mixed elements,Mixed elements,keyword,1,6,0,1
+Home feeling,home feeling,Home/Nostalgia,,,keyword,0,9,0,0
+Flowers,flowers,Nature,Nature,Nature,keyword,2,1,2,1
+Door is out of order,door is out of order,Other,,,unmapped,1,5,0,1
+mess,mess,Disorder,,Confusion,keyword,1,5,0,1
+Deteriorated / Worn / Corroded,deteriorated/worn/corroded,Lack of Maintenance,Lack of Maintenance,Lack of Maintenance,keyword,0,8,0,0
+disorganized,disorganized,Disorder,,Confusion,keyword,0,8,0,1
+Junk,junk,Other,,,unmapped,1,0,8,1
+Lack of organization,lack of organization,Disorder,,Confusion,keyword,2,1,0,1
+"large police presence, riot gear","large police presence, riot gear",Police/Military,,,keyword,2,1,0,1
+Old structure,old structure,Old/Historical,,,keyword,0,7,1,0
+Potentially dangerous environment,potentially dangerous environment,Danger,,,keyword,1,4,0,1
+looks cold and dreary,looks cold and dreary,Other,,,unmapped,1,4,0,1
+"""Closed"" environment",closed environment,Closed/Narrow,,,keyword,2,0,1,1
+Characters,characters,People,,,keyword,2,0,1,1
+Military,military,Police/Military,,,keyword,0,7,0,0
+Military Presence,military presence,Police/Military,,,keyword,0,7,0,0
+Order,order,Other,,,unmapped,0,7,0,0
+Positive: Animal,positive: animal,Mixed elements,Mixed elements,Mixed elements,keyword,0,7,0,0
+Adventure,adventure,Other,,,unmapped,2,0,0,1
+CAR,car,Traffic/Transport,,,keyword,2,0,0,0
+"Fear, danger","fear, danger",Danger,,,keyword,2,0,0,1
+Flood,flood,Bad weather,Bad weather,Bad weather,keyword,2,0,0,1
+Flooding,flooding,Bad weather,Bad weather,Bad weather,keyword,2,0,0,1
+Food,food,Other,,,unmapped,2,0,0,1
+Guns,guns,Violence,Violence,Violence,keyword,2,0,0,0
+Halloween,halloween,Celebration,Celebration,Celebration,keyword,2,0,0,1
+Night lights,night lights,Night Lights,Night Lights,Night Lights,lexical,2,0,0,0
+Photo perspective,photo perspective,Photography/Composition,,,keyword,2,0,0,1
+Reflection in water,reflection in water,Nature,Nature,Nature,keyword,2,0,0,1
+River,river,Nature,Nature,Nature,keyword,2,0,0,1
+Security,security,Safety,,,keyword,2,0,0,1
+Spooky,spooky,Gloomy/Dull,,,keyword,2,0,0,1
+Travel,travel,Leisure/Fun/Rest,Leisure/Fun/Rest,Leisure/Fun/Rest,keyword,2,0,0,1
+animal,animal,Animals,Animals,Animals,semantic,2,0,0,0
+claustrophobic,claustrophobic,Closed/Narrow,,,keyword,2,0,0,1
+creative photography,creative photography,Photography/Composition,,,keyword,2,0,0,1
+danger,danger,Danger,,,keyword,2,0,0,0
+disorganization,disorganization,Disorder,,Confusion,keyword,2,0,0,0
+flood,flood,Bad weather,Bad weather,Bad weather,keyword,2,0,0,0
+graffiti,graffiti,Graffiti,Graffiti,Graffiti,lexical,2,0,0,0
+interesting,interesting,Interesting,,,keyword,2,0,0,0
+people getting arrested,people getting arrested,Police/Military,,,keyword,2,0,0,1
+peoples,peoples,People,,,keyword,2,0,0,0
+spooky,spooky,Gloomy/Dull,,,keyword,2,0,0,0
+war,war,Violence,Violence,Violence,semantic,2,0,0,0
+"Interesting, curious environment","interesting, curious environment",Interesting,,,keyword,0,0,12,0
+Disrespect,disrespect,Other,,,unmapped,1,3,0,1
+"Interesting, curious landscape","interesting, curious landscape",Nature,Nature,Nature,keyword,1,3,0,1
+Just an empty room,just an empty room,Emptiness/Isolation,,,keyword,1,3,0,1
+Retro,retro,Other,,,unmapped,1,3,0,1
+Street obstruction,street obstruction,Urban environment,,,keyword,1,3,0,1
+Tree texture,tree texture,Nature,Nature,Nature,keyword,1,3,0,1
+protesters,protesters,Protest,,,keyword,1,3,0,1
+too dark,too dark,Dark tones,,,keyword,1,3,0,1
+Contains no elements of interest,contains no elements of interest,Other,,,unmapped,1,0,5,1
+Police officers,police officers,Police/Military,,,keyword,1,0,5,1
+Firefighters,firefighters,Violence,Violence,Violence,keyword,0,6,0,0
+Workers,workers,Construction/Work,,,keyword,0,6,0,0
+Untamed,untamed,Other,,,unmapped,0,0,10,0
+Crime,crime,Violence,Violence,Violence,keyword,1,2,0,1
+"Curious, historic place","curious, historic place",Old/Historical,,,keyword,1,2,0,1
+"Empty, isolation","empty, isolation",Emptiness/Isolation,,,keyword,1,2,0,1
+Fear,fear,Danger,,,keyword,1,2,0,1
+Raindrops in the puddle of water,raindrops in the puddle of water,Bad weather,Bad weather,Bad weather,keyword,1,2,0,1
+Very strong color,very strong color,Colors,Colors,Colors,keyword,1,2,0,1
+arrest,arrest,Police/Military,,,keyword,1,2,0,1
+car crash,car crash,Accident,Accident,Accident,semantic,1,2,0,1
+emergency vehicles,emergency vehicles,Traffic/Transport,,,keyword,1,2,0,1
+"ghostly, abandoned","ghostly, abandoned",Abandonment,,Lack of Maintenance,keyword,1,2,0,1
+violence=arrest,violence=arrest,Police/Military,,,keyword,1,2,0,1
+Disorganized,disorganized,Disorder,,Confusion,keyword,0,5,0,0
+Military presence,military presence,Police/Military,,,keyword,0,5,0,0
+Modern,modern,Technology/Modernity,,,keyword,0,5,0,0
+Police Presence,police presence,Police/Military,,,keyword,0,5,0,0
+Public transportation,public transportation,Traffic/Transport,,,keyword,0,5,0,0
+people in a situation that doesn't seem to be positive,people in a situation that doesn't seem to be positive,People,,,semantic,0,5,0,0
+Color contrast,color contrast,Colors,Colors,Colors,keyword,1,0,3,1
+Wood stove / food,wood stove/food,Texture/Materials,,,keyword,1,0,3,1
+Feeling of emptiness (lack of people / animals / plants),feeling of emptiness (lack of people/animals/plants),Emptiness/Isolation,,,keyword,1,1,1,1
+Possibility of rioting/violence,possibility of rioting/violence,Protest,,,keyword,1,1,1,1
+Mysterious tone,mysterious tone,Other,,,unmapped,1,0,2,1
+Construction all through the picture,construction all through the picture,Construction/Work,,,keyword,1,1,0,1
+Cops,cops,Police/Military,,,keyword,1,1,0,1
+Curious,curious,Interesting,,,keyword,1,1,0,1
+"Empty, isolated","empty, isolated",Emptiness/Isolation,,,keyword,1,1,0,1
+Poorly lit,poorly lit,Other,,,unmapped,1,1,0,1
+Rail,rail,Other,,,unmapped,1,1,0,1
+"Simplicity, peace","simplicity, peace",Simplicity,,,keyword,1,1,0,1
+Unsettling composition,unsettling composition,Photography/Composition,,,keyword,1,1,0,1
+Welcoming,welcoming,Other,,,unmapped,1,1,0,1
+dark,dark,Dark tones,,,keyword,1,1,0,0
+darkness,darkness,Dark tones,,,keyword,1,1,0,0
+leisure,leisure,Leisure/Fun/Rest,Leisure/Fun/Rest,Leisure/Fun/Rest,semantic,1,1,0,1
+police arrest,police arrest,Police/Military,,,keyword,1,1,0,1
+safety,safety,Safety,,,keyword,1,1,0,1
+"""Home"" feeling, something reminiscent of childhood""","home feeling, something reminiscent of childhood",Home/Nostalgia,,,keyword,0,4,0,0
+Deteriorated / worn corroded,deteriorated/worn corroded,Lack of Maintenance,Lack of Maintenance,Lack of Maintenance,keyword,0,4,0,0
+Serenity,serenity,Other,,,unmapped,0,4,0,0
+Sunset/Sunrise,sunset/sunrise,Sunrise/Sunset,Sunrise/Sunset,Sunrise/Sunset,keyword,0,4,0,0
+maintenance,maintenance,Construction/Work,,,semantic,0,4,0,1
+It looks abandoned.,it looks abandoned,Abandonment,,Lack of Maintenance,keyword,1,0,1,1
+"""Closed""* environment",closed environment,Closed/Narrow,,,keyword,1,0,0,0
+"""Water mirror""",water mirror,Nature,Nature,Nature,keyword,1,0,0,1
+"Adrenaline, adventure","adrenaline, adventure",Other,,,unmapped,1,0,0,1
+Angry protestors ,angry protestors,Protest,,,keyword,1,0,0,0
+Apparently poorly maintained animal,apparently poorly maintained animal,Animals,Animals,Animals,keyword,1,0,0,1
+Atomic bomb,atomic bomb,Other,,,unmapped,1,0,0,1
+Awakens loneliness,awakens loneliness,Emptiness/Isolation,,,keyword,1,0,0,1
+Bad Weather,bad weather,Bad weather,Bad weather,Bad weather,lexical,1,0,0,1
+Bad architecture of buildings,bad architecture of buildings,Urban environment,,,keyword,1,0,0,1
+"Badly framed photography, poorly done","badly framed photography, poorly done",Photography/Composition,,,keyword,1,0,0,1
+Being closed doesn't help,being closed doesn't help,Closed/Narrow,,,keyword,1,0,0,1
+Black and white filter,black and white filter,Lack of colors,Lack of colors,Lack of colors,keyword,1,0,0,1
+Blood,blood,Other,,,unmapped,1,0,0,1
+Bug,bug,Other,,,unmapped,1,0,0,1
+Captive animal,captive animal,Animals,Animals,Animals,keyword,1,0,0,1
+Children look sad,children look sad,People,,,keyword,1,0,0,1
+Colorless hording on a offwhite wall,colorless hording on a offwhite wall,Lack of colors,Lack of colors,Lack of colors,keyword,1,0,0,1
+Colourless,colourless,Lack of colors,Lack of colors,Lack of colors,keyword,1,0,0,1
+"Construcion, vehicles","construcion, vehicles",Traffic/Transport,,,keyword,1,0,0,1
+Cool train,cool train,Traffic/Transport,,,keyword,1,0,0,1
+Dark and low-level water (scarcity).,dark and low-level water (scarcity),Dark tones,,,keyword,1,0,0,1
+Dark color contrast,dark color contrast,Dark tones,,,keyword,1,0,0,1
+Darkness created by trees,darkness created by trees,Dark tones,,,keyword,1,0,0,1
+Deforestation,deforestation,Nature,Nature,Nature,keyword,1,0,0,1
+Desorganização nas pratileiras,desorganização nas pratileiras,Other,,,unmapped,1,0,0,1
+Destruction of nature,destruction of nature,Nature,Nature,Nature,keyword,1,0,0,1
+Diagonal photo,diagonal photo,Photography/Composition,,,keyword,1,0,0,1
+Didn't arouse any kind of feeling,didn't arouse any kind of feeling,Other,,,unmapped,1,0,0,1
+Difficulty seeing,difficulty seeing,Other,,,unmapped,1,0,0,1
+Disrespectful,disrespectful,Other,,,unmapped,1,0,0,1
+Does not arouse relevant sensations,does not arouse relevant sensations,Other,,,unmapped,1,0,0,1
+Does not generate feeling,does not generate feeling,Other,,,unmapped,1,0,0,1
+Drought,drought,Other,,,unmapped,1,0,0,1
+Drugs,drugs,Other,,,unmapped,1,0,0,1
+Drugs (possibly),drugs (possibly),Other,,,unmapped,1,0,0,1
+Edible element,edible element,Other,,,unmapped,1,0,0,1
+Elements that arouse fear,elements that arouse fear,Danger,,,keyword,1,0,0,1
+Emotionless,emotionless,Other,,,unmapped,1,0,0,1
+Empty and dark,empty and dark,Emptiness/Isolation,,,keyword,1,0,0,1
+Erosion,erosion,Other,,,unmapped,1,0,0,1
+"Even though it may be a natural event, the image feels dirty","even though it may be a natural event, the image feels dirty",Dirt,,Trash,keyword,1,0,0,1
+"Exotic, different environment","exotic, different environment",Other,,,unmapped,1,0,0,1
+FUNNY FRANK,funny frank,Other,,,unmapped,1,0,0,1
+Facial expressions,facial expressions,Other,,,unmapped,1,0,0,1
+Fear due to people wearing protective clothing,fear due to people wearing protective clothing,Danger,,,keyword,1,0,0,1
+Feeling of loneliness,feeling of loneliness,Emptiness/Isolation,,,keyword,1,0,0,1
+Feeling of prison,feeling of prison,Other,,,unmapped,1,0,0,1
+Fence is unpleasant,fence is unpleasant,Other,,,unmapped,1,0,0,1
+Flight,flight,Other,,,unmapped,1,0,0,1
+Frightening,frightening,Other,,,unmapped,1,0,0,1
+Funny (Positive),funny,Happiness/Smiles,Happiness/Smiles,Happiness/Smiles,semantic,1,0,0,1
+Funny way to warn about wearing masks,funny way to warn about wearing masks,Other,,,unmapped,1,0,0,1
+"Funny, Meaningless","funny, meaningless",Meaningless,Meaningless,Meaningless,keyword,1,0,0,1
+Generates reflection,generates reflection,Other,,,unmapped,1,0,0,1
+Gray sky,gray sky,Sky,Sky,Sky,keyword,1,0,0,1
+Gun,gun,Violence,Violence,Violence,keyword,1,0,0,1
+Halloween view,halloween view,Celebration,Celebration,Celebration,keyword,1,0,0,1
+Harbour,harbour,Other,,,unmapped,1,0,0,1
+High power guns,high power guns,Violence,Violence,Violence,keyword,1,0,0,1
+Highway works,highway works,Construction/Work,,,keyword,1,0,0,1
+Homelessness,homelessness,Poverty,Poverty,Poverty,keyword,1,0,0,1
+"Human impact, progress, urbanization","human impact, progress, urbanization",Urban environment,,,keyword,1,0,0,1
+Humor,humor,Other,,,unmapped,1,0,0,1
+I can't really tell what is going on.,i can't really tell what is going on,Other,,,unmapped,1,0,0,1
+I'm not interested,i'm not interested,Other,,,unmapped,1,0,0,1
+INdustry in background,industry in background,Industrial,,,keyword,1,0,0,1
+Illness,illness,Other,,,unmapped,1,0,0,1
+Indifferent,indifferent,Other,,,unmapped,1,0,0,1
+Industrial ,industrial,Industrial,,,keyword,1,0,0,0
+Industry,industry,Industrial,,,keyword,1,0,0,1
+Insecure,insecure,Other,,,unmapped,1,0,0,1
+Inside of a car,inside of a car,Traffic/Transport,,,keyword,1,0,0,1
+Isolated spot without people,isolated spot without people,Emptiness/Isolation,,,keyword,1,0,0,1
+Isolation between walls,isolation between walls,Emptiness/Isolation,,,keyword,1,0,0,1
+"Isolation, ghostly","isolation, ghostly",Emptiness/Isolation,,,keyword,1,0,0,1
+"Isolation, sadness","isolation, sadness",Emptiness/Isolation,,,keyword,1,0,0,1
+"It can be positive or negative according to the context. If it's a forest on fire, for example, it's negative. If it's a scout campfire for example, it can mean fun","it can be positive or negative according to the context. if it's a forest on fire, for example, it's negative. if it's a scout campfire for example, it can mean fun",Mixed elements,Mixed elements,Mixed elements,keyword,1,0,0,1
+It looks like a nice face,it looks like a nice face,Other,,,unmapped,1,0,0,1
+"It resembles a work, nothing special","it resembles a work, nothing special",Construction/Work,,,keyword,1,0,0,1
+It seems infinite/the tracks are repeated a lot,it seems infinite/the tracks are repeated a lot,Other,,,unmapped,1,0,0,1
+Just really interesting ,just really interesting,Interesting,,,keyword,1,0,0,0
+Just traffic,just traffic,Traffic/Transport,,,keyword,1,0,0,1
+Lack of lighting,lack of lighting,Dark tones,,,keyword,1,0,0,1
+Lack of more information,lack of more information,Other,,,unmapped,1,0,0,1
+Lack of respect,lack of respect,Other,,,unmapped,1,0,0,1
+Lack of security,lack of security,Safety,,,keyword,1,0,0,1
+Lake,lake,Nature,Nature,Nature,keyword,1,0,0,1
+Landslide,landslide,Other,,,unmapped,1,0,0,1
+Lichen on treebark,lichen on treebark,Other,,,unmapped,1,0,0,1
+Location looks dangerous,location looks dangerous,Danger,,,keyword,1,0,0,1
+Locomotive,locomotive,Traffic/Transport,,,keyword,1,0,0,1
+Locomotive ,locomotive,Traffic/Transport,,,keyword,1,0,0,0
+"Logs, dead trees","logs, dead trees",Nature,Nature,Nature,keyword,1,0,0,1
+Low temperature,low temperature,Other,,,unmapped,1,0,0,1
+Macabre/Fear,macabre/fear,Danger,,,keyword,1,0,0,1
+Manifestation,manifestation,Other,,,unmapped,1,0,0,1
+Melancholy,melancholy,Gloomy/Dull,,,keyword,1,0,0,1
+Messy,messy,Disorder,,Confusion,keyword,1,0,0,1
+Mold,mold,Other,,,unmapped,1,0,0,1
+Moss,moss,Other,,,unmapped,1,0,0,1
+Mud,mud,Other,,,unmapped,1,0,0,1
+Musical instrument,musical instrument,Other,,,unmapped,1,0,0,1
+Mysterious,mysterious,Other,,,unmapped,1,0,0,1
+Mystery,mystery,Other,,,unmapped,1,0,0,1
+Navy,navy,Other,,,unmapped,1,0,0,1
+Nice Graffiti,nice graffiti,Graffiti,Graffiti,Graffiti,keyword,1,0,0,1
+Nice car,nice car,Traffic/Transport,,,keyword,1,0,0,1
+Night drive,night drive,Other,,,unmapped,1,0,0,1
+No feelings,no feelings,Other,,,unmapped,1,0,0,1
+No image,no image,Other,,,unmapped,1,0,0,1
+No signs of life (dead tree),no signs of life (dead tree),Nature,Nature,Nature,keyword,1,0,0,1
+"No way out, narrow","no way out, narrow",Closed/Narrow,,,keyword,1,0,0,1
+Nostalgico.,nostalgico,Home/Nostalgia,,,keyword,1,0,0,1
+Old house,old house,Old/Historical,,,keyword,1,0,0,1
+Out of focus,out of focus,Low resolution/quality,Low resolution/quality,Low resolution/quality,keyword,1,0,0,1
+Pending work done,pending work done,Construction/Work,,,keyword,1,0,0,1
+Photo angle,photo angle,Photography/Composition,,,keyword,1,0,0,1
+Police Patrol ,police patrol,Police/Military,,,keyword,1,0,0,0
+Pollution-free sky and sea,pollution-free sky and sea,Sky,Sky,Sky,keyword,1,0,0,1
+Poor interior lighting,poor interior lighting,Lighting,,,keyword,1,0,0,1
+Poor lighting,poor lighting,Lighting,,,keyword,1,0,0,1
+"Poor, degraded soil","poor, degraded soil",Poverty,Poverty,Poverty,keyword,1,0,0,1
+Positive: School. Negative: Graffiti,positive: school. negative: graffiti,Mixed elements,Mixed elements,Mixed elements,keyword,1,0,0,1
+"Positives: Sunrise, Negative: Colors","positives: sunrise, negative: colors",Mixed elements,Mixed elements,Mixed elements,keyword,1,0,0,1
+Present but inexpressive nature,present but inexpressive nature,Nature,Nature,Nature,keyword,1,0,0,1
+"Prison, isolation","prison, isolation",Emptiness/Isolation,,,keyword,1,0,0,1
+Protection,protection,Other,,,unmapped,1,0,0,1
+Rainbow,rainbow,Bad weather,Bad weather,Bad weather,keyword,1,0,0,1
+Raindrops,raindrops,Bad weather,Bad weather,Bad weather,keyword,1,0,0,1
+Remembers decomposition,remembers decomposition,Photography/Composition,,,keyword,1,0,0,1
+Reminds of Covid 19,reminds of covid 19,Other,,,unmapped,1,0,0,1
+Renewable energy,renewable energy,Other,,,unmapped,1,0,0,1
+"Renewable energy, farm, agriculture","renewable energy, farm, agriculture",Other,,,unmapped,1,0,0,1
+"Represents work, construction","represents work, construction",Construction/Work,,,keyword,1,0,0,1
+Romance,romance,Other,,,unmapped,1,0,0,1
+Sad face on the tree,sad face on the tree,Nature,Nature,Nature,keyword,1,0,0,1
+Sadness,sadness,Other,,,unmapped,1,0,0,1
+Sand,sand,Other,,,unmapped,1,0,0,1
+Scary Location,scary location,Other,,,unmapped,1,0,0,1
+Scary heights,scary heights,Other,,,unmapped,1,0,0,1
+Scenario illustrates environment with noise pollution,scenario illustrates environment with noise pollution,Pollution,Pollution,Pollution,keyword,1,0,0,1
+Sea Waves,sea waves,Nature,Nature,Nature,keyword,1,0,0,1
+Sea with beautiful colors at sunset,sea with beautiful colors at sunset,Colors,Colors,Colors,keyword,1,0,0,1
+Ship,ship,Other,,,unmapped,1,0,0,1
+"Simplicity, humility","simplicity, humility",Simplicity,,,keyword,1,0,0,1
+Slight nature in front of a small house..,slight nature in front of a small house,Nature,Nature,Nature,keyword,1,0,0,1
+Snacks,snacks,Other,,,unmapped,1,0,0,1
+Snow,snow,Bad weather,Bad weather,Bad weather,keyword,1,0,0,1
+Snow obscuring the horizon,snow obscuring the horizon,Bad weather,Bad weather,Bad weather,keyword,1,0,0,1
+Soldiers,soldiers,Police/Military,,,keyword,1,0,0,1
+Something interesting in the photo,something interesting in the photo,Interesting,,,keyword,1,0,0,1
+Souvenirs from museums and artistic exhibitions,souvenirs from museums and artistic exhibitions,Old/Historical,,,keyword,1,0,0,1
+"Spooky, Restlessness","spooky, restlessness",Gloomy/Dull,,,keyword,1,0,0,1
+"Spooky, ghostly","spooky, ghostly",Gloomy/Dull,,,keyword,1,0,0,1
+Stains that resemble blood,stains that resemble blood,Other,,,unmapped,1,0,0,1
+Strange water,strange water,Nature,Nature,Nature,keyword,1,0,0,1
+Sun in the winter,sun in the winter,Good weather,,,keyword,1,0,0,1
+Surreal,surreal,Other,,,unmapped,1,0,0,1
+Surreal image by solid color background,surreal image by solid color background,Colors,Colors,Colors,keyword,1,0,0,1
+"Surreal, it looks like it doesn't end","surreal, it looks like it doesn't end",Other,,,unmapped,1,0,0,1
+Sustainable energy,sustainable energy,Other,,,unmapped,1,0,0,1
+Synonymous with rain or cold weather,synonymous with rain or cold weather,Bad weather,Bad weather,Bad weather,keyword,1,0,0,1
+"Technology, sustainability","technology, sustainability",Technology/Modernity,,,keyword,1,0,0,1
+The water brings a sense of calm,the water brings a sense of calm,Calm/Peaceful,,Pleasant environment,keyword,1,0,0,1
+Too much repetition,too much repetition,Other,,,unmapped,1,0,0,1
+Too organized,too organized,Cleanliness/Order,,Organization,keyword,1,0,0,1
+Traffic and military,traffic and military,Police/Military,,,keyword,1,0,0,1
+Traffic jam,traffic jam,Traffic/Transport,,,keyword,1,0,0,0
+Trapped animals,trapped animals,Animals,Animals,Animals,keyword,1,0,0,0
+Uncomfortable due to the angle of the photo,uncomfortable due to the angle of the photo,Photography/Composition,,,keyword,1,0,0,1
+Unpleasant fence,unpleasant fence,Other,,,unmapped,1,0,0,0
+Unusual,unusual,Other,,,unmapped,1,0,0,1
+Unwell because of these pins in the letters,unwell because of these pins in the letters,Other,,,unmapped,1,0,0,1
+Urban environmnet,urban environmnet,Urban environment,,,keyword,1,0,0,1
+"Very dark image with no elements. People crowded unnecessarily, judging by the vehicles","very dark image with no elements. people crowded unnecessarily, judging by the vehicles",Dark tones,,,keyword,1,0,0,1
+Volunteers,volunteers,Other,,,unmapped,1,0,0,1
+"Waiting environment, stopped","waiting environment, stopped",Other,,,unmapped,1,0,0,1
+Water drops,water drops,Nature,Nature,Nature,keyword,1,0,0,1
+Waterbody between green.,waterbody between green,Nature,Nature,Nature,keyword,1,0,0,1
+"Wide place but with no one, which is different from what we are used to","wide place but with no one, which is different from what we are used to",Other,,,unmapped,1,0,0,1
+Wiring,wiring,Other,,,unmapped,1,0,0,1
+"Wood oven, picturesque, countryside","wood oven, picturesque, countryside",Texture/Materials,,,keyword,1,0,0,1
+animals,animals,Animals,Animals,Animals,lexical,1,0,0,0
+aquariums are cruel,aquariums are cruel,Other,,,unmapped,1,0,0,1
+balloons,balloons,Other,,,unmapped,1,0,0,1
+beach,beach,Nature,Nature,Nature,keyword,1,0,0,1
+begger,begger,Other,,,unmapped,1,0,0,1
+boring,boring,Gloomy/Dull,,,keyword,1,0,0,0
+business,business,Other,,,unmapped,1,0,0,1
+camaraderie ,camaraderie,Other,,,unmapped,1,0,0,0
+car damage,car damage,Traffic/Transport,,,keyword,1,0,0,1
+cars,cars,Traffic/Transport,,,keyword,1,0,0,1
+charity - collecting toys,charity - collecting toys,Other,,,unmapped,1,0,0,1
+"child detainees, cruelty","child detainees, cruelty",Other,,,unmapped,1,0,0,1
+cigarette butts,cigarette butts,Other,,,unmapped,1,0,0,1
+closure,closure,Other,,,unmapped,1,0,0,1
+color flowers,color flowers,Colors,Colors,Colors,keyword,1,0,0,1
+comedy,comedy,Other,,,unmapped,1,0,0,1
+"conflict, middle east","conflict, middle east",Violence,Violence,Violence,semantic,1,0,0,1
+construction,construction,Construction/Work,,,keyword,1,0,0,0
+cool train,cool train,Traffic/Transport,,,keyword,1,0,0,0
+creepy,creepy,Other,,,unmapped,1,0,0,1
+criminal activity,criminal activity,Activity/Crowds,,,keyword,1,0,0,1
+"cruelty, imprisonment","cruelty, imprisonment",Other,,,unmapped,1,0,0,1
+daily,daily,Everyday image,Everyday image,Everyday image,keyword,1,0,0,0
+damage,damage,Debris/Destruction,Debris/Destruction,Debris/Destruction,semantic,1,0,0,1
+damaged motor,damaged motor,Other,,,unmapped,1,0,0,1
+dangerous,dangerous,Danger,,,keyword,1,0,0,1
+dead body of birds,dead body of birds,Animals,Animals,Animals,keyword,1,0,0,1
+dead plant,dead plant,Nature,Nature,Nature,keyword,1,0,0,1
+deforestation,deforestation,Nature,Nature,Nature,keyword,1,0,0,0
+depression,depression,Gloomy/Dull,,,keyword,1,0,0,1
+disaster,disaster,Emergency/Disaster,,,keyword,1,0,0,1
+disgust,disgust,Other,,,unmapped,1,0,0,1
+disorganized ,disorganized,Disorder,,Confusion,keyword,1,0,0,0
+face mask,face mask,Other,,,unmapped,1,0,0,1
+factory,factory,Industrial,,,keyword,1,0,0,1
+fallen trees,fallen trees,Nature,Nature,Nature,keyword,1,0,0,1
+fancy building,fancy building,Urban environment,,,keyword,1,0,0,1
+fear,fear,Danger,,,keyword,1,0,0,0
+fencing,fencing,Other,,,unmapped,1,0,0,1
+fire,fire,Fire,Fire,Fire,lexical,1,0,0,0
+fire can be used to burn a forest or barbecue,fire can be used to burn a forest or barbecue,Nature,Nature,Nature,keyword,1,0,0,1
+flooding,flooding,Bad weather,Bad weather,Bad weather,keyword,1,0,0,0
+flowers,flowers,Nature,Nature,Nature,keyword,1,0,0,0
+food,food,Other,,,unmapped,1,0,0,0
+forgotten vehicles,forgotten vehicles,Traffic/Transport,,,keyword,1,0,0,1
+funny,funny,Happiness/Smiles,Happiness/Smiles,Happiness/Smiles,semantic,1,0,0,0
+gas mask,gas mask,Other,,,unmapped,1,0,0,1
+good photography,good photography,Photography/Composition,,,keyword,1,0,0,1
+hard to see,hard to see,Other,,,unmapped,1,0,0,1
+heart,heart,Other,,,unmapped,1,0,0,1
+heavy traffic,heavy traffic,Traffic/Transport,,,keyword,1,0,0,1
+homelessness,homelessness,Poverty,Poverty,Poverty,keyword,1,0,0,0
+hooded people,hooded people,People,,,keyword,1,0,0,1
+humans,humans,People,,,keyword,1,0,0,1
+humor,humor,Other,,,unmapped,1,0,0,0
+im assuming those are animal bones,im assuming those are animal bones,Animals,Animals,Animals,keyword,1,0,0,1
+"indoor/outdoor scene, like a courtyard","indoor/outdoor scene, like a courtyard",Everyday image,Everyday image,Everyday image,semantic,1,0,0,1
+industrial ,industrial,Industrial,,,keyword,1,0,0,0
+interesting phenomenon,interesting phenomenon,Interesting,,,keyword,1,0,0,1
+intimidating angle,intimidating angle,Other,,,unmapped,1,0,0,1
+introspection,introspection,Introspective,Introspective,Introspective,keyword,1,0,0,1
+it looks like an old prison cell,it looks like an old prison cell,Old/Historical,,,keyword,1,0,0,1
+just a street shot,just a street shot,Everyday image,Everyday image,Everyday image,keyword,1,0,0,1
+lack of colors,lack of colors,Lack of colors,Lack of colors,Lack of colors,lexical,1,0,0,0
+lake,lake,Nature,Nature,Nature,keyword,1,0,0,0
+large accumulation of snow,large accumulation of snow,Bad weather,Bad weather,Bad weather,keyword,1,0,0,1
+leak,leak,Other,,,unmapped,1,0,0,1
+light,light,Lighting,,,keyword,1,0,0,1
+lighting,lighting,Lighting,,,keyword,1,0,0,0
+lights and sirens are on,lights and sirens are on,Lighting,,,keyword,1,0,0,1
+loses by having something broken in the photo,loses by having something broken in the photo,Photography/Composition,,,keyword,1,0,0,1
+low quality/resolution,low quality/resolution,Low resolution/quality,Low resolution/quality,Low resolution/quality,keyword,1,0,0,1
+maintenance ,maintenance,Construction/Work,,,semantic,1,0,0,0
+maybe a museum,maybe a museum,Old/Historical,,,keyword,1,0,0,1
+maybe an injured person,maybe an injured person,People,,,keyword,1,0,0,1
+maybe expecting violence,maybe expecting violence,Violence,Violence,Violence,keyword,1,0,0,1
+medical treatment,medical treatment,Other,,,unmapped,1,0,0,1
+military troops in action,military troops in action,Police/Military,,,keyword,1,0,0,1
+mist,mist,Other,,,unmapped,1,0,0,1
+motorbikes,motorbikes,Other,,,unmapped,1,0,0,1
+music,music,Other,,,unmapped,1,0,0,1
+natural disaster,natural disaster,Nature,Nature,Nature,keyword,1,0,0,1
+necessary,necessary,Other,,,unmapped,1,0,0,1
+"negative police presence, riot gear","negative police presence, riot gear",Police/Military,,,keyword,1,0,0,1
+news reports,news reports,Other,,,unmapped,1,0,0,1
+nice neighborhood,nice neighborhood,Other,,,unmapped,1,0,0,1
+nice photography,nice photography,Photography/Composition,,,keyword,1,0,0,1
+night/dusk,night/dusk,Sunrise/Sunset,Sunrise/Sunset,Sunrise/Sunset,keyword,1,0,0,1
+"obstructed, blocked","obstructed, blocked",Other,,,unmapped,1,0,0,1
+organization,organization,Organization,Organization,Organization,lexical,1,0,0,0
+"outrage, revolt","outrage, revolt",Other,,,unmapped,1,0,0,1
+"pandemic, social isolation","pandemic, social isolation",Emptiness/Isolation,,,keyword,1,0,0,1
+peaceful protest,peaceful protest,Calm/Peaceful,,Pleasant environment,keyword,1,0,0,1
+persons in riot gear,persons in riot gear,Police/Military,,,keyword,1,0,0,1
+pipe,pipe,Other,,,unmapped,1,0,0,1
+pipes,pipes,Other,,,unmapped,1,0,0,0
+police checking,police checking,Police/Military,,,keyword,1,0,0,1
+police men,police men,Police/Military,,,keyword,1,0,0,1
+"police presence, weapon","police presence, weapon",Police/Military,,,keyword,1,0,0,1
+police raid,police raid,Police/Military,,,keyword,1,0,0,1
+police show of force,police show of force,Police/Military,,,keyword,1,0,0,1
+police show of force/protesting,police show of force/protesting,Police/Military,,,keyword,1,0,0,1
+"police, arrest","police, arrest",Police/Military,,,keyword,1,0,0,1
+poor human,poor human,People,,,keyword,1,0,0,1
+possible interference by police with innocent bystanders,possible interference by police with innocent bystanders,Police/Military,,,keyword,1,0,0,1
+potential injury,potential injury,Other,,,unmapped,1,0,0,1
+poverty or sadness from person sitting on courthouse steps,poverty or sadness from person sitting on courthouse steps,People,,,keyword,1,0,0,1
+presence of police,presence of police,Police/Military,,,keyword,1,0,0,1
+rain,rain,Bad weather,Bad weather,Bad weather,keyword,1,0,0,0
+"rain, tree, leaves","rain, tree, leaves",Bad weather,Bad weather,Bad weather,keyword,1,0,0,1
+rainbow,rainbow,Bad weather,Bad weather,Bad weather,keyword,1,0,0,0
+rather ordinary overall for the building,rather ordinary overall for the building,Everyday image,Everyday image,Everyday image,keyword,1,0,0,1
+rebirth,rebirth,Other,,,unmapped,1,0,0,1
+relics,relics,Other,,,unmapped,1,0,0,1
+resembles a face,resembles a face,Other,,,unmapped,1,0,0,1
+riot,riot,Protest,,,keyword,1,0,0,1
+scattered work materials,scattered work materials,Construction/Work,,,keyword,1,0,0,1
+sea,sea,Nature,Nature,Nature,keyword,1,0,0,0
+security,security,Safety,,,keyword,1,0,0,0
+shooting,shooting,Other,,,unmapped,1,0,0,1
+sky,sky,Sky,Sky,Sky,lexical,1,0,0,0
+slightly dark alley,slightly dark alley,Dark tones,,,keyword,1,0,0,1
+small town,small town,Urban environment,,,keyword,1,0,0,1
+snake,snake,Other,,,unmapped,1,0,0,1
+sports cars,sports cars,Traffic/Transport,,,keyword,1,0,0,1
+steep stairs,steep stairs,Other,,,unmapped,1,0,0,1
+store of water,store of water,Nature,Nature,Nature,keyword,1,0,0,1
+store room,store room,Other,,,unmapped,1,0,0,1
+strike or protest,strike or protest,Protest,,,keyword,1,0,0,1
+strong police presence,strong police presence,Police/Military,,,keyword,1,0,0,1
+tank,tank,Other,,,unmapped,1,0,0,1
+threat implied by hazard gear,threat implied by hazard gear,Danger,,,keyword,1,0,0,1
+tires,tires,Other,,,unmapped,1,0,0,1
+to many buildings,to many buildings,Urban environment,,,keyword,1,0,0,1
+toys,toys,Other,,,unmapped,1,0,0,1
+trapped animal,trapped animal,Animals,Animals,Animals,keyword,1,0,0,1
+trees - positive/cut wood - negative,trees - positive/cut wood - negative,Mixed elements,Mixed elements,Mixed elements,semantic,1,0,0,1
+trespassing,trespassing,Other,,,unmapped,1,0,0,1
+ugly message,ugly message,Other,,,unmapped,1,0,0,1
+unclear if the line is positive or negative,unclear if the line is positive or negative,Mixed elements,Mixed elements,Mixed elements,keyword,1,0,0,1
+under construction,under construction,Construction/Work,,,keyword,1,0,0,1
+unpleasant fence,unpleasant fence,Other,,,unmapped,1,0,0,1
+unwanted text,unwanted text,Other,,,unmapped,1,0,0,1
+vastness,vastness,Other,,,unmapped,1,0,0,1
+velomobile,velomobile,Other,,,unmapped,1,0,0,1
+"vertical gardens, the green amid the congested urban landscape","vertical gardens, the green amid the congested urban landscape",Urban environment,,,keyword,1,0,0,1
+volcano,volcano,Other,,,unmapped,1,0,0,1
+war zone,war zone,Violence,Violence,Violence,keyword,1,0,0,1
+waterfall,waterfall,Other,,,unmapped,1,0,0,1
+weapos,weapos,Other,,,unmapped,1,0,0,1
+weeds,weeds,Nature,Nature,Nature,keyword,1,0,0,1
+work environment,work environment,Construction/Work,,,keyword,1,0,0,1
+working,working,Construction/Work,,,keyword,1,0,0,1
+working ,working,Construction/Work,,,keyword,1,0,0,0
+workplace,workplace,Construction/Work,,,keyword,1,0,0,1
+wounded animal,wounded animal,Animals,Animals,Animals,keyword,1,0,0,1
+High income,high income,Other,,,unmapped,0,0,6,0
+Business,business,Other,,,unmapped,0,3,0,0
+Good photography,good photography,Photography/Composition,,,keyword,0,3,0,0
+Natural light,natural light,Lighting,,,keyword,0,3,0,0
+Police arrest,police arrest,Police/Military,,,keyword,0,3,0,0
+Clean environment,clean environment,Cleanliness/Order,,Organization,keyword,0,0,5,0
+Relics,relics,Other,,,unmapped,0,0,5,0
+Night/dusk,night/dusk,Sunrise/Sunset,Sunrise/Sunset,Sunrise/Sunset,keyword,0,0,4,0
+Car crash,car crash,Accident,Accident,Accident,semantic,0,2,0,0
+Confrontation,confrontation,Protest,,,keyword,0,2,0,0
+Market,market,Other,,,unmapped,0,2,0,0
+Modern Architecture,modern architecture,Technology/Modernity,,,keyword,0,2,0,0
+Natural,natural,Nature,Nature,Nature,keyword,0,2,0,0
+Natural landscape,natural landscape,Nature,Nature,Nature,keyword,0,2,0,0
+Road,road,Other,,,unmapped,0,2,0,0
+Sunset/Sunset,sunset/sunset,Sunrise/Sunset,Sunrise/Sunset,Sunrise/Sunset,keyword,0,2,0,0
+Threat implied by hazard gear,threat implied by hazard gear,Danger,,,keyword,0,2,0,0
+lack of maintenance,lack of maintenance,Lack of Maintenance,Lack of Maintenance,Lack of Maintenance,lexical,0,2,0,0
+urban environment,urban environment,Urban environment,,,keyword,0,2,0,0
+Humans,humans,People,,,keyword,0,0,3,0
+"Interior/outdoor scene, like a courtyard","interior/outdoor scene, like a courtyard",Other,,,unmapped,0,0,3,0
+Workplace,workplace,Construction/Work,,,keyword,0,0,3,0
+Vastness,vastness,Other,,,unmapped,0,1,1,0
+Untamed nature,untamed nature,Nature,Nature,Nature,keyword,0,0,2,0
+"""Home feeling, something reminiscent of childhood","home feeling, something reminiscent of childhood",Home/Nostalgia,,,keyword,0,1,0,0
+"""Home"" feeling",home feeling,Home/Nostalgia,,,keyword,0,1,0,0
+A landscape featuring rolling green hills under a sunset sky with the ocean visible in the distance.,a landscape featuring rolling green hills under a sunset sky with the ocean visible in the distance,Sunrise/Sunset,Sunrise/Sunset,Sunrise/Sunset,keyword,0,1,0,0
+"A sunlit park with trees, fallen leaves, and buildings in the background.","a sunlit park with trees, fallen leaves, and buildings in the background",Urban environment,,,keyword,0,1,0,0
+A wet pavement with a colorful manhole cover and an orange traffic cone.,a wet pavement with a colorful manhole cover and an orange traffic cone,Colors,Colors,Colors,keyword,0,1,0,0
+ActivitySafetyConstruction / Work,activitysafetyconstruction/work,Construction/Work,,,keyword,0,1,0,0
+Animals(Positive,animals(positive,Animals,Animals,Animals,keyword,0,1,0,0
+Apparenty it's a historical piece,apparenty it's a historical piece,Old/Historical,,,keyword,0,1,0,0
+Appropriately maintained,appropriately maintained,Other,,,unmapped,0,1,0,0
+Backed,backed,Other,,,unmapped,0,1,0,0
+Conflict,conflict,Other,,,unmapped,0,1,0,0
+D,d,Other,,,unmapped,0,1,0,0
+Dangerous,dangerous,Danger,,,keyword,0,1,0,0
+Desorganization,desorganization,Other,,,unmapped,0,1,0,0
+Disrespect for the environment human impact,disrespect for the environment human impact,People,,,keyword,0,1,0,0
+Emergency Vehicles,emergency vehicles,Traffic/Transport,,,keyword,0,1,0,0
+Fencing,fencing,Other,,,unmapped,0,1,0,0
+Good architecture,good architecture,Art/Architecture,Art/Architecture,Art/Architecture,keyword,0,1,0,0
+Good buildings. Good weather,good buildings. good weather,Urban environment,,,keyword,0,1,0,0
+Infrastructure,infrastructure,Other,,,unmapped,0,1,0,0
+Lack of Maintenance (Negative,lack of maintenance (negative,Lack of Maintenance,Lack of Maintenance,Lack of Maintenance,keyword,0,1,0,0
+"Lack of Maintenance (Negative)Isolation, abandonment","lack of maintenance (negative)isolation, abandonment",Abandonment,,Lack of Maintenance,keyword,0,1,0,0
+Lack of people/animals,lack of people/animals,Emptiness/Isolation,,,keyword,0,1,0,0
+Leisure,leisure,Leisure/Fun/Rest,Leisure/Fun/Rest,Leisure/Fun/Rest,semantic,0,1,0,0
+No people here,no people here,Emptiness/Isolation,,,keyword,0,1,0,0
+People wearing masks sit on stone blocks under a shaded structure in a park-like setting with trees and buildings visible in the background.,people wearing masks sit on stone blocks under a shaded structure in a park-like setting with trees and buildings visible in the background,Urban environment,,,keyword,0,1,0,0
+Pleasant,pleasant,Other,,,unmapped,0,1,0,0
+Political,political,Other,,,unmapped,0,1,0,0
+Poorly maintained,poorly maintained,Other,,,unmapped,0,1,0,0
+"Positive: Work Place, Organisation","positive: work place, organisation",Mixed elements,Mixed elements,Mixed elements,keyword,0,1,0,0
+Public Transport,public transport,Traffic/Transport,,,keyword,0,1,0,0
+Public space,public space,Other,,,unmapped,0,1,0,0
+"The dark, graffiti-covered tunnel suggests neglect and urban decay, which aligns with my conservative view of maintaining order and avoiding disorder.","the dark, graffiti-covered tunnel suggests neglect and urban decay, which aligns with my conservative view of maintaining order and avoiding disorder",Lack of Maintenance,Lack of Maintenance,Lack of Maintenance,keyword,0,1,0,0
+"The space is orderly and clean, which aligns with my appreciation for well-maintained environments.","the space is orderly and clean, which aligns with my appreciation for well-maintained environments",Cleanliness/Order,,Organization,keyword,0,1,0,0
+This accident scene with police and damaged cars makes me worry about the cost and safety for low-income families.,this accident scene with police and damaged cars makes me worry about the cost and safety for low-income families,Police/Military,,,keyword,0,1,0,0
+"This place is clearly abandoned and not maintained, which shows a lack of responsibility.","this place is clearly abandoned and not maintained, which shows a lack of responsibility",Abandonment,,Lack of Maintenance,keyword,0,1,0,0
+"This place is clearly abandoned and poorly maintained, which is a waste of public funds.","this place is clearly abandoned and poorly maintained, which is a waste of public funds",Abandonment,,Lack of Maintenance,keyword,0,1,0,0
+"This scene shows police using force to control a situation, which is a negative reflection on public order.","this scene shows police using force to control a situation, which is a negative reflection on public order",Police/Military,,,keyword,0,1,0,0
+Vehicles,vehicles,Traffic/Transport,,,keyword,0,1,0,0
+Wet pavement,wet pavement,Other,,,unmapped,0,1,0,0
+Work environment,work environment,Construction/Work,,,keyword,0,1,0,0
+Workers in an indoor facility using shovels and tools for maintenance tasks.,workers in an indoor facility using shovels and tools for maintenance tasks,Lack of Maintenance,Lack of Maintenance,Lack of Maintenance,keyword,0,1,0,0
+abandoned,abandoned,Abandonment,,Lack of Maintenance,keyword,0,1,0,0
+animals(positive),animals,Animals,Animals,Animals,lexical,0,1,0,0
+apparently it's a historical piece,apparently it's a historical piece,Old/Historical,,,semantic,0,1,0,0
+black and white image,black and white image,Lack of colors,Lack of colors,Lack of colors,keyword,0,1,0,0
+calm environment,calm environment,Calm/Peaceful,,Pleasant environment,keyword,0,1,0,0
+"curious, interesting environment","curious, interesting environment",Interesting,,,keyword,0,1,0,0
+"disrespect for the environment, human impact","disrespect for the environment, human impact",Pollution,Pollution,Pollution,semantic,0,1,0,0
+empty (lack of people/animals),empty (lack of people/animals),Emptiness/Isolation,,,keyword,0,1,0,0
+just a normal picture,just a normal picture,Everyday image,Everyday image,Everyday image,keyword,0,1,0,0
+loneliness,loneliness,Emptiness/Isolation,,,keyword,0,1,0,0
+natural phenomenon,natural phenomenon,Nature,Nature,Nature,keyword,0,1,0,0
+old construction,old construction,Construction/Work,,,keyword,0,1,0,0
+people in the image appear neutral,people in the image appear neutral,People,,,semantic,0,1,0,0
+Interesting environment,interesting environment,Interesting,,,keyword,0,0,1,0
+Just a street shot,just a street shot,Everyday image,Everyday image,Everyday image,keyword,0,0,1,0

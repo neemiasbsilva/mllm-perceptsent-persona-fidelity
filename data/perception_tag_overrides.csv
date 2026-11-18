@@ -1,0 +1,4 @@
+label,category
+# One correction per line. The label is matched ignoring case and spacing;
+# the category must be a name from perceptsent.tags.CATEGORIES.
+# Example:  Landscape,Panoramic view
