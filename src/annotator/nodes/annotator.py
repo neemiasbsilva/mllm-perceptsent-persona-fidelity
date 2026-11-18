@@ -64,7 +64,7 @@ _PUBLISHED_RUN_META: dict = {
 
 _META_NUMBERS = (
     "n_input_tokens", "n_output_tokens", "n_reasoning_tokens",
-    "generation_ms", "scoring_ms", "think_switchable",
+    "generation_ms", "scoring_ms", "think_switchable", "reasoning_unfinished",
 )
 
 
@@ -171,6 +171,10 @@ async def _run_annotation(
                 error=str(exc), raw=raw_response[:200],
             )
             correction_suffix = (
+                "\n\nYour previous reasoning ran out of room before the answer. "
+                "Reason briefly, then return ONLY a JSON object with keys "
+                "'sentiment', 'perceptions', 'caption', 'justification'."
+                if last_meta.get("reasoning_unfinished") else
                 "\n\nYour previous response was not valid JSON. "
                 "Return ONLY a JSON object with keys "
                 "'sentiment', 'perceptions', 'caption', 'justification'."

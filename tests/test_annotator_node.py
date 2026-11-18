@@ -122,3 +122,23 @@ def test_node_factory_wires_the_new_backend_options_without_loading_anything():
         build_annotator_node(model="qwen3-vl:8b", think=False, backend="ollama", precision="4bit")
     with pytest.raises(ValueError, match="backend must be"):
         build_annotator_node(model="x", think=False, backend="vllm")
+
+
+def test_cut_off_reasoning_is_retried_with_a_request_to_reason_briefly():
+    unfinished = {**meta("none", reasoning="Got it, let's think {\"sentiment\": \"Positive\"}"),
+                  "label_scores": None, "reasoning_unfinished": True}
+    llm = FakeLLM([_Response("", unfinished), _Response(GOOD, meta("retry", "post_reasoning", "brief"))])
+    result = run(llm)
+    assert result["predicted_sentiment"] == "SlightlyNegative" and result["parse_retries"] == 1
+    assert result["label_scores"]["tag"] == "retry"
+    assert "reasoning_unfinished" not in result["generation"]
+    assert "ran out of room" in llm.messages[1][1][1][0]["text"]
+
+
+def test_reasoning_cut_off_on_every_attempt_is_a_failure_not_an_answer():
+    unfinished = {**meta("none", reasoning="Wait, let's think again"),
+                  "label_scores": None, "reasoning_unfinished": True}
+    result = run(FakeLLM([_Response("", unfinished)] * 4))
+    assert result["predicted_sentiment"] == "" and result["label_scores"] is None
+    assert result["generation"]["reasoning_unfinished"] is True
+    assert result["generation"]["reasoning"] == "Wait, let's think again"

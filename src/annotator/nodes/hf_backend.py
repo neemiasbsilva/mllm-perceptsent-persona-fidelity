@@ -117,15 +117,16 @@ def load_hf_model(model_id: str, device: str | None = None, precision: str = "bf
         return _HF_MODEL_CACHE[key]
 
 
-def checkpoint_revision(model_id: str) -> str | None:
+def checkpoint_revision(model_id: str, cache_dir: str | None = None) -> str | None:
+    from pathlib import Path
+
+    from huggingface_hub import try_to_load_from_cache
+
     try:
-        from pathlib import Path
-
-        from huggingface_hub import snapshot_download
-
-        return Path(snapshot_download(model_id, local_files_only=True)).name
+        cached = try_to_load_from_cache(model_id, "config.json", cache_dir=cache_dir)
     except Exception:
         return None
+    return Path(cached).parent.name if isinstance(cached, str) else None
 
 
 def loaded_descriptions() -> dict[str, dict]:
@@ -180,6 +181,10 @@ def split_reasoning(gen_ids, tokenizer) -> tuple[str, str, int]:
             reasoning = tokenizer.decode(gen_ids[:cut], skip_special_tokens=True)
             return answer, reasoning.strip(), cut
     return tokenizer.decode(gen_ids, skip_special_tokens=True), "", 0
+
+
+def reasoning_unfinished(think: bool, n_reasoning: int, n_generated: int, max_new_tokens: int) -> bool:
+    return bool(think) and n_reasoning == 0 and n_generated >= max_new_tokens
 
 
 def thinking_switchable(processor) -> bool | None:
@@ -483,8 +488,17 @@ class HFVisionChat:
                 answer, reasoning, n_reasoning = split_reasoning(
                     gen_ids, processor.tokenizer
                 )
+                unfinished = reasoning_unfinished(
+                    self.think, n_reasoning, int(gen_ids.shape[-1]), self.max_new_tokens
+                )
+                if unfinished:
+                    answer, reasoning = "", answer.strip()
+                    log.warning(
+                        "hf_reasoning_unfinished",
+                        model=self.model_id, max_new_tokens=self.max_new_tokens,
+                    )
 
-                if self.label_probs:
+                if self.label_probs and not unfinished:
                     t1 = time.monotonic()
                     try:
                         context = (
@@ -512,6 +526,7 @@ class HFVisionChat:
             "generation_ms": generation_ms,
             "scoring_ms": scoring_ms,
             "think_switchable": self._think_switchable,
+            "reasoning_unfinished": True if unfinished else None,
             "label_scores": label_scores,
         }
         return answer, meta

@@ -5,7 +5,9 @@ from annotator.nodes.hf_backend import (
     HFBackendError,
     HFVisionChat,
     extend_inputs,
+    checkpoint_revision,
     load_hf_model,
+    reasoning_unfinished,
     split_reasoning,
     system_prompt_missing_lines,
 )
@@ -45,6 +47,24 @@ def test_marker_with_nothing_after_it_keeps_the_whole_generation():
         torch.tensor([5, 6, 101]), FakeTokenizer("<channel|>")
     )
     assert (answer, reasoning, n_reasoning) == ("t5 t6", "", 0)
+
+
+def test_reasoning_is_unfinished_only_when_requested_unclosed_and_at_the_cap():
+    assert reasoning_unfinished(True, 0, 2048, 2048)
+    assert not reasoning_unfinished(True, 900, 2048, 2048)
+    assert not reasoning_unfinished(True, 0, 300, 2048)
+    assert not reasoning_unfinished(False, 0, 512, 512)
+
+
+def test_the_revision_is_read_from_a_cache_that_lacks_the_readme(tmp_path):
+    repo = tmp_path / "models--org--model"
+    (repo / "refs").mkdir(parents=True)
+    (repo / "refs" / "main").write_text("0c351dd01ed87e9c1b53cbc748cba10e6187ff3b")
+    snapshot = repo / "snapshots" / "0c351dd01ed87e9c1b53cbc748cba10e6187ff3b"
+    snapshot.mkdir(parents=True)
+    (snapshot / "config.json").write_text("{}")
+    assert checkpoint_revision("org/model", cache_dir=str(tmp_path)) == snapshot.name
+    assert checkpoint_revision("org/absent", cache_dir=str(tmp_path)) is None
 
 
 def test_extend_inputs_keeps_per_token_tensors_aligned():
