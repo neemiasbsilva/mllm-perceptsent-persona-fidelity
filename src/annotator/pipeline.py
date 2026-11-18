@@ -57,7 +57,7 @@ _NO_PERSONA_RECORD = {
     "persona_id":       "no_persona",
     "raw_demographics": {},
 }
-from persona_generator.logging_config import get_logger
+from annotator.logging_config import get_logger
 
 log = get_logger(__name__)
 

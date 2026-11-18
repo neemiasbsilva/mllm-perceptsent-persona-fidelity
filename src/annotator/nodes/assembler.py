@@ -6,7 +6,7 @@ prompt variant, and stores it in ``state['system_prompt']``.
 
 from annotator.prompts.vision import build_system_prompt
 from annotator.state import AnnotationState, CONDITIONS, PROMPT_VARIANTS
-from persona_generator.logging_config import get_logger
+from annotator.logging_config import get_logger
 
 log = get_logger(__name__)
 

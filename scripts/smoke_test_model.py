@@ -49,7 +49,7 @@ from annotator.pipeline import (
 )
 from annotator.prompts.vision import build_system_prompt
 from annotator.state import SENTIMENT_LABELS
-from persona_generator.logging_config import configure_logging
+from annotator.logging_config import configure_logging
 
 ROOT = Path(__file__).resolve().parent.parent
 MASS_FAIL, MASS_WARN = 0.5, 0.9

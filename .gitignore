@@ -19,14 +19,8 @@ env/
 .env
 .env.local
 
-# Outputs — large pre-computed files excluded from tracking
-# (annotations_baseline.jsonl and annotation_failures.jsonl ARE tracked via Git LFS
-#  or committed directly; run.log and checkpoint DB are not, in any arm directory)
+# Outputs — annotation files are tracked; the run log of every arm directory is not
 outputs/**/run.log
-outputs/**/checkpoints/
-outputs/personas_synthetic_interview.jsonl
-outputs/personas_baseline.jsonl
-outputs/failed_personas.jsonl
 *ITS.md
 *.zip
 

@@ -47,7 +47,7 @@ from annotator.nodes.label_scoring import (
     score_labels,
 )
 from annotator.state import SENTIMENT_LABELS
-from persona_generator.logging_config import get_logger
+from annotator.logging_config import get_logger
 
 log = get_logger(__name__)
 

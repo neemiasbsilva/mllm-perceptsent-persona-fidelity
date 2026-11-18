@@ -10,7 +10,7 @@ from pathlib import Path
 
 from annotator.config import annotator_settings
 from annotator.state import AnnotationState
-from persona_generator.logging_config import get_logger
+from annotator.logging_config import get_logger
 
 log = get_logger(__name__)
 

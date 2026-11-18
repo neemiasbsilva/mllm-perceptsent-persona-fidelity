@@ -41,7 +41,7 @@ from annotator.pipeline import run_annotation_batch
 from annotator.manifest import RunManifestError
 from annotator.pipeline import ORDERS
 from annotator.state import PERSONA_CONDITIONS, PROMPT_VARIANTS
-from persona_generator.logging_config import configure_logging, get_logger
+from annotator.logging_config import configure_logging, get_logger
 
 
 def _parse_args() -> argparse.Namespace:
@@ -93,9 +93,9 @@ def _parse_args() -> argparse.Namespace:
         type=Path,
         default=None,
         help=(
-            "Override path to the persona source file "
-            "(default: outputs/personas_baseline.jsonl). Use this to run a "
-            "subset, e.g. outputs/personas_economic_status.jsonl."
+            "Persona file (default: data/personas/profiles_24.jsonl, the 24 "
+            "workshop profiles). The nationality condition takes "
+            "data/personas/nationality.jsonl."
         ),
     )
     parser.add_argument(

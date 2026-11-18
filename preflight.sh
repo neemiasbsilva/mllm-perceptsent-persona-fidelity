@@ -98,8 +98,9 @@ preflight_image_ids() {
   if [ -z "$image_dir" ] && [ -f .env ]; then
     image_dir=$(grep -E '^IMAGE_DIR=' .env | cut -d= -f2-)
   fi
-  if [ -z "$image_dir" ] || [ ! -d "$image_dir" ]; then
-    echo "ERROR: IMAGE_DIR ('$image_dir') is unset or missing. Set it in .env." >&2
+  image_dir="${image_dir:-data/raw_images}"
+  if [ ! -d "$image_dir" ]; then
+    echo "ERROR: IMAGE_DIR ('$image_dir') is missing. Run: uv run python scripts/hub_inputs.py pull" >&2
     exit 1
   fi
 
@@ -112,7 +113,7 @@ print(sum(1 for i in ids if not (Path(sys.argv[2]) / f"{i}.jpg").exists()))
 PY
   )
   if [ "$missing" != "0" ]; then
-    echo "ERROR: $missing of the images in $ids_file are missing from $image_dir." >&2
+    echo "ERROR: $missing of the images in $ids_file are missing from $image_dir. Run: uv run python scripts/hub_inputs.py pull" >&2
     exit 1
   fi
   echo "  OK — $(grep -c . "$ids_file") images present under $image_dir"

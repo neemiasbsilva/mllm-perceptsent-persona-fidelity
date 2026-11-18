@@ -56,7 +56,7 @@ from annotator.config import AnnotatorSettings
 from annotator.manifest import RunManifestError
 from annotator.pipeline import run_no_persona_annotation_batch
 from annotator.state import PROMPT_VARIANTS
-from persona_generator.logging_config import configure_logging, get_logger
+from annotator.logging_config import configure_logging, get_logger
 
 
 def _parse_args() -> argparse.Namespace:

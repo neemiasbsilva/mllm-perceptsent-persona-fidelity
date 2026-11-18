@@ -29,7 +29,7 @@ from langchain_ollama import ChatOllama
 from annotator.config import AnnotatorSettings, annotator_settings
 from annotator.nodes.hf_backend import HFBackendError
 from annotator.state import AnnotationState, SENTIMENT_LABELS
-from persona_generator.logging_config import get_logger
+from annotator.logging_config import get_logger
 
 log = get_logger(__name__)
 
