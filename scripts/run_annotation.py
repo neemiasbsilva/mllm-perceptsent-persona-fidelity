@@ -8,7 +8,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 from annotator.config import AnnotatorSettings
 from annotator.pipeline import run_annotation_batch
 from annotator.manifest import RunManifestError
-from annotator.pipeline import ORDERS
+from annotator.pipeline import ORDERS, nothing_succeeded
 from annotator.state import PERSONA_CONDITIONS, PROMPT_VARIANTS
 from annotator.logging_config import configure_logging, get_logger
 
@@ -307,6 +307,8 @@ def main() -> None:
     print("=" * 60)
 
     if summary["failed"] > 0:
+        print(f"  {summary['failed']} failed requests are retried when the same command runs again")
+    if nothing_succeeded(summary):
         sys.exit(1)
 
 

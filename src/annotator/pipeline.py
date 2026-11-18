@@ -251,6 +251,10 @@ def _build_annotation_id(persona_id: str, image_id: str, condition: str) -> str:
     return f"p{prefix}_img_{image_id}_{condition}"
 
 
+def nothing_succeeded(summary: dict) -> bool:
+    return summary["failed"] > 0 and summary["success"] == 0
+
+
 def _serialize_result(state: AnnotationState, persona: dict) -> dict:
     ts = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     scores = state.get("label_scores") or {}

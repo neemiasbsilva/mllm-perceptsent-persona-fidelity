@@ -164,6 +164,12 @@ def test_resume_skips_what_is_done_and_the_manifest_records_the_arm(workspace):
     assert entry["last_summary"]["success"] == 4
 
 
+def test_a_run_fails_only_when_no_request_succeeded():
+    assert not pipeline.nothing_succeeded({"success": 6583, "failed": 9})
+    assert not pipeline.nothing_succeeded({"success": 0, "failed": 0})
+    assert pipeline.nothing_succeeded({"success": 0, "failed": 3})
+
+
 def test_a_second_arm_cannot_reuse_the_directory(workspace):
     cfg = workspace["settings"]()
     run_nationality(workspace, cfg)
