@@ -1,0 +1,549 @@
+from __future__ import annotations
+
+import json
+import logging
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from matplotlib.colors import to_hex, to_rgb
+from matplotlib.lines import Line2D
+from matplotlib.patches import Patch
+
+from perceptsent.data import ROOT, SENTIMENT_ORDER
+from perceptsent.groups import BR, NON_BR
+from perceptsent.tags import LEVELS
+
+FIGURES = ROOT / "figures"
+ANALYSIS = ROOT / "outputs" / "analysis"
+
+logging.getLogger("fontTools").setLevel(logging.ERROR)
+
+BLUE = "#7fb0e0"
+ORANGE = "#f2a07b"
+GREEN = "#7ccaa3"
+PURPLE = "#ab9ee0"
+TEAL = "#80c4cf"
+AMBER = "#efc777"
+ROSE = "#e89dbc"
+FILL = "#e7e5e0"
+INK = "#2b2b2a"
+INK_MUTED = "#6f6e69"
+PAPER = "#ffffff"
+LINE = 72.27 / 25.4 * 0.75
+WIDTH = 5.5
+
+GROUP_COLORS = {BR: GREEN, NON_BR: BLUE}
+GROUP_NAMES = {BR: "BR annotators", NON_BR: "Non-BR annotators"}
+RUN_NAMES = {
+    "qwen3-vl-8b_ollama": "Qwen3-VL-8B, Ollama",
+    "gemma-4-E4B_transformers": "Gemma-4-E4B, transformers",
+}
+RUN_COLORS = {"qwen3-vl-8b_ollama": ORANGE, "gemma-4-E4B_transformers": PURPLE}
+EXTRA_COLORS = (TEAL, AMBER, ROSE, BLUE, GREEN)
+LABEL_NAMES = {
+    "Negative": "Negative",
+    "SlightlyNegative": "Slightly negative",
+    "Neutral": "Neutral",
+    "SlightlyPositive": "Slightly positive",
+    "Positive": "Positive",
+}
+LEVEL_NAMES = {
+    "raw": "Raw",
+    "lexical": "Lexical",
+    "category": "Category",
+    "form": "Form",
+    "form_rollup": "Form,\nrolled up",
+}
+CONDITION_COLORS = {"BR persona": GREEN, "counterpart": BLUE, "no persona": INK_MUTED}
+STYLE = {
+    "font.family": "sans-serif",
+    "font.sans-serif": ["Helvetica", "Nimbus Sans", "Liberation Sans", "Arial", "DejaVu Sans"],
+    "font.size": 6.5,
+    "text.hinting": "no_hinting",
+    "pdf.fonttype": 42,
+    "axes.edgecolor": INK_MUTED,
+    "axes.labelcolor": INK_MUTED,
+    "axes.titlecolor": INK,
+    "xtick.color": INK_MUTED,
+    "ytick.color": INK_MUTED,
+    "figure.facecolor": PAPER,
+    "savefig.facecolor": PAPER,
+}
+
+
+def tint(color: str, amount: float) -> str:
+    rgb = np.array(to_rgb(color))
+    return to_hex(rgb + (1 - rgb) * amount)
+
+
+def deepen(color: str, amount: float = 0.3) -> str:
+    rgb, ink = np.array(to_rgb(color)), np.array(to_rgb(INK))
+    return to_hex(rgb * (1 - amount) + ink * amount)
+
+
+def signed(value: float, digits: int = 2) -> str:
+    text = f"{value:+.{digits}f}"
+    return text.replace("-", "−")
+
+
+def percent(value: float) -> str:
+    return f"{100 * value:.0f}%"
+
+
+def run_name(run: str) -> str:
+    return RUN_NAMES.get(run, run.replace("__", ", "))
+
+
+def run_colors(runs: list[str]) -> dict[str, str]:
+    extra = iter(EXTRA_COLORS * 4)
+    return {run: RUN_COLORS.get(run) or next(extra) for run in runs}
+
+
+def bare(ax, keep_bottom: bool = False) -> None:
+    for side, spine in ax.spines.items():
+        spine.set_visible(keep_bottom and side == "bottom")
+        spine.set_linewidth(0.3 * LINE)
+    ax.tick_params(length=0, pad=2, labelsize=6)
+
+
+def zero_line(ax, vertical: bool = True) -> None:
+    style = dict(color=INK_MUTED, linewidth=0.3 * LINE, dashes=(2, 2), zorder=0)
+    if vertical:
+        ax.axvline(0, **style)
+    else:
+        ax.axhline(0, **style)
+
+
+def panel(ax, text: str) -> None:
+    ax.set_title(text, fontsize=7, fontweight="bold", color=INK, pad=4)
+
+
+def axis_number(value: float, digits: int = 1) -> str:
+    return "0" if abs(value) < 1e-12 else signed(value, digits)
+
+
+def save(fig, path: Path) -> list[Path]:
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    pdf, png = path.with_suffix(".pdf"), path.with_suffix(".png")
+    options = dict(bbox_inches="tight", pad_inches=0.03)
+    fig.savefig(pdf, metadata={"CreationDate": None, "Producer": None}, **options)
+    fig.savefig(png, dpi=300, metadata={"Software": None}, **options)
+    return [pdf, png]
+
+
+def read_json(path: Path) -> dict:
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def group_labels(summary: dict, path: Path | None = None):
+    plt.rcParams.update(STYLE)
+    groups = summary["sentiment"]["groups"]
+    fig, ax = plt.subplots(figsize=(WIDTH * 0.62, 2.0))
+    x = np.arange(len(SENTIMENT_ORDER))
+    width = 0.38
+    for offset, group in ((-0.2, BR), (0.2, NON_BR)):
+        shares = np.array([groups[group]["distribution"][label] for label in SENTIMENT_ORDER])
+        color = GROUP_COLORS[group]
+        ax.bar(x + offset, shares, width, color=color, alpha=0.55, linewidth=0)
+        ax.bar(x + offset, shares, width, fill=False, edgecolor=deepen(color), linewidth=0.45 * LINE)
+        for position, share in zip(x + offset, shares, strict=True):
+            ax.text(position, share + 0.006, percent(share), ha="center", va="bottom",
+                    fontsize=5.5, color=INK)
+    top = max(max(groups[g]["distribution"].values()) for g in (BR, NON_BR)) * 1.32
+    for row, group in enumerate((BR, NON_BR)):
+        info = groups[group]
+        y = top * (0.97 - 0.1 * row)
+        ax.add_patch(plt.Rectangle((-0.48, y - top * 0.028), 0.14, top * 0.05,
+                                   color=GROUP_COLORS[group], linewidth=0))
+        ax.text(-0.28, y, f"{GROUP_NAMES[group]}", ha="left", va="center", fontsize=6.3,
+                fontweight="bold", color=INK)
+        ax.text(1.5, y, f"mean {signed(info['mean_score'])}   {info['n_ratings']:,} ratings, "
+                f"{info['n_annotator_ids']} IDs", ha="left", va="center", fontsize=6, color=INK_MUTED)
+    ax.set_xticks(x, [LABEL_NAMES[label] for label in SENTIMENT_ORDER])
+    ax.set_xlim(-0.55, len(x) - 0.45)
+    ax.set_ylim(0, top)
+    ax.set_yticks([])
+    bare(ax, keep_bottom=True)
+    if path is not None:
+        save(fig, path)
+    return fig
+
+
+def sentiment_gap(summary: dict, path: Path | None = None):
+    plt.rcParams.update(STYLE)
+    sentiment, two_each = summary["sentiment"], summary["sentiment_two_each"]
+    strata = sentiment["by_stratum"]
+    rows = [
+        ("All shared images", sentiment["gap"], sentiment["ci_images"],
+         sentiment["ci_annotators"], sentiment["n_images"], None),
+        ("Two ratings from each group", two_each["gap"], two_each["ci_images"],
+         two_each["ci_annotators"], two_each["n_images"], None),
+    ]
+    sections = [("Scene", ("scene=Outdoor", "scene=Indoor")),
+                ("Mean human rating", ("band=negative", "band=middle", "band=positive"))]
+    for header, keys in sections:
+        rows.append((header, None, None, None, None, "header"))
+        for key in keys:
+            entry = strata[key]
+            label = key.split("=", 1)[1].capitalize()
+            rows.append((label, entry["estimate"], (entry["lo"], entry["hi"]), None, entry["n"], None))
+    fig, ax = plt.subplots(figsize=(WIDTH * 0.72, 2.3))
+    ys = np.arange(len(rows))[::-1]
+    for y, (label, gap, images, annotators, n, kind) in zip(ys, rows, strict=True):
+        if kind == "header":
+            ax.text(-0.03, y - 0.05, label, ha="right", va="center", fontsize=6.3,
+                    fontweight="bold", color=INK, transform=ax.get_yaxis_transform())
+            continue
+        if annotators is not None:
+            ax.plot(annotators, [y, y], color=GREEN, linewidth=2.2 * LINE,
+                    solid_capstyle="round", zorder=1)
+        ax.plot(images, [y, y], color=INK, linewidth=0.55 * LINE, zorder=2)
+        ax.plot([gap], [y], "o", markersize=3.2, color=INK, zorder=3)
+        ax.text(-0.03, y, label, ha="right", va="center", fontsize=6.2, color=INK,
+                transform=ax.get_yaxis_transform())
+        ax.text(1.03, y, f"{signed(gap, 3)}   n = {n:,}", ha="left", va="center",
+                fontsize=5.8, color=INK_MUTED, transform=ax.get_yaxis_transform())
+    zero_line(ax)
+    ax.set_yticks([])
+    ax.set_xlim(-0.24, 0.16)
+    ax.set_xticks([-0.2, -0.1, 0, 0.1], ["−0.2", "−0.1", "0", "+0.1"])
+    ax.set_xlabel("BR minus non-BR, within image, 5-point scale", fontsize=6.2, labelpad=3)
+    bare(ax, keep_bottom=True)
+    handles = [Line2D([], [], color=INK, linewidth=0.55 * LINE, marker="o", markersize=3,
+                      label="95% interval resampling images"),
+               Line2D([], [], color=GREEN, linewidth=2.2 * LINE,
+                      label="resampling annotators")]
+    ax.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=2,
+              frameon=False, fontsize=5.8, handlelength=2.2, columnspacing=1.4)
+    fig.subplots_adjust(left=0.36, right=0.78)
+    if path is not None:
+        save(fig, path)
+    return fig
+
+
+def tag_gaps(tags: pd.DataFrame, path: Path | None = None, n: int = 14):
+    plt.rcParams.update(STYLE)
+    frame = tags.assign(use=(tags["share_br"] + tags["share_non_br"]) / 2)
+    frame = frame.nlargest(n, "use").sort_values("gap")
+    fig, ax = plt.subplots(figsize=(WIDTH * 0.62, 0.17 * len(frame) + 0.7))
+    ys = np.arange(len(frame))
+    for y, row in zip(ys, frame.itertuples(index=False), strict=True):
+        low, high = sorted((row.share_br, row.share_non_br))
+        ax.plot([low, high], [y, y], color=FILL, linewidth=1.6 * LINE, solid_capstyle="round",
+                zorder=1)
+        strength = "held" if row.differs_over_annotators else ("images" if row.differs else "none")
+        for share, group in ((row.share_non_br, NON_BR), (row.share_br, BR)):
+            color = GROUP_COLORS[group]
+            face = color if strength == "held" else (PAPER if strength == "images" else tint(color, 0.45))
+            edge = deepen(color, 0.25) if strength != "none" else tint(color, 0.3)
+            ax.plot([share], [y], "o", markersize=3.6, markerfacecolor=face,
+                    markeredgecolor=edge, markeredgewidth=0.45 * LINE, zorder=3)
+        ax.text(max(row.share_br, row.share_non_br) + 0.008, y, signed(row.gap, 3),
+                ha="left", va="center", fontsize=5.4, color=INK_MUTED)
+    ax.set_yticks(ys, frame["tag"])
+    ax.set_xlim(0, frame[["share_br", "share_non_br"]].to_numpy().max() * 1.18)
+    ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda value, _: percent(value)))
+    ax.set_xlabel("Share of ratings that tick the tag, same images", fontsize=6.2, labelpad=3)
+    bare(ax, keep_bottom=True)
+    handles = [Line2D([], [], linestyle="", marker="o", markersize=3.6, markerfacecolor=GREEN,
+                      markeredgecolor=deepen(GREEN, 0.25), label="BR"),
+               Line2D([], [], linestyle="", marker="o", markersize=3.6, markerfacecolor=BLUE,
+                      markeredgecolor=deepen(BLUE, 0.25), label="Non-BR"),
+               Line2D([], [], linestyle="", marker="o", markersize=3.6, markerfacecolor=PAPER,
+                      markeredgecolor=INK_MUTED, label="gap over images only")]
+    ax.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=3,
+              frameon=False, fontsize=5.8, handletextpad=0.3, columnspacing=1.4)
+    if path is not None:
+        save(fig, path)
+    return fig
+
+
+def label_mix(per_image: dict, path: Path | None = None):
+    plt.rcParams.update(STYLE)
+    colors = {
+        "Negative": ORANGE,
+        "SlightlyNegative": tint(ORANGE, 0.5),
+        "Neutral": FILL,
+        "SlightlyPositive": tint(BLUE, 0.5),
+        "Positive": BLUE,
+    }
+    rows, humans = [], {}
+    for run, result in per_image.items():
+        rows.append((run_name(run), result["labels"]["distribution"], result["n_images"], False))
+        humans.setdefault(result["n_images"], result["human"]["labels"]["distribution"])
+    for n_images, distribution in humans.items():
+        rows.append((f"Human raters, same {n_images:,} images", distribution, n_images, True))
+    fig, ax = plt.subplots(figsize=(WIDTH, 0.34 * len(rows) + 0.75))
+    ys = np.arange(len(rows))[::-1]
+    reach = 0.0
+    for y, (label, distribution, _, is_human) in zip(ys, rows, strict=True):
+        shares = [distribution[name] for name in SENTIMENT_ORDER]
+        left = -(shares[0] + shares[1] + shares[2] / 2)
+        reach = max(reach, -left, left + sum(shares))
+        for name, share in zip(SENTIMENT_ORDER, shares, strict=True):
+            ax.barh(y, share, left=left, height=0.62, color=colors[name], linewidth=0)
+            if share >= 0.07:
+                ax.text(left + share / 2, y, percent(share), ha="center", va="center",
+                        fontsize=5.6, color=INK)
+            left += share
+        ax.text(-0.02, y, label, ha="right", va="center", fontsize=6.3, color=INK,
+                fontweight="bold" if is_human else "normal", transform=ax.get_yaxis_transform())
+        extreme = shares[0] + shares[-1]
+        ax.text(1.02, y, f"{percent(extreme)} extreme", ha="left", va="center", fontsize=5.8,
+                color=INK_MUTED, transform=ax.get_yaxis_transform())
+    ax.set_xlim(-reach * 1.02, reach * 1.02)
+    ax.set_ylim(-0.6, len(rows) - 0.4)
+    ax.set_xticks([])
+    ax.set_yticks([])
+    bare(ax)
+    handles = [Patch(color=colors[name], label=LABEL_NAMES[name]) for name in SENTIMENT_ORDER]
+    ax.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, 0.0), ncol=5,
+              frameon=False, fontsize=5.8, handlelength=1.1, columnspacing=1.2)
+    fig.subplots_adjust(left=0.27, right=0.87)
+    if path is not None:
+        save(fig, path)
+    return fig
+
+
+def variance_shares(per_image: dict, path: Path | None = None):
+    plt.rcParams.update(STYLE)
+    parts = (("image", "Image", BLUE), ("profile", "Persona profile", ORANGE),
+             ("interaction", "Image × profile", PURPLE), ("within_cell", "Repeats", FILL))
+    human_parts = (("image", "Image", BLUE), ("within_image", "Between raters", GREEN))
+    rows, humans = [], {}
+    for run, result in per_image.items():
+        rows.append((run_name(run), result["variance"]["share"], parts, result["variance"]))
+        humans.setdefault(result["n_images"], result["human"]["variance"])
+    for n_images, human in humans.items():
+        rows.append((f"Human raters, {n_images:,} images", human["share"], human_parts, human))
+    fig, ax = plt.subplots(figsize=(WIDTH, 0.36 * len(rows) + 0.8))
+    ys = np.arange(len(rows))[::-1]
+    for y, (label, shares, layout, variance) in zip(ys, rows, strict=True):
+        left = 0.0
+        for key, _, color in layout:
+            share = shares.get(key, 0.0)
+            ax.barh(y, share, left=left, height=0.6, color=color, linewidth=0)
+            if share >= 0.06:
+                ax.text(left + share / 2, y, percent(share), ha="center", va="center",
+                        fontsize=5.6, color=INK)
+            left += share
+        ax.text(-0.02, y, label, ha="right", va="center", fontsize=6.3, color=INK)
+        note = f"total {variance['total_variance']:.2f}"
+        if "profile" in shares:
+            note = f"profile {100 * shares['profile']:.1f}%   " + note
+        ax.text(1.02, y, note, ha="left", va="center", fontsize=5.8, color=INK_MUTED)
+    ax.set_xlim(0, 1)
+    ax.set_xticks([])
+    ax.set_yticks([])
+    bare(ax)
+    legend = {label: color for layout in (parts, human_parts) for _, label, color in layout}
+    handles = [Patch(color=color, label=label) for label, color in legend.items()]
+    ax.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, 0.0), ncol=len(handles),
+              frameon=False, fontsize=5.8, handlelength=1.1, columnspacing=1.2)
+    if path is not None:
+        save(fig, path)
+    return fig
+
+
+def persona_contrasts(contrasts: pd.DataFrame, path: Path | None = None):
+    plt.rcParams.update(STYLE)
+    runs = list(dict.fromkeys(contrasts["run"]))
+    colors = run_colors(runs)
+    labels = list(dict.fromkeys(contrasts["contrast"]))
+    fig, ax = plt.subplots(figsize=(WIDTH * 0.7, 0.3 * len(labels) + 0.75))
+    offsets = np.linspace(0.16, -0.16, len(runs)) if len(runs) > 1 else [0.0]
+    for offset, run in zip(offsets, runs, strict=True):
+        frame = contrasts[contrasts["run"] == run].set_index("contrast")
+        for y, label in enumerate(labels[::-1]):
+            if label not in frame.index:
+                continue
+            row = frame.loc[label]
+            ax.plot([row["lo"], row["hi"]], [y + offset] * 2, color=deepen(colors[run], 0.15),
+                    linewidth=0.7 * LINE, solid_capstyle="round")
+            ax.plot([row["estimate"]], [y + offset], "o", markersize=3.6,
+                    markerfacecolor=colors[run], markeredgecolor=deepen(colors[run]),
+                    markeredgewidth=0.4 * LINE)
+    zero_line(ax)
+    ax.set_yticks(range(len(labels)), labels[::-1])
+    ax.set_xlabel("Difference in mean rating, per image, 5-point scale", fontsize=6.2, labelpad=3)
+    ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda value, _: axis_number(value)))
+    bare(ax, keep_bottom=True)
+    handles = [Line2D([], [], color=deepen(colors[run], 0.15), marker="o", markersize=3.4,
+                      markerfacecolor=colors[run], markeredgecolor=deepen(colors[run]),
+                      linewidth=0.7 * LINE, label=run_name(run)) for run in runs]
+    ax.legend(handles=handles, loc="lower left", frameon=False, fontsize=5.8)
+    if path is not None:
+        save(fig, path)
+    return fig
+
+
+def tag_levels(perceptions: dict, path: Path | None = None, condition: str = "baseline"):
+    plt.rcParams.update(STYLE)
+    entries = {key.split(" / ")[0]: value for key, value in perceptions.items()
+               if key.endswith(f"/ {condition}")}
+    colors = run_colors(list(entries))
+    human = next(iter(entries.values()))["human"]["levels"]
+    fig, axes = plt.subplots(1, 2, figsize=(WIDTH, 2.0), gridspec_kw={"wspace": 0.28})
+    x = np.arange(len(LEVELS))
+    for ax, measure, heading in ((axes[0], "coverage", "Coverage"),
+                                 (axes[1], "agreement", "Agreement")):
+        series = [(run_name(run), colors[run], entry["levels"]) for run, entry in entries.items()]
+        series.append(("Human raters", INK, human))
+        for label, color, levels in series:
+            values = [levels[level][measure] for level in LEVELS]
+            if measure == "agreement":
+                low = [levels[level]["agreement_ci"][0] for level in LEVELS]
+                high = [levels[level]["agreement_ci"][1] for level in LEVELS]
+                ax.fill_between(x, low, high, color=color, alpha=0.25 if color != INK else 0.1,
+                                linewidth=0)
+            stroke = color if color == INK else deepen(color, 0.15)
+            ax.plot(x, values, color=stroke, linewidth=0.7 * LINE, marker="o", markersize=3,
+                    markerfacecolor=color, markeredgecolor=deepen(color),
+                    markeredgewidth=0.4 * LINE, label=label,
+                    dashes=(3, 1.5) if color == INK else (None, None))
+        ax.set_xticks(x, [LEVEL_NAMES[level] for level in LEVELS])
+        ax.set_ylim(0, 1)
+        ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda value, _: f"{value:.1f}"))
+        ax.grid(axis="y", color=FILL, linewidth=0.3 * LINE)
+        ax.set_axisbelow(True)
+        bare(ax)
+        panel(ax, heading)
+    axes[0].yaxis.set_major_formatter(plt.FuncFormatter(lambda value, _: percent(value)))
+    axes[1].legend(loc="lower right", frameon=False, fontsize=5.8)
+    fig.text(0.5, -0.04, "Tag-map level, from the literal label to the rolled-up form option",
+             ha="center", fontsize=6.2, color=INK_MUTED)
+    if path is not None:
+        save(fig, path)
+    return fig
+
+
+def tag_shares(shares: pd.DataFrame, path: Path | None = None, condition: str = "baseline",
+               n: int = 12):
+    plt.rcParams.update(STYLE)
+    frame = shares[shares["condition"] == condition]
+    runs = list(dict.fromkeys(frame["run"]))
+    colors = run_colors(runs)
+    human = frame.groupby("tag")["share_human"].first().nlargest(n).sort_values()
+    fig, ax = plt.subplots(figsize=(WIDTH * 0.62, 0.17 * len(human) + 0.75))
+    for y, (tag, share_human) in enumerate(human.items()):
+        values = [frame[(frame["run"] == run) & (frame["tag"] == tag)]["share_model"] for run in runs]
+        points = [float(v.iloc[0]) if len(v) else 0.0 for v in values]
+        low, high = min(points + [share_human]), max(points + [share_human])
+        ax.plot([low, high], [y, y], color=FILL, linewidth=1.4 * LINE, solid_capstyle="round",
+                zorder=1)
+        for run, point in zip(runs, points, strict=True):
+            ax.plot([point], [y], "o", markersize=3.8, markerfacecolor=colors[run],
+                    markeredgecolor=deepen(colors[run]), markeredgewidth=0.4 * LINE, zorder=3)
+        ax.plot([share_human], [y], "D", markersize=3.2, color=INK, zorder=4)
+    ax.set_yticks(range(len(human)), human.index)
+    ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda value, _: percent(value)))
+    ax.set_xlabel("Share of annotations with the tag, same images", fontsize=6.2, labelpad=3)
+    bare(ax, keep_bottom=True)
+    handles = [Line2D([], [], linestyle="", marker="D", markersize=3.2, color=INK,
+                      label="Human raters")]
+    handles += [Line2D([], [], linestyle="", marker="o", markersize=3.8,
+                       markerfacecolor=colors[run], markeredgecolor=deepen(colors[run]),
+                       label=run_name(run)) for run in runs]
+    ax.legend(handles=handles, loc="lower right", frameon=False, fontsize=5.8, handletextpad=0.3)
+    if path is not None:
+        save(fig, path)
+    return fig
+
+
+def condition_role(condition: str, names: dict) -> str:
+    if condition == names.get(BR):
+        return "BR persona"
+    if condition == names.get(NON_BR):
+        return "counterpart"
+    return "no persona"
+
+
+def fidelity_closeness(run_dir: Path, path: Path | None = None):
+    plt.rcParams.update(STYLE)
+    run_dir = Path(run_dir)
+    names = read_json(run_dir / "summary.json")["names"]
+    tables = ((pd.read_csv(run_dir / "closeness_sentiment.csv"), "closeness", "Sentiment"),
+              (pd.read_csv(run_dir / "closeness_perceptions.csv"), "similarity",
+               "Perceptions"))
+    fig, axes = plt.subplots(1, 2, figsize=(WIDTH, 1.7), sharey=True, gridspec_kw={"wspace": 0.12})
+    for ax, (table, measure, heading) in zip(axes, tables, strict=True):
+        for y, group in enumerate((NON_BR, BR)):
+            rows = table[table["group"] == group]
+            offsets = np.linspace(0.2, -0.2, len(rows)) if len(rows) > 1 else [0.0]
+            for offset, row in zip(offsets, rows.itertuples(index=False), strict=True):
+                color = CONDITION_COLORS[condition_role(row.condition, names)]
+                ax.plot([row.lo, row.hi], [y + offset] * 2, color=deepen(color, 0.15),
+                        linewidth=0.7 * LINE)
+                ax.plot([getattr(row, measure)], [y + offset], "o", markersize=3.8,
+                        markerfacecolor=color, markeredgecolor=deepen(color),
+                        markeredgewidth=0.4 * LINE)
+        ax.set_yticks([0, 1], [GROUP_NAMES[NON_BR], GROUP_NAMES[BR]])
+        ax.set_xlim(None, 1.0)
+        ax.grid(axis="x", color=FILL, linewidth=0.3 * LINE)
+        ax.set_axisbelow(True)
+        bare(ax)
+        panel(ax, heading)
+    labels = {"BR persona": names.get(BR, "BR persona"), "counterpart": names.get(NON_BR, "counterpart"),
+              "no persona": "No persona"}
+    handles = [Line2D([], [], color=deepen(CONDITION_COLORS[role], 0.15), marker="o",
+                      markersize=3.4, markerfacecolor=CONDITION_COLORS[role],
+                      markeredgecolor=deepen(CONDITION_COLORS[role]), linewidth=0.7 * LINE,
+                      label=label) for role, label in labels.items()]
+    axes[1].legend(handles=handles, loc="upper left", bbox_to_anchor=(1.0, 1.0), frameon=False,
+                   fontsize=5.8)
+    if path is not None:
+        save(fig, path)
+    return fig
+
+
+def fidelity_difference(run_dir: Path, path: Path | None = None, n_labels: int = 6):
+    plt.rcParams.update(STYLE)
+    run_dir = Path(run_dir)
+    summary = read_json(run_dir / "summary.json")
+    sentiment = summary["sentiment_difference"]
+    gaps = pd.read_csv(run_dir / "perception_gaps.csv")
+    fig, axes = plt.subplots(1, 2, figsize=(WIDTH, 2.0), gridspec_kw={"width_ratios": [1, 1],
+                                                                     "wspace": 0.45})
+    ax = axes[0]
+    rows = (("Personas", sentiment["model_gap"], sentiment["model_ci"], GREEN),
+            ("Annotators", sentiment["human_gap"], sentiment["human_ci"], INK))
+    for y, (label, gap, interval, color) in enumerate(rows[::-1]):
+        stroke = color if color == INK else deepen(color, 0.15)
+        ax.plot(interval, [y, y], color=stroke, linewidth=0.7 * LINE)
+        ax.plot([gap], [y], "o", markersize=3.8, markerfacecolor=color,
+                markeredgecolor=deepen(color), markeredgewidth=0.4 * LINE)
+        ax.text(gap, y + 0.18, signed(gap, 3), ha="center", va="bottom", fontsize=5.6,
+                color=INK if color == INK else deepen(color, 0.45))
+    zero_line(ax)
+    ax.set_yticks([0, 1], [row[0] for row in rows[::-1]])
+    ax.set_ylim(-0.6, 1.7)
+    ax.set_xlabel("BR minus counterpart, 5-point scale", fontsize=6.2, labelpad=3)
+    bare(ax, keep_bottom=True)
+    panel(ax, "Sentiment")
+    ax = axes[1]
+    same = gaps["same_sign"].astype(bool)
+    ax.scatter(gaps.loc[same, "human_gap"], gaps.loc[same, "model_gap"], s=12, color=GREEN,
+               edgecolor=deepen(GREEN), linewidth=0.4 * LINE, label="same direction")
+    ax.scatter(gaps.loc[~same, "human_gap"], gaps.loc[~same, "model_gap"], s=12, color=ORANGE,
+               edgecolor=deepen(ORANGE), linewidth=0.4 * LINE, label="reversed")
+    span = float(np.nanmax(np.abs(gaps[["human_gap", "model_gap"]].to_numpy()))) * 1.15 or 1.0
+    ax.plot([-span, span], [-span, span], color=INK_MUTED, linewidth=0.3 * LINE, dashes=(2, 2))
+    zero_line(ax)
+    zero_line(ax, vertical=False)
+    largest = gaps[gaps["human_gap"].abs() > 0].assign(size=gaps["human_gap"].abs())
+    for row in largest.nlargest(n_labels, "size").itertuples():
+        ax.annotate(row.tag, (row.human_gap, row.model_gap), xytext=(3, 2),
+                    textcoords="offset points", fontsize=5.2, color=INK_MUTED)
+    ax.set_xlim(-span, span)
+    ax.set_ylim(-span, span)
+    ax.set_xlabel("Annotators, BR minus non-BR", fontsize=6.2, labelpad=3)
+    ax.set_ylabel("Personas, BR minus counterpart", fontsize=6.2, labelpad=3)
+    bare(ax)
+    ax.legend(loc="upper left", frameon=False, fontsize=5.6, handletextpad=0.2)
+    panel(ax, "Perceptions")
+    if path is not None:
+        save(fig, path)
+    return fig
