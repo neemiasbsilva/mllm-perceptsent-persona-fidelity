@@ -35,6 +35,8 @@ def build_annotation_graph(
     temperature: float | None = None,
     backend: str = "ollama",
     published_parity: bool = False,
+    precision: str = "bf16",
+    label_probs: bool = False,
 ) -> "CompiledGraph":  # noqa: F821
     """Construct and compile the annotation StateGraph.
 
@@ -50,6 +52,8 @@ def build_annotation_graph(
         published_parity:
                      Reproduce the effective configuration of the published
                      corpus so a new model is comparable to it.
+        precision:   Weight precision under ``'hf'``: ``'bf16'`` or ``'4bit'``.
+        label_probs: Under ``'hf'``, also score the five sentiment labels.
 
     Returns:
         A compiled LangGraph graph ready for ``ainvoke``.
@@ -59,6 +63,7 @@ def build_annotation_graph(
             model=model, think=think, cfg=cfg,
             temperature=temperature, backend=backend,
             published_parity=published_parity,
+            precision=precision, label_probs=label_probs,
         )
     else:
         annotator_node = vision_annotator
