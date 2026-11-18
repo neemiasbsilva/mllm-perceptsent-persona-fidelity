@@ -6,7 +6,7 @@
 ![Transformers](https://img.shields.io/badge/Transformers-5.14-FFD21E?logo=huggingface&logoColor=black)
 ![LangGraph](https://img.shields.io/badge/LangGraph-1.0-1C3C3C?logo=langchain&logoColor=white)
 ![Data](https://img.shields.io/badge/data-Hugging%20Face-FFD21E?logo=huggingface&logoColor=black)
-![tests](https://img.shields.io/badge/tests-119-4c1)
+![tests](https://img.shields.io/badge/tests-120-4c1)
 ![License](https://img.shields.io/badge/license-CC%20BY%204.0-lightgrey)
 
 Persona prompts change what multimodal LLMs say about urban scenes, but a change is not
@@ -47,7 +47,7 @@ data/                PerceptSent ratings, prompt vocabulary, image lists, person
 outputs/             the two corpora of the earlier papers; analysis tables
 notebooks/           one notebook per analysis, drawing the plates
 figures/             the plates, PDF and PNG
-tests/               119 tests that load no model and reach no network
+tests/               120 tests that load no model and reach no network
 ```
 
 ## Installation
