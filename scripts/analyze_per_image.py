@@ -8,7 +8,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 from perceptsent.corpus import discover_runs, load_annotations, run_files
-from perceptsent.data import ROOT, load_ratings
+from perceptsent.data import ROOT, load_ratings, repo_path
 from perceptsent.per_image import (
     attribute_contrasts,
     distance_to_humans,
@@ -36,7 +36,7 @@ def analyse_run(run_dir: Path, ratings: pd.DataFrame, n_boot: int, seed: int) ->
     human = ratings[ratings["image_id"].isin(images)]
 
     result = {
-        "run_dir": str(run_dir),
+        "run_dir": repo_path(run_dir),
         "n_annotations": int(len(frame)),
         "n_images": len(images),
         "n_personas": int(frame["persona_id"].nunique()),

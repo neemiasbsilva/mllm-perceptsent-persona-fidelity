@@ -7,7 +7,8 @@ import pandas as pd
 import pytest
 
 from perceptsent import fidelity, groups, human_groups, image_sets, per_image, perceptions, stats, tags
-from perceptsent.data import SENTIMENT_ORDER, SENTIMENT_SCORE, rating_band
+from perceptsent.data import ROOT as DATA_ROOT
+from perceptsent.data import SENTIMENT_ORDER, SENTIMENT_SCORE, rating_band, repo_path
 from perceptsent.groups import BR, NON_BR
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -437,3 +438,8 @@ def test_fidelity_script_on_a_synthetic_run(tmp_path):
     report = script._report("arm", result)
     assert "Brazilian persona" in report and "no persona" in report and "reproduced" in report
     assert script.analyse_run(tmp_path, ratings, personas, 10, 1) is None
+
+
+def test_paths_inside_the_repository_are_recorded_relative_to_its_root(tmp_path):
+    assert repo_path(DATA_ROOT / "outputs" / "qwen-vl") == "outputs/qwen-vl"
+    assert repo_path(tmp_path) == str(tmp_path)

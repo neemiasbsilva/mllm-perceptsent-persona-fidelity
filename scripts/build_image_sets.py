@@ -5,6 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
+from perceptsent.data import repo_path
 from perceptsent.groups import load_grouped_ratings
 from perceptsent.image_sets import (
     DEFAULT_SEED,
@@ -37,7 +38,7 @@ def main() -> None:
 
     manifest = {
         "seed": args.seed,
-        "workshop_corpus": str(args.workshop_corpus),
+        "workshop_corpus": repo_path(args.workshop_corpus),
         "stratification": "scene (majority of raters) x band of the mean human rating "
                           "(negative <= -0.6, positive >= +0.6, middle otherwise)",
         "sets": {name: describe_set(ids, ratings) for name, ids in sets.items()},

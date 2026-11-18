@@ -9,6 +9,11 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[2]
 DATASET_JSON = ROOT / "data" / "perceptsent-raw" / "dataset.json"
 
+
+def repo_path(path: Path | str) -> str:
+    resolved = Path(path).resolve()
+    return resolved.relative_to(ROOT).as_posix() if resolved.is_relative_to(ROOT) else str(path)
+
 SENTIMENT_ORDER = (
     "Negative",
     "SlightlyNegative",
