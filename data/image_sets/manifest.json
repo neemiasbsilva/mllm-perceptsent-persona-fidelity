@@ -1,0 +1,77 @@
+{
+  "seed": 42,
+  "workshop_corpus": "/Users/neemiasbuceli/Documents/phd/mllm-perceptsent-persona-fidelity/outputs/qwen-vl/annotations_baseline.jsonl",
+  "stratification": "scene (majority of raters) x band of the mean human rating (negative <= -0.6, positive >= +0.6, middle otherwise)",
+  "sets": {
+    "fidelity": {
+      "n": 3296,
+      "rated_by_both_groups": 3270,
+      "two_ratings_from_each_group": 2180,
+      "strata": {
+        "Indoor|middle": 54,
+        "Indoor|negative": 86,
+        "Indoor|positive": 28,
+        "Outdoor|middle": 914,
+        "Outdoor|negative": 712,
+        "Outdoor|positive": 1502
+      },
+      "sha256": "bc502b433f45b8a1ac6232d44a634558a8ed94893a680ee6ec564f13b385119a"
+    },
+    "profiles_pool_order": {
+      "n": 2165,
+      "rated_by_both_groups": 2165,
+      "two_ratings_from_each_group": 2165,
+      "strata": {
+        "Indoor|middle": 26,
+        "Indoor|negative": 49,
+        "Indoor|positive": 15,
+        "Outdoor|middle": 616,
+        "Outdoor|negative": 461,
+        "Outdoor|positive": 998
+      },
+      "sha256": "bcb45eeb603e38bed2ad367825828926301c5cbbd7961869ff72f7191e906322"
+    },
+    "profiles_0050": {
+      "n": 50,
+      "rated_by_both_groups": 24,
+      "two_ratings_from_each_group": 15,
+      "strata": {
+        "Indoor|middle": 5,
+        "Indoor|negative": 7,
+        "Indoor|positive": 5,
+        "Outdoor|middle": 9,
+        "Outdoor|negative": 13,
+        "Outdoor|positive": 11
+      },
+      "sha256": "637f4723e36b45cebb0122bb39152b400eb4baaa13904653d701fd937fb34507"
+    },
+    "profiles_0300": {
+      "n": 300,
+      "rated_by_both_groups": 274,
+      "two_ratings_from_each_group": 265,
+      "strata": {
+        "Indoor|middle": 8,
+        "Indoor|negative": 13,
+        "Indoor|positive": 7,
+        "Outdoor|middle": 80,
+        "Outdoor|negative": 66,
+        "Outdoor|positive": 126
+      },
+      "sha256": "bc764a8195bbb6a5f0b3453f6423681a11fcba2f3c50245cbe48b01236498f48"
+    },
+    "profiles_1000": {
+      "n": 1000,
+      "rated_by_both_groups": 974,
+      "two_ratings_from_each_group": 965,
+      "strata": {
+        "Indoor|middle": 16,
+        "Indoor|negative": 29,
+        "Indoor|positive": 12,
+        "Outdoor|middle": 279,
+        "Outdoor|negative": 215,
+        "Outdoor|positive": 449
+      },
+      "sha256": "2e8583d563b87d1f8880367b00e0b6c0cbd9f94568be5459fd154abb87fb2bdf"
+    }
+  }
+}

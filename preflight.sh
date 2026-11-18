@@ -121,3 +121,42 @@ report_output() {
     printf "  %-64s %6s records\n" "$f" "$(wc -l < "$f")"
   done
 }
+
+preflight_image_ids() {
+  # $1 = image-ID list (one ID per line) that the run will annotate
+  #
+  # The extension runs take their images from data/image_sets/*.txt instead of
+  # an annotations file.  Same failure mode as preflight_common: a missing
+  # image only surfaces once the run reaches it.
+  local ids_file="$1"
+
+  echo "--- Preflight: image set $ids_file"
+
+  if [ ! -f "$ids_file" ]; then
+    echo "ERROR: $ids_file not found. Run: uv run python scripts/build_image_sets.py" >&2
+    exit 1
+  fi
+
+  local image_dir="${IMAGE_DIR:-}"
+  if [ -z "$image_dir" ] && [ -f .env ]; then
+    image_dir=$(grep -E '^IMAGE_DIR=' .env | cut -d= -f2-)
+  fi
+  if [ -z "$image_dir" ] || [ ! -d "$image_dir" ]; then
+    echo "ERROR: IMAGE_DIR ('$image_dir') is unset or missing. Set it in .env." >&2
+    exit 1
+  fi
+
+  local missing
+  missing=$(uv run python - "$ids_file" "$image_dir" <<'PY'
+import sys
+from pathlib import Path
+ids = [l.strip() for l in open(sys.argv[1]) if l.strip() and not l.startswith("#")]
+print(sum(1 for i in ids if not (Path(sys.argv[2]) / f"{i}.jpg").exists()))
+PY
+  )
+  if [ "$missing" != "0" ]; then
+    echo "ERROR: $missing of the images in $ids_file are missing from $image_dir." >&2
+    exit 1
+  fi
+  echo "  OK — $(grep -c . "$ids_file") images present under $image_dir"
+}
