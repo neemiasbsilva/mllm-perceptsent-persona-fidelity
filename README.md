@@ -1,288 +1,248 @@
-# Stable Behavior, Limited Variation: Persona Validity in LLM Agents for Urban Sentiment Perception
+# Persona Fidelity of Multimodal LLMs Against PerceptSent Annotators
 
----
-![Python](https://img.shields.io/badge/python-3.11-blue?style=for-the-badge&logo=python&logoColor=ffdd54)
-![LangGraph](https://img.shields.io/badge/LangGraph-0.2+-1C3C3C?style=for-the-badge&logo=langchain&logoColor=white)
-![Ollama](https://img.shields.io/badge/Ollama-local%20inference-black?style=for-the-badge&logo=ollama&logoColor=white)
-![pandas](https://img.shields.io/badge/pandas-2.0+-150458?style=for-the-badge&logo=pandas&logoColor=white)
-![scikit-learn](https://img.shields.io/badge/scikit--learn-1.8+-F7931E?style=for-the-badge&logo=scikit-learn&logoColor=white)
-![HuggingFace](https://img.shields.io/badge/HuggingFace-sentence--transformers-FFD21E?style=for-the-badge&logo=huggingface&logoColor=black)
-![uv](https://img.shields.io/badge/uv-package%20manager-5C3EE8?style=for-the-badge)
-![Jupyter](https://img.shields.io/badge/Jupyter-notebooks-F37626?style=for-the-badge&logo=jupyter&logoColor=white)
----
+![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
+![uv](https://img.shields.io/badge/uv-locked-DE5FE9?logo=uv&logoColor=white)
+![PyTorch](https://img.shields.io/badge/PyTorch-2.10-EE4C2C?logo=pytorch&logoColor=white)
+![Transformers](https://img.shields.io/badge/Transformers-5.14-FFD21E?logo=huggingface&logoColor=black)
+![LangGraph](https://img.shields.io/badge/LangGraph-1.0-1C3C3C?logo=langchain&logoColor=white)
+![Data](https://img.shields.io/badge/data-Hugging%20Face-FFD21E?logo=huggingface&logoColor=black)
+![tests](https://img.shields.io/badge/tests-119-4c1)
+![License](https://img.shields.io/badge/license-CC%20BY%204.0-lightgrey)
 
-## Pipeline Overview
+Persona prompts change what multimodal LLMs say about urban scenes, but a change is not
+fidelity. This repository tests whether a persona answers like the people it stands for.
+PerceptSent's Brazilian (BR) and non-Brazilian (non-BR) annotators rated the same 3,270
+images, so each nationality persona can be set against its own group on the same images:
+**closeness** asks whether the persona answers like its group, **difference** whether
+the gap between two personas reproduces the gap between the two groups. The same runs
+extend the persona profiles of the earlier papers from 50 images to 300 and 1,000, with
+the probability of every sentiment label read from the model in place of repeated agents.
 
-```mermaid
-flowchart TD
-    GD["generate_demographics.py"] --> A["baseline_distribution.csv\n1,200 profiles · 50 agents each"]
+## Design
 
-    subgraph P2["Annotation Pipeline  ·  scripts/run_annotation.py"]
-        I["Image Loader"] --> J["Prompt Assembler"]
-        J --> K["Vision Annotator\nQwen3-VL:8b · T=0.1 · think=True"]
-        K --> EV["Evaluate Response"]
-        EV -->|JSON Fail| FJ["Regex Extract"]
-        EV -->|Bad Label| FL["Fuzzy Normalise"]
-        EV -->|Timeout| FT["Compact Retry"]
-        FJ & FL & FT --> K
-    end
-
-    A --> J
-    H["PerceptSent\n50 urban-scene images"] --> I
-    EV -->|Success| OUT["annotations_baseline.jsonl\n59,708 records"]
-    EV -->|Exhausted| FAIL["annotation_failures.jsonl\n292 records"]
-
-    subgraph NP["No-Persona Baseline  ·  colab/setup_colab_no_persona.ipynb"]
-        NP1["think=True"]
-        NP2["think=False"]
-    end
-
-    H --> NP1 & NP2
-
-    subgraph NB["Notebook Analysis"]
-        N1["01 · Baseline EDA"]
-        N2["02 · Convergence Analysis"]
-        N3["03 · PerceptSent Agreement"]
-        N4["05 · RQ1 Box Plots"]
-    end
-
-    OUT --> N1 & N2 & N3 & N4
-    NP1 & NP2 --> N3
-```
-
----
-
-## Setup
-
-**Requirements:** 
-    - Python 3.11+; 
-    - [uv](https://docs.astral.sh/uv/);
-    - [Ollama](https://ollama.com/) (only to re-run experiments — pre-computed results are included).
-
-```bash
-git clone https://github.com/neemiasbsilva/mllm-persona-evaluation.git
-cd mllm-persona-evaluation
-uv sync
-cp .env.example .env   # edit model names, Ollama URL, concurrency
-```
-
----
-
-## Reproducing the Results
-
-### Notebooks (pre-computed outputs — recommended)
-
-All notebooks now read their data from `outputs/` and delegate all plotting / metric
-logic to [`src/utils/`](src/utils/). Each notebook is **just a few cells**: import the
-matching utility module, load the data, then call the figure functions.
-
-| Notebook | Module |
+| | |
 |---|---|
-| [`01_baseline_distribution_eda.ipynb`](notebooks/01_baseline_distribution_eda.ipynb) | [`src/utils/baseline_eda.py`](src/utils/baseline_eda.py) |
-| [`02_convergence_analysis_profile.ipynb`](notebooks/02_convergence_analysis_profile.ipynb) | [`src/utils/convergence.py`](src/utils/convergence.py) |
-| [`03_perceptsent_cv_agreement.ipynb`](notebooks/03_perceptsent_cv_agreement.ipynb) | [`src/utils/agreement.py`](src/utils/agreement.py) |
-| [`05_rq1_boxplots_cosine.ipynb`](notebooks/05_rq1_boxplots_cosine.ipynb) | [`src/utils/boxplots.py`](src/utils/boxplots.py) |
+| Human reference | PerceptSent: 25,000 ratings of 5,000 images; 9,920 by BR annotators, 15,080 by non-BR annotators; 3,270 images rated by both groups |
+| Personas | A BR persona ("Brazilian") and its counterpart ("American"), one attribute each, beside no persona; the 24 profiles of the workshop paper (gender × economic status × political leaning × personality) |
+| Images | Fidelity set: 3,296 images, the 3,270 shared ones and the 26 workshop images outside them. Profile sets: 50 ⊂ 300 ⊂ 1,000, stratified by scene and by mean human rating |
+| Models | Qwen3-VL-8B-Instruct, Gemma-4-E4B-it, Gemma-4-31B-it, Qwen3.8-27B (fallback Qwen3.6-27B), through transformers |
+| Answer | The workshop prompt, unchanged: one sentiment of five, one to five perception tags, a caption and a justification; temperature 0.1, no reasoning |
+| Label probabilities | The probability of each of the five labels, read by teacher forcing after the canonical start of the answer, under the model and under the sampler of the run |
+| Measures | Closeness: 1 − normalised earth mover's distance between label distributions, cosine of tag use. Difference: the persona gap against the group gap, and whether tags move in the direction the groups differ |
 
-Shared constants (paths, sentiment orderings, palette setup), data loaders, and
-statistical helpers (Wilson / bootstrap CI, Krippendorff α, modal-ratio) live in
-[`src/utils/common.py`](src/utils/common.py). Plot style — `sns.set_theme(style="whitegrid", context="paper")`,
-the `muted` palette, 300 dpi PDF + PNG output — is preserved exactly as in the
-original notebooks.
+## Repository
 
-**Run a single notebook:**
-
-```bash
-uv run jupyter nbconvert --to notebook --execute \
-    --ExecutePreprocessor.timeout=600 \
-    notebooks/01_baseline_distribution_eda.ipynb \
-    --output-dir /tmp/nb_exec/
+```
+src/annotator/       annotation pipeline: prompts, transformers and Ollama backends,
+                     label scoring, run manifest
+src/perceptsent/     human reference: groups, image sets, tag map, statistics, fidelity
+                     measures, plates
+scripts/             run_annotation*.py, smoke_test_model.py, build_*.py, analyze_*.py,
+                     hub_inputs.py
+run-extension.sh     the runs of one model on the cluster
+run-serving-setup-check.sh
+                     one setting changed at a time on the 50 workshop images
+data/                PerceptSent ratings, prompt vocabulary, image lists, persona files,
+                     tag map
+outputs/             the two corpora of the earlier papers; analysis tables
+notebooks/           one notebook per analysis, drawing the plates
+figures/             the plates, PDF and PNG
+tests/               119 tests that load no model and reach no network
 ```
 
-**Run every notebook in one command** (writes the executed copies back to
-`notebooks/` and refreshes everything under `figures/`):
+## Installation
+
+Python 3.11 and a recent [uv](https://docs.astral.sh/uv/) (the lock was written by uv
+0.13). The repository is private: clone it with an SSH key or a personal access token.
 
 ```bash
-bash scripts/run_all_notebooks.sh
+git clone https://github.com/neemiasbsilva/mllm-perceptsent-persona-fidelity.git
+cd mllm-perceptsent-persona-fidelity
+uv sync --locked --all-groups
+uv run pytest
 ```
 
-You can also run a subset by passing one or more filename fragments — for
-example `bash scripts/run_all_notebooks.sh 02 03` will only re-execute notebooks
-02 and 03. The per-notebook timeout can be overridden with `NB_TIMEOUT=...`.
-
-**Call the utilities directly from Python** (no notebook needed):
-
-```bash
-uv run python -c "import sys; sys.path.insert(0, 'src'); \
-    from utils import baseline_eda; baseline_eda.run_all()"
-```
-
-Every utility module exposes a `run_all()` orchestrator that reproduces the full
-notebook end-to-end.
-
-### Annotation (baseline: 1,200 personas × 50 images)
-
-```bash
-export OLLAMA_NUM_PARALLEL=1
-export OLLAMA_FLASH_ATTENTION=1
-export OLLAMA_KV_CACHE_TYPE=q8_0
-ollama serve
-```
-
-```bash
-ollama pull qwen3-vl:8b
-
-uv run python scripts/run_annotation.py \
-    --condition baseline \
-    --n-personas 1200 --n-images 50
-
-# Smoke-test (3 personas × 5 images)
-uv run python scripts/run_annotation.py \
-    --condition baseline \
-    --n-personas 3 --n-images 5 --limit 10
-```
-
-### No-Persona Baselines (think=True and think=False)
-
-```bash
-# think=True
-uv run python scripts/run_annotation_no_persona.py \
-    --think \
-    --baseline-jsonl outputs/qwen-vl/annotations_baseline.jsonl \
-    --max-concurrent 1 \
-    --output-dir outputs/qwen-vl/
-
-# think=False
-uv run python scripts/run_annotation_no_persona.py \
-    --no-think \
-    --baseline-jsonl outputs/qwen-vl/annotations_baseline.jsonl \
-    --max-concurrent 1 \
-    --output-dir outputs/qwen-vl/
-```
-
-On Google Colab (T4 GPU), use `colab/setup_colab_no_persona.ipynb` — it handles Ollama installation, image extraction from Drive, and both conditions end-to-end.
-
-**GPU tuning guide:**
-
-| VRAM  | `--max-concurrent` | `OLLAMA_NUM_PARALLEL` |
-|-------|-------------------|-----------------------|
-| 20 GB | 1–2               | 1–2                   |
-| 40 GB | 3–4               | 3–4                   |
-| 95 GB | 6–8               | 6–8                   |
-
-The pipeline is **crash-resilient**: on restart it skips `(persona_id, image_id)` pairs already written to the output file.
-
----
+`uv sync` is exact: the groups it is not given are uninstalled. `hf` holds the
+transformers backend (torch, transformers, bitsandbytes on Linux), `notebooks` the
+plotting stack, `dev` pytest; the tests need `hf`.
 
 ## Data
 
-- **`data/generate_demographics.py`** — generates the 2×2×2×3 factorial profile grid
-- **`data/baseline_distribution.csv`** — 1,200 seed demographic profiles (24 profiles × 50 agents, `random_seed=42`)
-- **`data/perceptsent-raw/dataset.json`** — PerceptSent dataset metadata (5,000 images, human GT annotations)
-- **`data/perceptsent-agreement/`** — 12 agreement-filtered subsets (σ ∈ {3,4,5} × problem type)
-- **`data/raw_images/`** — place PerceptSent JPEG files here as `{image_id}.jpg`
+| What | Where |
+|---|---|
+| PerceptSent ratings | `data/perceptsent-raw/dataset.json`, the public release ([Lopes et al., 2023](https://doi.org/10.1109/TAFFC.2022.3225238)) |
+| Prompt vocabulary | `data/unique_perceptions.json`, the 593 labels of the workshop prompt |
+| Image lists | `data/image_sets/*.txt` and `manifest.json` with the seed, strata and SHA-256 of every list |
+| Persona files | `data/personas/nationality.jsonl`, `data/personas/profiles_24.jsonl` |
+| Images | private Hugging Face dataset [`neemiasbsilva/mllm-perceptsent-persona-fidelity`](https://huggingface.co/datasets/neemiasbsilva/mllm-perceptsent-persona-fidelity): `raw_images.tar`, exactly the 3,296 images of the lists, with their SHA-256 |
+| Per-task BR flags | `data/private/br_assignment_hashes.json`, derived from the raw Brazilian file; not in git, unreleased until the PerceptSent authors agree. Only the analyses need it |
+| Checkpoints | the public Hugging Face repositories of the four models |
 
-### Downloading the datasets
-
-**PerceptSent raw** (`data/perceptsent-raw/`) — clone the original repository and copy the metadata:
-
-```bash
-git clone https://github.com/ceslop84/perceptsent /tmp/perceptsent-raw
-cp -r /tmp/perceptsent-raw/. data/perceptsent-raw/
-```
-
-**PerceptSent agreement** (`data/perceptsent-agreement/`) — download the 12 agreement-filtered subsets from Google Drive:
-
-> [https://drive.google.com/drive/folders/1mopyjmtWCFNT-GbuX9MqWjNXPE-FA58Y](https://drive.google.com/drive/folders/1mopyjmtWCFNT-GbuX9MqWjNXPE-FA58Y)
-
-Place the downloaded folder contents under `data/perceptsent-agreement/`.
-
-You can also use `gdown` to download programmatically:
+Fetch the images at the revision the code pins, with a token that can read the dataset:
 
 ```bash
-pip install gdown
-gdown --folder https://drive.google.com/drive/folders/1mopyjmtWCFNT-GbuX9MqWjNXPE-FA58Y \
-    -O data/perceptsent-agreement/
+export HF_HOME=/path/with/space/huggingface   # before logging in: the token is kept there
+uv run hf auth login
+uv run python scripts/hub_inputs.py pull       # 296 MiB -> data/raw_images/, checked
 ```
 
-**Raw images** (`data/raw_images/`) — download the ZIP archive from Google Drive and extract it:
+`pull` unpacks the archive into `data/raw_images/`, the default `IMAGE_DIR`, and checks
+every image of every list against its checksum; `--local-dir` unpacks it elsewhere. When
+the dataset holds the BR flags, `pull` puts them in `data/private/` as well; otherwise
+copy that file by hand where the analyses run.
 
-> [https://drive.google.com/file/d/1JKgmFh2VRHZMD3eekIY0-Y25ODIhV5zI/view?usp=share_link](https://drive.google.com/file/d/1JKgmFh2VRHZMD3eekIY0-Y25ODIhV5zI/view?usp=share_link)
+The checkpoints download into `$HF_HOME` the first time a run loads them. On a cluster
+whose GPU nodes have no internet, fetch them on the login node first:
 
 ```bash
-pip install gdown
-gdown 1JKgmFh2VRHZMD3eekIY0-Y25ODIhV5zI -O /tmp/raw_images.zip
-unzip /tmp/raw_images.zip -d data/raw_images/
+uv run hf download Qwen/Qwen3-VL-8B-Instruct    # 16 GiB
+uv run hf download google/gemma-4-E4B-it        # 15 GiB
+uv run hf download google/gemma-4-31B-it        # 58 GiB
+uv run hf download Qwen/Qwen3.8-27B             # 52 GiB
+uv run hf download Qwen/Qwen3-VL-8B-Thinking    # 16 GiB, serving-setup check only
+export HF_HUB_OFFLINE=1
 ```
 
-Each image must be accessible as `data/raw_images/{image_id}.jpg`.
+## Reproducing the experiments
 
----
+**1. Smoke test** every model and setting before its first run: twenty requests through
+the real pipeline and eight checks, from the persona reaching the model to a second arm
+being refused. Do not start a full run on a FAIL.
 
-## Outputs
-
-Each model arm lives in its own directory under `outputs/`, so later experiments sit
-alongside the published corpus rather than being mixed into one flat folder:
-
-```
-outputs/
-├── qwen-vl/                       # published corpus — Qwen3-VL:8b via Ollama, T=0.1
-│   ├── annotations_baseline.jsonl            59,708 records
-│   ├── annotations_no_persona_think.jsonl       250
-│   ├── annotations_no_persona_no_think.jsonl    250
-│   └── annotation_failures.jsonl                292
-├── gemma-4-E4B-it_t01/            # gemma4 sanity check, T=0.1   (run-gemma-sanity-check.sh
-│                                  #  + no-persona via run-gemma-no-persona.sh)
-├── gemma-4-E4B-it_t00/            # gemma4 temperature ablation  (run-temperature0-ablation.sh)
-├── Qwen3-VL-8B-Instruct_t00/      # Qwen temperature ablation    (run-temperature0-ablation.sh)
-├── qwen3vl-8b_t01_matched/        # matched control              (prepare-comparison-set.sh)
-└── personas_*.jsonl               # persona source files
+```bash
+uv run python scripts/smoke_test_model.py --model google/gemma-4-E4B-it
+uv run python scripts/smoke_test_model.py --model google/gemma-4-31B-it --precision 4bit
 ```
 
-`src/utils/common.py` exposes `QWEN_VL_DIR` for the published corpus and `OUTPUT_DIR`
-for the root. See [docs/running_gemma_and_temperature0.md](docs/running_gemma_and_temperature0.md)
-for the experiment runbook.
+**2. Run** each model once. The fidelity stage puts the two nationality personas and no
+persona on the 3,296 images; the profile stage puts the 24 profiles on a profile set.
+Requests go image by image, so an interrupted run resumes where it stopped.
 
-Each line in `outputs/qwen-vl/annotations_baseline.jsonl` is a JSON record:
-
-```json
-{
-  "annotation_id": "p<prefix>_img_<image_id>_baseline",
-  "persona_id":    "<uuid>",
-  "image_id":      "<perceptsent_image_id>",
-  "condition":     "baseline",
-  "raw_demographics": {
-    "gender": "Female", "economic_status": "High income",
-    "political_spectrum": "Progressive", "personality": "Empathetic"
-  },
-  "predicted_sentiment":   "Positive",
-  "predicted_perceptions": ["Green/Natural", "Lively"],
-  "caption":               "A tree-lined street with pedestrians walking on a sunny day.",
-  "justification":         "This kind of vibrant, green space is exactly what every neighborhood deserves.",
-  "parse_retries":         0,
-  "timestamp_utc":         "2026-04-30T14:23:07Z"
-}
+```bash
+MODEL=Qwen/Qwen3-VL-8B-Instruct bash run-extension.sh
+MODEL=google/gemma-4-E4B-it     bash run-extension.sh
+MODEL=google/gemma-4-31B-it PRECISION=4bit NEED_GIB=24 bash run-extension.sh
+MODEL=Qwen/Qwen3.8-27B      PRECISION=4bit NEED_GIB=24 bash run-extension.sh
+MODEL=google/gemma-4-E4B-it STAGES=profiles PROFILE_SET=1000 bash run-extension.sh
 ```
 
-Experiment documentation and per-notebook result summaries are in [`docs/`](docs/).
+| Variable | Default | |
+|---|---|---|
+| `MODEL` | | Hugging Face repository, required |
+| `PRECISION` | `bf16` | `4bit` for the 27B to 31B models on a 32 GB card |
+| `TEMPERATURE` | `0.1` | |
+| `THINK` | `0` | `1` asks for reasoning |
+| `PROMPT_VARIANT` | `published` | `no_example`, `shuffled_vocab` |
+| `LABEL_PROBS` | `1` | `0` skips the label probabilities |
+| `STAGES` | `fidelity profiles` | also `no_persona_profiles` |
+| `PROFILE_SET` | `0300` | `0050`, `0300`, `1000`; nested |
+| `NEED_GIB` | `17` | GPU memory the run checks for |
+| `OUT_ROOT` | `outputs/extension` | |
+| `LIMIT` | | cap of requests per stage |
 
----
+Each run writes to `outputs/extension/<model>__<precision>__t<temperature>__<reasoning>/`.
+Its `run_manifest.json` records the model, the checkpoint revision, the precision, the
+prompt hash, the persona and image files with their hashes and the package versions, and
+refuses a second arm in the same directory.
 
-## Citation
+**3. Serving setup.** The workshop reported 77% extreme labels for Qwen3-VL-8B under
+Ollama; transformers gives 41% on a slice of the same profiles and images. This check changes one
+setting at a time on the 50 workshop images with the two small models (about 15
+GPU-hours): reasoning, 4-bit weights, temperature 0 and 0.7, the prompt without its
+example, and a shuffled vocabulary.
+
+```bash
+bash run-serving-setup-check.sh
+```
+
+**4. Analyses** need no GPU and pick up every run under `outputs/extension/`:
+
+```bash
+uv run python scripts/analyze_human_groups.py   # outputs/analysis/human_groups/
+uv run python scripts/analyze_per_image.py      # outputs/analysis/per_image/
+uv run python scripts/analyze_perceptions.py    # outputs/analysis/perceptions/
+uv run python scripts/analyze_fidelity.py       # outputs/analysis/fidelity/<run>/
+```
+
+**5. Plates.** Each notebook reads one analysis and draws its plates into `figures/`:
+
+```bash
+for notebook in human_groups per_image perceptions fidelity; do
+  uv run jupyter execute --inplace notebooks/$notebook.ipynb
+done
+```
+
+## What every annotation records
+
+Beside the four fields of the answer, every record holds `label_probs` and
+`label_probs_sampled` (the five labels under the model and under the sampler of the run),
+`label_mass` (the probability the five labels hold after the canonical start),
+`label_context` (`prompt`, or `post_reasoning`), `raw_response`, `prompt_variant`, and
+`generation`: model, backend, precision, reasoning flag, temperature, token counts,
+timings and reasoning text.
+
+## Results without a model
+
+On the 3,270 images both groups rated, BR and non-BR annotators give the five labels in
+almost the same proportions (mean +0.35 against +0.37; within-image gap −0.025, from
+−0.148 to +0.104 resampling annotators), while 25 of the 37 form options differ in use,
+"Colors" most (21% of BR ratings against 9%). On the 50 workshop images the persona
+profile explains under 1% of the label variance of both earlier corpora.
+
+![BR and non-BR annotators on the same images](figures/human_groups/fig_group_labels.png)
+
+![Label mix of the agents and of the human raters](figures/per_image/fig_label_mix.png)
+
+The fidelity of the nationality personas waits for the runs of step 2.
+
+## Builds on
 
 ```bibtex
-@misc{dasilva2026stablebehaviorlimitedvariation,
-      title={Stable Behavior, Limited Variation: Persona Validity in LLM Agents for Urban Sentiment Perception}, 
-      author={Neemias B da Silva and Rodrigo Minetto and Daniel Silver and Thiago H Silva},
-      year={2026},
-      eprint={2604.28048},
-      archivePrefix={arXiv},
-      primaryClass={cs.CL},
-      url={https://arxiv.org/abs/2604.28048}, 
+@inproceedings{urbcom26-neemias,
+  title     = {Stable Behavior, Limited Variation: Persona Validity in LLM Agents for Urban Sentiment Perception},
+  author    = {Neemias B da Silva and Rodrigo Minetto and Daniel Silver and Thiago H Silva},
+  year      = {2026},
+  booktitle = {Proc. of IEEE DCOSS-IoT-UrbCom},
+  address   = {Reykjavik, Iceland},
+  eprint    = {2604.28048},
+  archivePrefix = {arXiv}
+}
+
+@inproceedings{silva2026persona,
+  title     = {Persona Prompting in Multimodal Urban Perception: Descriptive Convergence and Interpretive Variation},
+  author    = {Neemias Buceli da Silva and Matt Ratto and Myriam Delgado and Rodrigo Minetto and Daniel Silver and Thiago H. Silva},
+  booktitle = {EMNLP26 Workshop on Pluralistic AI {\&} NLP: Diversity-aware, Sociotechnical, Responsible Alignment (PANDORA)},
+  year      = {2026},
+  eprint    = {2605.29064},
+  archivePrefix = {arXiv}
+}
+
+@misc{dasilva2026populationfidelity,
+  title  = {Population Fidelity: Evaluating Population Representativeness in LLMs},
+  author = {Neemias B. da Silva and Martin Lukk and Ali Sutani and Abhishek Moturu and Harris Yang and Daniel Silver and Matt Ratto and Thiago H. Silva},
+  year   = {2026},
+  eprint = {2609.36253},
+  archivePrefix = {arXiv},
+  primaryClass = {cs.CL}
+}
+
+@article{PerceptSent,
+  author  = {Lopes, Cesar Rafael and Minetto, Rodrigo and Delgado, Myriam Regattieri and Silva, Thiago H},
+  journal = {IEEE Transactions on Affective Computing},
+  title   = {{P}ercept{S}ent - Exploring Subjectivity in a Novel Dataset for Visual Sentiment Analysis},
+  year    = {2023},
+  volume  = {14},
+  number  = {3},
+  doi     = {10.1109/TAFFC.2022.3225238}
 }
 ```
 
----
+## License
+
+[CC BY 4.0](LICENSE). The images are PerceptSent's, and their reuse follows the terms of
+PerceptSent.
 
 ## Acknowledgments
 
-Supported by the SocialNet project (FAPESP 2023/00148-0), CNPq (314603/2023-9, 441444/2023-7, 409669/2024-5, 444724/2024-9), and INCT TILD-IAR (CNPq 408490/2024-1).
+Supported by the SocialNet project (FAPESP 2023/00148-0), CNPq (314603/2023-9,
+441444/2023-7, 409669/2024-5, 444724/2024-9), and INCT TILD-IAR (CNPq 408490/2024-1).
