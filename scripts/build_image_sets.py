@@ -5,6 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
+from perceptsent.corpus import PULL_HINT
 from perceptsent.data import repo_path
 from perceptsent.groups import load_grouped_ratings
 from perceptsent.image_sets import (
@@ -30,6 +31,9 @@ def main() -> None:
                         help="Annotations file that defines the 50 workshop images.")
     parser.add_argument("--out-dir", type=Path, default=IMAGE_SETS_DIR)
     args = parser.parse_args()
+    if not args.workshop_corpus.exists():
+        raise SystemExit(f"{args.workshop_corpus} not found; it lives in the Hugging Face "
+                         f"dataset: {PULL_HINT} outputs/qwen-vl")
 
     ratings = load_grouped_ratings()
     workshop = workshop_image_ids(args.workshop_corpus)

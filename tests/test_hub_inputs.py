@@ -106,10 +106,11 @@ def test_unpacking_takes_nothing_from_outside_the_images_folder(tmp_path):
 
 
 REMOTE = [".gitattributes", "README.md", "raw_images/a1.jpg", f"raw_images/{hub.SUMS_NAME}",
-          "raw_images.tar", "notes.txt", "data/private/br_assignment_hashes.json"]
+          "raw_images.tar", "notes.txt", "data/private/br_assignment_hashes.json",
+          "outputs/qwen-vl/annotations_baseline.jsonl", "outputs/extension/arm/run_manifest.json"]
 
 
-def test_a_push_leaves_the_archive_and_the_card_and_keeps_a_br_list():
+def test_a_push_leaves_the_archive_and_the_card_and_keeps_a_br_list_and_the_runs():
     upload, delete = hub.plan_upload(REMOTE)
     assert upload == ["raw_images.tar", "README.md"]
     assert delete == ["notes.txt", "raw_images/SHA256SUMS", "raw_images/a1.jpg"]
@@ -127,6 +128,8 @@ def test_the_card_counts_the_images_and_the_br_tasks_it_holds(tmp_path):
     assert "3,296 PerceptSent JPEGs (296 MiB)" in card
     assert "`fidelity.txt`, `profiles_0050.txt`" in card
     assert "br_assignment_hashes" not in card and "Brazilian" not in card
+    assert "`outputs/extension/<arm>/`" in card
+    assert "uv run python scripts/hub_outputs.py pull" in card
     card = hub.dataset_card(3296, 310_093_201, 992, sets)
     assert "hashes of the 992 PerceptSent tasks" in card
     assert "stays private" in card

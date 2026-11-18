@@ -7,7 +7,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
-from perceptsent.corpus import discover_runs, load_annotations, run_files
+from perceptsent.corpus import PULL_HINT, discover_runs, load_annotations, run_files
 from perceptsent.data import ROOT
 from perceptsent.fidelity import (
     NO_PERSONA,
@@ -200,7 +200,8 @@ def main() -> None:
         done += 1
 
     if done == 0:
-        print("No run with nationality annotations found. Run the fidelity stage first:\n"
+        print("No run with nationality annotations found. Pull the runs from the Hub, or run "
+              f"the fidelity stage first:\n  {PULL_HINT}\n"
               "  MODEL=<hf repo id> STAGES=fidelity bash run-extension.sh")
 
 

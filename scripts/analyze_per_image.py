@@ -7,7 +7,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
-from perceptsent.corpus import discover_runs, load_annotations, run_files
+from perceptsent.corpus import discover_runs, load_annotations, require_known_runs, run_files
 from perceptsent.data import ROOT, load_ratings, repo_path
 from perceptsent.per_image import (
     attribute_contrasts,
@@ -163,6 +163,7 @@ def main() -> None:
     parser.add_argument("--out-dir", type=Path, default=OUT_DIR)
     args = parser.parse_args()
 
+    require_known_runs()
     runs = discover_runs()
     for item in args.run:
         name, _, path = item.partition("=")

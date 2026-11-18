@@ -443,3 +443,14 @@ def test_fidelity_script_on_a_synthetic_run(tmp_path):
 def test_paths_inside_the_repository_are_recorded_relative_to_its_root(tmp_path):
     assert repo_path(DATA_ROOT / "outputs" / "qwen-vl") == "outputs/qwen-vl"
     assert repo_path(tmp_path) == str(tmp_path)
+
+
+def test_the_analyses_refuse_to_run_without_the_corpora_of_the_earlier_papers(tmp_path):
+    from perceptsent.corpus import PULL_HINT, require_known_runs
+
+    present = tmp_path / "present"
+    present.mkdir()
+    require_known_runs({"present": present})
+    with pytest.raises(SystemExit, match="missing") as refused:
+        require_known_runs({"present": present, "absent": DATA_ROOT / "outputs" / "absent"})
+    assert "outputs/absent" in str(refused.value) and PULL_HINT in str(refused.value)

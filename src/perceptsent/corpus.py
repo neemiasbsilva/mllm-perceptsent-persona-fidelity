@@ -5,9 +5,10 @@ from pathlib import Path
 
 import pandas as pd
 
-from perceptsent.data import ROOT, SENTIMENT_ORDER, SENTIMENT_SCORE
+from perceptsent.data import ROOT, SENTIMENT_ORDER, SENTIMENT_SCORE, repo_path
 
 OUTPUTS = ROOT / "outputs"
+PULL_HINT = "uv run python scripts/hub_outputs.py pull"
 
 PROFILE_FIELDS = ("gender", "economic_status", "political_spectrum", "personality")
 
@@ -60,6 +61,15 @@ def load_annotations(path: Path | str) -> pd.DataFrame:
 def run_files(run_dir: Path | str) -> dict[str, Path]:
     base = Path(run_dir)
     return {name: base / file for name, file in FILES.items() if (base / file).exists()}
+
+
+def require_known_runs(known: dict[str, Path] | None = None) -> None:
+    missing = [repo_path(path) for path in (known or KNOWN_RUNS).values() if not path.exists()]
+    if missing:
+        raise SystemExit(
+            f"the corpora of the earlier papers are missing ({', '.join(missing)}); "
+            f"they live in the Hugging Face dataset: {PULL_HINT}"
+        )
 
 
 def discover_runs(root: Path | str | None = None) -> dict[str, Path]:

@@ -19,6 +19,7 @@ ARCHIVE_NAME = f"{IMAGES_FOLDER}.tar"
 SUMS_NAME = "SHA256SUMS"
 CARD_NAME = "README.md"
 BR_HASHES = "data/private/br_assignment_hashes.json"
+OUTPUTS_FOLDER = "outputs"
 KEPT_FILES = (".gitattributes", BR_HASHES)
 CODE_URL = "https://github.com/neemiasbsilva/mllm-perceptsent-persona-fidelity"
 
@@ -139,7 +140,10 @@ def plan_upload(
     remote_files: list[str], with_br_hashes: bool = False
 ) -> tuple[list[str], list[str]]:
     upload = [ARCHIVE_NAME, *([BR_HASHES] if with_br_hashes else []), CARD_NAME]
-    delete = sorted(path for path in remote_files if path not in {*upload, *KEPT_FILES})
+    delete = sorted(
+        path for path in remote_files
+        if path not in {*upload, *KEPT_FILES} and not path.startswith(f"{OUTPUTS_FOLDER}/")
+    )
     return upload, delete
 
 
@@ -170,8 +174,8 @@ size_categories:
 # PerceptSent images of the persona-fidelity runs
 
 What [mllm-perceptsent-persona-fidelity]({CODE_URL}) needs and git does not hold:
-{holds}. The code, the image-ID lists, the persona files and the ratings are in that
-repository.
+{holds}, and the annotations of the runs. The code, the image-ID lists, the persona
+files, the ratings and the analysis tables are in that repository.
 
 `{ARCHIVE_NAME}` holds {n_images:,} PerceptSent JPEGs ({n_bytes / 2**20:.0f} MiB) as
 `{IMAGES_FOLDER}/<image_id>.jpg`, and `{IMAGES_FOLDER}/{SUMS_NAME}` with the SHA-256 of
@@ -180,6 +184,13 @@ lists in `data/image_sets/` ({lists}). That union is `fidelity.txt`: the 3,270
 images rated by both annotator groups and the 26 workshop images outside them. Every
 persona-profile set is inside it.
 {br_section}
+`{OUTPUTS_FOLDER}/` holds the annotations, one directory per arm, as the runs write them:
+`annotations_*.jsonl`, `annotation_failures*.jsonl` and `run_manifest.json`.
+`{OUTPUTS_FOLDER}/qwen-vl/` and `{OUTPUTS_FOLDER}/gemma-4-E4B-it_t01/` are the corpora of the
+earlier papers on the 50 workshop images; `{OUTPUTS_FOLDER}/extension/<arm>/` and
+`{OUTPUTS_FOLDER}/serving_setup/<arm>/` are the runs of this study, uploaded by
+`scripts/hub_outputs.py push` as each stage ends.
+
 ## Fetch
 
 From a clone of the code repository, with a token that can read this dataset
@@ -191,12 +202,19 @@ uv run python scripts/hub_inputs.py pull
 
 It downloads `{ARCHIVE_NAME}` at the revision the code pins, unpacks it into
 `data/raw_images/`, the `IMAGE_DIR` of `.env.example`, checks every image against
-`{SUMS_NAME}`{br_fetch}. By hand, from the root of a clone:
+`{SUMS_NAME}`{br_fetch}. The annotations land at the same paths in the clone:
+
+```bash
+uv run python scripts/hub_outputs.py pull
+```
+
+By hand, from the root of a clone:
 
 ```bash
 hf download {DATASET_REPO} --repo-type dataset --local-dir /tmp/perceptsent-hub
 tar -xf /tmp/perceptsent-hub/{ARCHIVE_NAME} -C data
 (cd data/{IMAGES_FOLDER} && sha256sum -c --quiet {SUMS_NAME}){br_by_hand}
+cp -r /tmp/perceptsent-hub/{OUTPUTS_FOLDER} .
 ```
 
 ## Source
