@@ -5,41 +5,6 @@
 # Every check here has a matching failure mode that otherwise only surfaces
 # hundreds of annotations into a multi-hour run, as an opaque parse error.
 
-preflight_common() {
-  # $1 = published annotations JSONL, which defines the pinned 50-image set
-  local baseline_jsonl="$1"
-
-  echo "--- Preflight"
-
-  if [ ! -f "$baseline_jsonl" ]; then
-    echo "ERROR: $baseline_jsonl not found — it defines the 50-image set." >&2
-    exit 1
-  fi
-
-  local image_dir="${IMAGE_DIR:-}"
-  if [ -z "$image_dir" ] && [ -f .env ]; then
-    image_dir=$(grep -E '^IMAGE_DIR=' .env | cut -d= -f2-)
-  fi
-  if [ -z "$image_dir" ] || [ ! -d "$image_dir" ]; then
-    echo "ERROR: IMAGE_DIR ('$image_dir') is unset or missing. Set it in .env." >&2
-    exit 1
-  fi
-
-  local missing
-  missing=$(uv run python - "$baseline_jsonl" "$image_dir" <<'PY'
-import json, sys
-from pathlib import Path
-ids = {json.loads(l)["image_id"] for l in open(sys.argv[1]) if l.strip()}
-print(sum(1 for i in ids if not (Path(sys.argv[2]) / f"{i}.jpg").exists()))
-PY
-  )
-  if [ "$missing" != "0" ]; then
-    echo "ERROR: $missing of the pinned images are missing from $image_dir." >&2
-    exit 1
-  fi
-  echo "  OK — image set complete under $image_dir"
-}
-
 preflight_gpu_free() {
   # $1 = GiB the run needs resident (gemma4-E4B and Qwen3-VL-8B are ~17 in bf16)
   #
@@ -105,14 +70,6 @@ PY
       exit 1
       ;;
   esac
-}
-
-build_subset() {
-  # $1 = dimension, $2 = fixed levels, $3 = agents/profile, $4 = output path
-  echo ""
-  echo "--- Persona subset: $1 x $3 agents/level"
-  uv run python scripts/build_persona_subset.py \
-    --dimension "$1" --fix "$2" --agents-per-profile "$3" --output "$4"
 }
 
 report_output() {
