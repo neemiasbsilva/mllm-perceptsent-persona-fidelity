@@ -1,0 +1,169 @@
+"""Perception fidelity for every run, at every level of the tag map
+(plan section 3.5, "Perceptions").
+
+For each run and condition: how much of what the agent tags lies in the space
+people tag in, how well one annotation agrees with the five human raters of the
+image, and how much it draws from the start of the prompt's list.  People are
+measured the same way on the same images.
+
+Writes ``outputs/analysis/perceptions/``: ``summary.json``, ``tag_shares.csv``
+and ``report.md``.
+
+Usage
+-----
+uv run python scripts/analyze_perceptions.py
+uv run python scripts/analyze_perceptions.py --run my_arm=outputs/serving_setup/some_arm
+"""
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
+
+from annotator.manifest import load_manifest
+from annotator.prompts.vision import vocabulary_order
+from perceptsent.corpus import discover_runs, load_annotations, run_files
+from perceptsent.data import ROOT, load_ratings
+from perceptsent.perceptions import (
+    human_agreement,
+    image_agreement,
+    position_share,
+    tag_shares,
+    tag_space,
+    tags_per_annotation,
+    vocabulary_coverage,
+)
+from perceptsent.stats import DEFAULT_BOOT, DEFAULT_SEED
+from perceptsent.tags import FORM_OPTIONS
+
+OUT_DIR = ROOT / "outputs" / "analysis" / "perceptions"
+LEVELS = ("raw", "lexical", "category", "form", "form_rollup")
+
+
+def measure(perceptions, frame, human, level, space, n_boot, seed, is_human=False):
+    coverage = vocabulary_coverage(perceptions, level, space)
+    agreement = (
+        human_agreement(human, level, space, n_boot, seed) if is_human
+        else image_agreement(frame, human, level, space, n_boot, seed)
+    )
+    return {
+        "coverage": coverage["share"],
+        "agreement": agreement["estimate"],
+        "agreement_ci": [agreement["lo"], agreement["hi"]],
+    }
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument("--run", action="append", default=[], metavar="NAME=PATH")
+    parser.add_argument("--n-boot", type=int, default=DEFAULT_BOOT)
+    parser.add_argument("--seed", type=int, default=DEFAULT_SEED)
+    parser.add_argument("--out-dir", type=Path, default=OUT_DIR)
+    args = parser.parse_args()
+
+    runs = discover_runs()
+    for item in args.run:
+        name, _, path = item.partition("=")
+        runs[name] = Path(path)
+
+    ratings = load_ratings()
+    results: dict = {}
+    share_rows = []
+
+    for name, run_dir in runs.items():
+        manifest = load_manifest(run_dir) or {}
+        variant = manifest.get("identity", {}).get("prompt_variant", "published")
+        order = vocabulary_order(variant)
+        for condition, path in run_files(run_dir).items():
+            frame = load_annotations(path)
+            if frame.empty:
+                continue
+            human = ratings[ratings["image_id"].isin(set(frame["image_id"]))]
+            entry = {
+                "n_annotations": int(len(frame)),
+                "n_images": int(frame["image_id"].nunique()),
+                "tags_per_annotation": tags_per_annotation(frame["perceptions"]),
+                "position": position_share(frame["perceptions"], order),
+                "levels": {},
+                "human": {
+                    "tags_per_annotation": tags_per_annotation(human["perceptions"]),
+                    "position": position_share(human["perceptions"], order),
+                    "levels": {},
+                },
+            }
+            for level in LEVELS:
+                space = tag_space(human, level)
+                entry["levels"][level] = measure(
+                    frame["perceptions"], frame, human, level, space, args.n_boot, args.seed
+                )
+                entry["human"]["levels"][level] = measure(
+                    human["perceptions"], None, human, level, space, args.n_boot, args.seed,
+                    is_human=True,
+                )
+            form = list(FORM_OPTIONS)
+            model_shares = tag_shares(frame["perceptions"], "form_rollup", form)
+            human_shares = tag_shares(human["perceptions"], "form_rollup", form)
+            for tag in form:
+                share_rows.append({"run": name, "condition": condition, "tag": tag,
+                                   "share_model": model_shares[tag], "share_human": human_shares[tag]})
+            results[f"{name} / {condition}"] = entry
+            print(f"analysed {name} / {condition}: {len(frame):,} annotations")
+
+    if not results:
+        sys.exit("error: no annotation files found")
+
+    args.out_dir.mkdir(parents=True, exist_ok=True)
+    (args.out_dir / "summary.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
+    pd.DataFrame(share_rows).to_csv(args.out_dir / "tag_shares.csv", index=False)
+
+    lines = [
+        "# Perception fidelity",
+        "",
+        "Generated by `scripts/analyze_perceptions.py`. Coverage is the share of tag uses "
+        "inside the space people tag in (their 30 most used tags, or the 37 form options at "
+        "the form levels). Agreement is the cosine between one annotation's tags and the tags "
+        "of the image's human raters; for people it is one rater against the others. The tag "
+        "map behind the `category` and `form` levels is a draft that has not been checked by "
+        "a second reader.",
+        "",
+    ]
+    for key, entry in results.items():
+        lines += [
+            f"## {key}",
+            "",
+            f"{entry['n_annotations']:,} annotations on {entry['n_images']} images; "
+            f"{entry['tags_per_annotation']:.1f} tags per annotation "
+            f"(people: {entry['human']['tags_per_annotation']:.1f}).",
+            "",
+            "| Level | Coverage, agents | Coverage, people | Agreement, agents | Agreement, people |",
+            "|---|---|---|---|---|",
+        ]
+        for level in LEVELS:
+            m, h = entry["levels"][level], entry["human"]["levels"][level]
+            lines.append(
+                f"| `{level}` | {m['coverage']:.1%} | {h['coverage']:.1%} | "
+                f"{m['agreement']:.3f} [{m['agreement_ci'][0]:.3f}, {m['agreement_ci'][1]:.3f}] | "
+                f"{h['agreement']:.3f} [{h['agreement_ci'][0]:.3f}, {h['agreement_ci'][1]:.3f}] |"
+            )
+        position, human_position = entry["position"], entry["human"]["position"]
+        lines += [
+            "",
+            f"Tag uses taken from the first {position['first_n_labels']} labels of the prompt's "
+            f"list: {position['share']:.1%} for agents, {human_position['share']:.1%} for people "
+            "on the same images.",
+            "",
+        ]
+    report = "\n".join(lines)
+    (args.out_dir / "report.md").write_text(report, encoding="utf-8")
+    print(report)
+    print(f"Wrote {args.out_dir}")
+
+
+if __name__ == "__main__":
+    main()
