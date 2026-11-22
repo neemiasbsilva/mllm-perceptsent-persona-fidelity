@@ -6,7 +6,17 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from perceptsent import fidelity, groups, human_groups, image_sets, per_image, perceptions, stats, tags
+from perceptsent import (
+    corpus,
+    fidelity,
+    groups,
+    human_groups,
+    image_sets,
+    per_image,
+    perceptions,
+    stats,
+    tags,
+)
 from perceptsent.data import ROOT as DATA_ROOT
 from perceptsent.data import SENTIMENT_ORDER, SENTIMENT_SCORE, rating_band, repo_path
 from perceptsent.groups import BR, NON_BR
@@ -55,6 +65,12 @@ def test_nemd_known_values():
     assert stats.nemd(one_hot[0], one_hot[4]) == pytest.approx(1.0)
     assert stats.nemd(one_hot[2], one_hot[3]) == pytest.approx(0.25)
     assert stats.nemd([0.5, 0, 0, 0, 0.5], one_hot[2]) == pytest.approx(0.5)
+
+
+def test_nemd_by_row_matches_nemd():
+    rng = np.random.default_rng(4)
+    p, q = rng.dirichlet(np.ones(5), 6), rng.dirichlet(np.ones(5), 6)
+    assert stats.nemd_rows(p, q) == pytest.approx([stats.nemd(a, b) for a, b in zip(p, q)])
 
 
 def test_score_distribution_and_expected_score():
@@ -395,6 +411,148 @@ def test_perception_difference_reads_direction_and_size():
     assert close["counterpart", BR] < close["BR persona", BR]
 
 
+def nationality_frames(ratings: pd.DataFrame) -> dict[str, pd.DataFrame]:
+    return {
+        "BR persona": make_annotations(scores_of(ratings, BR), "nat-br", ("Nature", "Colors"),
+                                       probs=True),
+        "counterpart": make_annotations(scores_of(ratings, NON_BR), "nat-cp", ("Nature",),
+                                        probs=True),
+    }
+
+
+def test_conditions_are_read_on_the_images_they_share():
+    frames = {
+        "a": make_annotations({"img000": 0, "img001": 1, "img002": 2}),
+        "b": make_annotations({"img001": 0, "img002": 0, "img003": 0}),
+    }
+    shared = fidelity.common_images(frames)
+    assert sorted(shared["a"]["image_id"]) == sorted(shared["b"]["image_id"]) == ["img001", "img002"]
+
+
+def test_generated_labels_are_checked_against_the_scored_probabilities():
+    frame = make_annotations({"img000": 2, "img001": 2, "img002": 0, "img003": -1}, probs=True)
+    agreeing = fidelity.label_check(frame)
+    assert agreeing["generated_is_most_probable"] == 1.0
+    assert agreeing["expected_under_sampler"] == 1.0
+    assert agreeing["extreme_generated"] == agreeing["extreme_scored"] == 0.5
+    frame.loc[frame["image_id"] == "img000", ["ps_Positive", "ps_SlightlyPositive"]] = [0.4, 0.6]
+    drifting = fidelity.label_check(frame)
+    assert drifting["generated_is_most_probable"] == 0.75
+    assert drifting["expected_under_sampler"] == pytest.approx(0.9)
+    assert drifting["extreme_scored"] == pytest.approx(0.35)
+    scored = fidelity.model_distributions(frame)
+    read = fidelity.model_distributions(frame, generated=True)
+    assert scored.loc["img000"].tolist() == [0, 0, 0, 0.6, 0.4]
+    assert read.loc["img000"].tolist() == [0, 0, 0, 0, 1]
+    assert "extreme_scored" not in fidelity.label_check(make_annotations({"img000": 2}))
+
+
+def test_one_rater_is_held_out_against_the_others_of_the_group():
+    ratings = pd.DataFrame({
+        "image_id": ["a", "a", "a", "a", "b", "b"],
+        "group": [BR, BR, BR, NON_BR, BR, NON_BR],
+        "score": [-2, 0, 2, 1, 0, 0],
+    })
+    onehot = np.eye(5)[ratings["score"].to_numpy() + 2]
+    images, own, others = fidelity.leave_one_out(ratings, BR, onehot)
+    assert images.tolist() == ["a", "a", "a"]
+    assert own.argmax(axis=1).tolist() == [0, 2, 4]
+    assert others[0].tolist() == [0, 0, 0.5, 0, 0.5]
+    assert len(fidelity.leave_one_out(ratings, NON_BR, onehot)[0]) == 0
+
+
+def test_closeness_image_by_image_sits_beside_one_rater():
+    ratings = make_ratings(br_shift=1)
+    frames = nationality_frames(ratings)
+    tables = {name: fidelity.model_distributions(frame) for name, frame in frames.items()}
+    onehot = np.eye(5)[ratings["score"].to_numpy() + 2]
+    per_image_table = fidelity.rater_table(tables, ratings, onehot, fidelity.label_similarity)
+    table = fidelity.rater_closeness(per_image_table, n_boot=100)
+    table = table.set_index(["condition", "group"])["similarity"]
+    assert table[fidelity.RATER, BR] == pytest.approx(1.0)
+    assert table["BR persona", BR] == pytest.approx(1.0)
+    assert table["counterpart", BR] == pytest.approx(0.75)
+    assert table["BR persona", NON_BR] == pytest.approx(0.75)
+    own = {BR: "BR persona", NON_BR: "counterpart"}
+    contrasts = fidelity.rater_contrasts(per_image_table, own, n_boot=100)
+    contrasts = contrasts.set_index(["group", "against"])["difference"]
+    assert contrasts[BR, "counterpart"] == pytest.approx(0.25)
+    assert contrasts[NON_BR, "BR persona"] == pytest.approx(0.25)
+    assert contrasts[BR, fidelity.RATER] == pytest.approx(0.0)
+
+    space = list(tags.FORM_OPTIONS)
+    tag_tables = {name: fidelity.tag_share_table(frame, "form_rollup", space)
+                  for name, frame in frames.items()}
+    ticks = perceptions.indicator_matrix(ratings["perceptions"], "form_rollup", space)
+    tag_table = fidelity.rater_closeness(
+        fidelity.rater_table(tag_tables, make_ratings(br_tag="Colors"), ticks,
+                             fidelity.tag_similarity), n_boot=100)
+    assert set(tag_table["condition"]) == {fidelity.RATER, "BR persona", "counterpart"}
+
+
+def test_a_faithful_persona_is_closer_to_its_own_group_than_the_other_persona():
+    ratings = make_ratings(br_shift=1)
+    tables = {name: fidelity.model_distributions(frame)
+              for name, frame in nationality_frames(ratings).items()}
+    humans = {group: fidelity.human_distributions(ratings, group) for group in (BR, NON_BR)}
+    own = {BR: "BR persona", NON_BR: "counterpart"}
+    contrasts = fidelity.pooled_contrasts(tables, humans, own, fidelity.label_closeness, n_boot=100)
+    assert len(contrasts) == 2
+    assert (contrasts["difference"] > 0.1).all() and (contrasts["lo"] > 0).all()
+    same = {"BR persona": tables["counterpart"], "counterpart": tables["counterpart"]}
+    flat = fidelity.pooled_contrasts(same, humans, own, fidelity.label_closeness, n_boot=100)
+    assert flat["difference"].tolist() == [0.0, 0.0]
+
+
+def test_the_label_mix_holds_every_condition_and_both_groups():
+    ratings = make_ratings(br_shift=1)
+    tables = {name: fidelity.model_distributions(frame)
+              for name, frame in nationality_frames(ratings).items()}
+    mix = fidelity.label_mix(tables, ratings).set_index("condition")
+    assert list(mix.index) == ["BR persona", "counterpart", "BR annotators", "non-BR annotators"]
+    assert mix.loc["BR persona", "mean_score"] == pytest.approx(mix.loc["BR annotators", "mean_score"])
+    assert mix[list(SENTIMENT_ORDER)].sum(axis=1).tolist() == pytest.approx([1.0] * 4)
+    assert (mix["n_images"] == 60).all()
+
+
+def test_sentiment_difference_carries_both_intervals_and_the_paired_gap():
+    ratings = make_ratings(br_shift=1)
+    tables = {name: fidelity.model_distributions(frame)
+              for name, frame in nationality_frames(ratings).items()}
+    difference = fidelity.sentiment_difference(
+        tables["BR persona"], tables["counterpart"], ratings, n_boot=100)
+    assert difference["gap_difference"] == pytest.approx(0.0)
+    assert difference["human_ci_annotators"][0] > 0
+    assert difference["outcome_over_annotators"] == "reproduced"
+
+
+def test_tag_gaps_are_classified_one_form_option_at_a_time():
+    ratings = make_ratings(n_images=80, br_tag="Colors")
+    ratings.loc[ratings["image_id"].isin(["img000", "img001"]), "perceptions"] = pd.Series(
+        [("Nature",)] * 10, index=ratings.index[ratings["image_id"].isin(["img000", "img001"])])
+    images = {image: 0 for image in ratings["image_id"].unique()}
+    most = {image: 0 for image in list(images)[4:]}
+    br = pd.concat([make_annotations(most, "nat-br", ("Nature", "Colors")),
+                    make_annotations({i: 0 for i in list(images)[:4]}, "nat-br", ("Nature",))])
+    cp = make_annotations(images, "nat-cp", ("Nature",))
+    faithful = fidelity.perception_difference(br, cp, ratings, n_boot=100)
+    colors = faithful["tags"].set_index("tag").loc["Colors"]
+    assert colors["human_differs"] and colors["human_differs_over_annotators"]
+    assert colors["model_differs"] and colors["same_sign"] and colors["outcome"] == "reproduced"
+    assert colors["model_lo"] <= colors["model_gap"] <= colors["model_hi"]
+    assert faithful["groups_differ"] == {
+        "n_tags": 1, "same_direction": 1, "same_direction_and_differs": 1,
+        "opposite_and_differs": 0,
+        "outcomes": {"reproduced": 1, "flattened": 0, "amplified": 0, "reversed": 0},
+    }
+    flat = fidelity.perception_difference(cp, cp, ratings, n_boot=100)
+    assert flat["groups_differ"]["same_direction"] == 0
+    assert flat["groups_differ"]["outcomes"]["flattened"] == 1
+    reversed_ = fidelity.perception_difference(cp, br, ratings, n_boot=100)
+    assert reversed_["groups_differ"]["opposite_and_differs"] == 1
+    assert reversed_["groups_differ"]["outcomes"]["reversed"] == 1
+
+
 def load_script(name: str):
     spec = importlib.util.spec_from_file_location(name, ROOT / "scripts" / f"{name}.py")
     module = importlib.util.module_from_spec(spec)
@@ -433,11 +591,72 @@ def test_fidelity_script_on_a_synthetic_run(tmp_path):
     personas = script.persona_groups(ROOT / "data" / "personas" / "nationality.jsonl")
     result = script.analyse_run(run_dir, ratings, personas, 100, 1)
     assert result["names"] == {BR: "Brazilian persona", NON_BR: "American persona"}
+    assert result["model"] == "arm" and result["n_images"] == 60 and result["timing"] is None
     assert result["sentiment_difference"]["outcome"] == "reproduced"
+    assert result["sentiment_difference_generated"]["outcome"] == "reproduced"
     assert result["perception_difference"]["size"] == pytest.approx(1.0)
+    assert set(result["closeness_per_image"]["condition"]) == {
+        fidelity.RATER, "Brazilian persona", "American persona", fidelity.NO_PERSONA}
+    assert set(result["closeness_contrasts"]["level"]) == {fidelity.POOLED, fidelity.PER_IMAGE}
+    assert set(result["label_mix"]["source"]) == {"scored", "generated"}
+    assert result["label_check"]["no persona"]["generated_is_most_probable"] == 1.0
     report = script._report("arm", result)
     assert "Brazilian persona" in report and "no persona" in report and "reproduced" in report
+    assert "one rater" in report and "**Check" not in report
+    target = tmp_path / "fidelity" / "arm"
+    assert script.write_run(target, "arm", result) == report
+    written = {path.name for path in target.iterdir()}
+    assert written == {
+        "closeness_sentiment.csv", "closeness_perceptions.csv", "closeness_per_image.csv",
+        "closeness_contrasts.csv", "label_mix.csv", "perception_gaps.csv", "report.md",
+        "summary.json"}
+    assert json.loads((target / "summary.json").read_text())["model"] == "arm"
+    combined = script._combined_report({"arm": result})
+    assert "| arm | BR persona |" in combined and "| arm | one rater |" in combined
     assert script.analyse_run(tmp_path, ratings, personas, 10, 1) is None
+
+
+def test_a_model_whose_labels_drift_from_its_probabilities_is_flagged():
+    script = load_script("analyze_fidelity")
+    drifting = {"generated_is_most_probable": 0.88, "expected_under_sampler": 0.97}
+    agreeing = {"generated_is_most_probable": 0.985, "expected_under_sampler": 0.99}
+    note = script._check_note({"no persona": drifting, "BR persona": agreeing}, "model")
+    assert "**Check model:** under no persona" in note[1] and "BR persona" not in note[1]
+    assert script._check_note({"BR persona": agreeing, "unscored": {}}) == []
+
+
+def write_manifest(run_dir: Path, finished: bool = True, **identity) -> None:
+    settings = {"model": "Qwen/Qwen3-VL-8B-Instruct", "backend": "hf", "precision": "bf16",
+                "temperature": 0.1, "prompt_variant": "published", "think": False, **identity}
+    think = settings.pop("think")
+    run_dir.mkdir(parents=True, exist_ok=True)
+    entry = {"think": think, **({"last_summary": {}} if finished else {})}
+    bare = "no_persona_think" if think else "no_persona_no_think"
+    (run_dir / corpus.MANIFEST).write_text(json.dumps({
+        "identity": settings,
+        "conditions": {"baseline": entry, bare: entry},
+        "backends": {"key": {"revision": "abc123"}},
+    }))
+
+
+def test_run_settings_models_and_timing_are_read_from_the_run(tmp_path):
+    assert corpus.run_settings(tmp_path) is None
+    write_manifest(tmp_path / "arm", precision="4bit", think=True)
+    settings = corpus.run_settings(tmp_path / "arm")
+    assert settings["precision"] == "4bit" and settings["think"] and settings["revision"] == "abc123"
+    assert settings["finished"] == ["baseline", "no_persona_think"]
+    ordered = sorted(["Qwen/Qwen3.8-27B", "other/model", "google/gemma-4-E4B-it",
+                      "Qwen/Qwen3-VL-8B-Instruct"], key=corpus.model_order)
+    assert ordered == ["Qwen/Qwen3-VL-8B-Instruct", "google/gemma-4-E4B-it", "Qwen/Qwen3.8-27B",
+                       "other/model"]
+    path = tmp_path / "timed.jsonl"
+    rows = [{"annotation_id": f"a{i}", "image_id": f"i{i}", "predicted_sentiment": "Neutral",
+             "generation": {"generation_ms": 1500, "scoring_ms": 500}} for i in range(3)]
+    path.write_text("".join(json.dumps(row) + "\n" for row in rows))
+    timing = corpus.run_timing(corpus.load_annotations(path))
+    assert timing == {"seconds_per_request": 2.0, "gpu_hours": pytest.approx(6 / 3600),
+                      "n_requests": 3}
+    assert corpus.run_timing(make_annotations({"img000": 0})) is None
 
 
 def test_paths_inside_the_repository_are_recorded_relative_to_its_root(tmp_path):

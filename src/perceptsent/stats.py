@@ -28,9 +28,12 @@ def nemd(p: Sequence[float] | np.ndarray, q: Sequence[float] | np.ndarray) -> fl
     q_arr = np.asarray(q, dtype=float)
     if p_arr.shape != q_arr.shape:
         raise ValueError(f"shapes differ: {p_arr.shape} and {q_arr.shape}")
-    k = p_arr.shape[-1]
-    gap = np.abs(np.cumsum(p_arr, axis=-1) - np.cumsum(q_arr, axis=-1))
-    return float(gap[..., :-1].sum(axis=-1) / (k - 1))
+    return float(nemd_rows(p_arr, q_arr))
+
+
+def nemd_rows(p: np.ndarray, q: np.ndarray) -> np.ndarray:
+    gap = np.abs(np.cumsum(p, axis=-1) - np.cumsum(q, axis=-1))
+    return gap[..., :-1].sum(axis=-1) / (np.shape(p)[-1] - 1)
 
 
 def expected_score(distribution: Sequence[float] | np.ndarray) -> float:

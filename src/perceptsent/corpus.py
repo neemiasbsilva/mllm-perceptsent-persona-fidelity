@@ -9,6 +9,7 @@ from perceptsent.data import ROOT, SENTIMENT_ORDER, SENTIMENT_SCORE, repo_path
 
 OUTPUTS = ROOT / "outputs"
 PULL_HINT = "uv run python scripts/hub_outputs.py pull"
+MANIFEST = "run_manifest.json"
 
 PROFILE_FIELDS = ("gender", "economic_status", "political_spectrum", "personality")
 
@@ -23,6 +24,18 @@ KNOWN_RUNS = {
     "qwen3-vl-8b_ollama": OUTPUTS / "qwen-vl",
     "gemma-4-E4B_transformers": OUTPUTS / "gemma-4-E4B-it_t01",
 }
+
+MODELS = (
+    "Qwen/Qwen3-VL-8B-Instruct",
+    "google/gemma-4-E4B-it",
+    "google/gemma-4-31B-it",
+    "Qwen/Qwen3.8-27B",
+    "Qwen/Qwen3.6-27B",
+)
+
+
+def model_order(model: str) -> tuple[int, str]:
+    return (MODELS.index(model) if model in MODELS else len(MODELS), str(model))
 
 
 def load_annotations(path: Path | str) -> pd.DataFrame:
@@ -49,6 +62,11 @@ def load_annotations(path: Path | str) -> pd.DataFrame:
             }
             if all(demographics.get(field) for field in PROFILE_FIELDS):
                 row["profile"] = "|".join(demographics[field] for field in PROFILE_FIELDS)
+            generation = record.get("generation") or {}
+            if generation.get("generation_ms") is not None:
+                row["seconds"] = (
+                    generation["generation_ms"] + (generation.get("scoring_ms") or 0)
+                ) / 1000
             for prefix, key in (("p_", "label_probs"), ("ps_", "label_probs_sampled")):
                 probs = record.get(key)
                 if probs:
@@ -56,6 +74,38 @@ def load_annotations(path: Path | str) -> pd.DataFrame:
                         row[prefix + label] = probs.get(label)
             rows.append(row)
     return pd.DataFrame(rows)
+
+
+def run_settings(run_dir: Path | str) -> dict | None:
+    path = Path(run_dir) / MANIFEST
+    if not path.exists():
+        return None
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    identity = manifest.get("identity", {})
+    conditions = manifest.get("conditions", {})
+    revisions = [backend.get("revision") for backend in manifest.get("backends", {}).values()]
+    return {
+        "model": identity.get("model"),
+        "backend": identity.get("backend"),
+        "precision": identity.get("precision"),
+        "temperature": identity.get("temperature"),
+        "prompt_variant": identity.get("prompt_variant", "published"),
+        "think": any(condition.get("think") for condition in conditions.values()),
+        "finished": sorted(name for name, condition in conditions.items()
+                           if "last_summary" in condition),
+        "revision": next((revision for revision in revisions if revision), None),
+    }
+
+
+def run_timing(frame: pd.DataFrame) -> dict | None:
+    if "seconds" not in frame.columns or frame["seconds"].isna().all():
+        return None
+    seconds = frame["seconds"].dropna()
+    return {
+        "seconds_per_request": float(seconds.mean()),
+        "gpu_hours": float(seconds.sum() / 3600),
+        "n_requests": int(len(seconds)),
+    }
 
 
 def run_files(run_dir: Path | str) -> dict[str, Path]:
