@@ -1,5 +1,6 @@
 import importlib.util
 import json
+import shutil
 from pathlib import Path
 
 import pandas as pd
@@ -9,8 +10,17 @@ pytest.importorskip("matplotlib")
 
 import matplotlib.pyplot as plt
 
-from perceptsent import plates
-from test_analysis import BR, NON_BR, make_annotations, make_ratings, scores_of, write_jsonl
+from perceptsent import plates, serving_setup
+from perceptsent.fidelity import PER_IMAGE
+from test_analysis import (
+    BR,
+    NON_BR,
+    make_annotations,
+    make_ratings,
+    scores_of,
+    serving_runs,
+    write_jsonl,
+)
 
 ROOT = Path(__file__).resolve().parent.parent
 ANALYSIS = ROOT / "outputs" / "analysis"
@@ -81,12 +91,7 @@ def fidelity_run(tmp_path: Path) -> Path:
     personas = script.persona_groups(ROOT / "data" / "personas" / "nationality.jsonl")
     result = script.analyse_run(run_dir, ratings, personas, 50, 1)
     target = tmp_path / "fidelity" / "arm"
-    target.mkdir(parents=True)
-    result["sentiment_closeness"].to_csv(target / "closeness_sentiment.csv", index=False)
-    result["perception_closeness"].to_csv(target / "closeness_perceptions.csv", index=False)
-    result["perception_gaps"].to_csv(target / "perception_gaps.csv", index=False)
-    keys = ("names", "n_annotations", "sentiment_difference", "perception_difference")
-    (target / "summary.json").write_text(json.dumps({key: result[key] for key in keys}))
+    script.write_run(target, "arm", result)
     return target
 
 
@@ -97,11 +102,48 @@ def test_the_fidelity_plates_draw_a_nationality_run(tmp_path):
     assert drawn(tmp_path / "closeness") and drawn(tmp_path / "difference")
 
 
+def test_the_fidelity_plates_set_the_runs_side_by_side(tmp_path):
+    first = fidelity_run(tmp_path)
+    second = first.with_name("second")
+    shutil.copytree(first, second)
+    summary = json.loads((second / "summary.json").read_text())
+    (second / "summary.json").write_text(json.dumps({**summary, "model": "google/gemma-4-E4B-it"}))
+    runs = plates.fidelity_runs(first.parent)
+    assert [run.name for run in runs] == ["second", "arm"]
+    assert [plates.run_model(run) for run in runs] == ["Gemma-4-E4B", "arm"]
+    calls = {
+        "closeness": lambda p: plates.fidelity_models_closeness(runs, p),
+        "raters": lambda p: plates.fidelity_models_closeness(runs, p, level=PER_IMAGE),
+        "difference": lambda p: plates.fidelity_models_difference(runs, p),
+        "labels": lambda p: plates.fidelity_models_labels(runs, p),
+        "generated": lambda p: plates.fidelity_models_labels(runs, p, source="generated"),
+    }
+    for name, call in calls.items():
+        call(tmp_path / name)
+        assert drawn(tmp_path / name), name
+
+
+def test_the_serving_setup_plate_leaves_out_the_arms_still_running(tmp_path):
+    arms, images = serving_runs(tmp_path)
+    table = serving_setup.arm_table(arms, images, n_boot=50)
+    table.to_csv(tmp_path / "arms.csv", index=False)
+    summary = {"n_images": len(images),
+               "human": serving_setup.label_measures(make_ratings(n_images=10), n_boot=50)}
+    fig = plates.serving_setup(pd.read_csv(tmp_path / "arms.csv"), summary, tmp_path / "serving")
+    labels = [text.get_text() for text in fig.axes[0].texts]
+    assert "Reasoning" in labels and "Workshop corpus, Ollama" in labels
+    assert "Temperature 0" not in labels and "Qwen3-VL-8B" in labels
+    assert any(text.startswith("80% extreme, 80% with no persona") for text in labels)
+    assert drawn(tmp_path / "serving")
+
+
 def test_new_runs_get_their_own_colours():
     colors = plates.run_colors(["qwen3-vl-8b_ollama", "a__bf16__t01__nothink", "b__4bit__t01__nothink"])
     assert colors["qwen3-vl-8b_ollama"] == plates.ORANGE
     assert len(set(colors.values())) == 3
     assert plates.run_name("a__bf16__t01__nothink") == "a, bf16, t01, nothink"
+    assert plates.model_name("Qwen/Qwen3.8-27B") == "Qwen3.8-27B"
+    assert plates.model_name("someone/New-Model") == "New-Model"
 
 
 def test_numbers_carry_a_true_minus_sign():
