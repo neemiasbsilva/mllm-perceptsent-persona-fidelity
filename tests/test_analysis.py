@@ -14,6 +14,7 @@ from perceptsent import (
     image_sets,
     per_image,
     perceptions,
+    serving_setup,
     stats,
     tags,
 )
@@ -657,6 +658,121 @@ def test_run_settings_models_and_timing_are_read_from_the_run(tmp_path):
     assert timing == {"seconds_per_request": 2.0, "gpu_hours": pytest.approx(6 / 3600),
                       "n_requests": 3}
     assert corpus.run_timing(make_annotations({"img000": 0})) is None
+
+
+@pytest.mark.parametrize("changed, name", [
+    ({}, "reference"),
+    ({"think": True}, "reasoning"),
+    ({"precision": "4bit"}, "4-bit weights"),
+    ({"temperature": 0.0}, "temperature 0"),
+    ({"temperature": 0.7}, "temperature 0.7"),
+    ({"prompt_variant": "no_example"}, "no example in the prompt"),
+    ({"prompt_variant": "shuffled_vocab"}, "shuffled vocabulary"),
+    ({"precision": "4bit", "temperature": 0.0}, "4-bit weights and temperature 0"),
+])
+def test_an_arm_is_named_after_the_setting_it_changes(changed, name):
+    assert serving_setup.arm_name({**serving_setup.REFERENCE_SETTINGS, **changed}) == name
+
+
+def profile_annotations(scores: dict[str, int], low_income_shift: int = 0) -> pd.DataFrame:
+    rows = []
+    for image_id, score in scores.items():
+        for n, economy in enumerate(("Low income", "High income")):
+            for m, gender in enumerate(("Female", "Male")):
+                value = int(np.clip(score + (low_income_shift if n == 0 else 0), -2, 2))
+                rows.append({
+                    "annotation_id": f"{image_id}_{n}{m}", "persona_id": f"p{n}{m}",
+                    "image_id": image_id, "condition": "baseline", "sentiment": LABEL_OF[value],
+                    "score": value, "perceptions": ("Nature",),
+                    "demographics": {"gender": gender, "economic_status": economy,
+                                     "political_spectrum": "Progressive",
+                                     "personality": "Analytical"},
+                })
+    return pd.DataFrame(rows)
+
+
+def write_profiles(path: Path, frame: pd.DataFrame) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as fh:
+        for _, row in frame.iterrows():
+            fh.write(json.dumps({
+                "annotation_id": row["annotation_id"], "persona_id": row["persona_id"],
+                "image_id": row["image_id"], "condition": row["condition"],
+                "raw_demographics": row.get("demographics") or {},
+                "predicted_sentiment": row["sentiment"],
+                "predicted_perceptions": list(row["perceptions"]),
+            }) + "\n")
+
+
+def serving_runs(tmp_path: Path) -> tuple[list[dict], list[str]]:
+    images = [f"img{i:03d}" for i in range(10)]
+    extreme = {image: 2 if i < 8 else 0 for i, image in enumerate(images)}
+    mild = {image: 2 if i < 4 else 1 for i, image in enumerate(images)}
+    corpus_dir, serving, extension = tmp_path / "corpus", tmp_path / "serving", tmp_path / "extension"
+    write_profiles(corpus_dir / "annotations_baseline.jsonl", profile_annotations(extreme, -1))
+    write_profiles(corpus_dir / "annotations_no_persona_think.jsonl", make_annotations(extreme))
+    write_profiles(corpus_dir / "annotations_no_persona_no_think.jsonl", make_annotations(mild))
+    for name, scores, settings in (
+        ("reference", mild, {}),
+        ("other", mild, {"model": "Qwen/Qwen3.8-27B"}),
+        ("fourbit", mild, {"precision": "4bit"}),
+    ):
+        write_manifest(extension / name, **settings)
+        write_profiles(extension / name / "annotations_no_persona_no_think.jsonl",
+                       make_annotations(scores))
+    write_manifest(serving / "thinking", model="Qwen/Qwen3-VL-8B-Thinking", think=True)
+    write_profiles(serving / "thinking" / "annotations_baseline.jsonl", profile_annotations(extreme))
+    write_profiles(serving / "thinking" / "annotations_no_persona_think.jsonl",
+                   make_annotations(extreme))
+    write_manifest(serving / "cold", finished=False, temperature=0.0)
+    write_profiles(serving / "cold" / "annotations_baseline.jsonl",
+                   profile_annotations({image: mild[image] for image in images[:6]}))
+    arms = serving_setup.discover_arms(serving, extension, {"qwen3-vl-8b_ollama": corpus_dir})
+    return arms, images
+
+
+def test_serving_setup_arms_are_found_named_and_ordered(tmp_path):
+    arms, _ = serving_runs(tmp_path)
+    assert [(arm["arm"], arm["kind"]) for arm in arms] == [
+        ("workshop corpus, Ollama", "corpus"), ("reference", "reference"),
+        ("reasoning", "arm"), ("temperature 0", "arm")]
+    assert {arm["model"] for arm in arms} == {"Qwen/Qwen3-VL-8B-Instruct"}
+    assert arms[2]["checkpoint"] == "Qwen/Qwen3-VL-8B-Thinking"
+
+
+def test_every_arm_is_set_against_the_corpus_and_the_reference_on_the_same_images(tmp_path):
+    arms, images = serving_runs(tmp_path)
+    table = serving_setup.arm_table(arms, images, n_boot=100).set_index(["arm", "condition"])
+    profiles, bare = serving_setup.PROFILES, serving_setup.NO_PERSONA
+    assert table.loc[("workshop corpus, Ollama", profiles), "extreme"] == pytest.approx(0.4)
+    assert table.loc[("workshop corpus, Ollama", profiles), "income_contrast"] == pytest.approx(-1.0)
+    assert table.loc[("reasoning", profiles), "extreme"] == pytest.approx(0.8)
+    assert table.loc[("reasoning", profiles), "extreme_minus_corpus"] == pytest.approx(0.4)
+    assert table.loc[("reasoning", profiles), "income_contrast"] == pytest.approx(0.0)
+    assert table.loc[("reasoning", bare), "extreme_minus_corpus"] == pytest.approx(0.0)
+    assert table.loc[("reasoning", bare), "extreme_minus_reference"] == pytest.approx(0.4)
+    assert table.loc[("reference", bare), "extreme_minus_corpus"] == pytest.approx(0.0)
+    assert ("reference", profiles) not in table.index
+    cold = table.loc[("temperature 0", profiles)]
+    assert cold["n_images"] == 6 and not cold["finished"]
+    assert table.loc[("reasoning", profiles), "finished"]
+    assert table.loc[("workshop corpus, Ollama", profiles), "finished"]
+    assert table.loc[("reasoning", profiles), list(SENTIMENT_ORDER)].sum() == pytest.approx(1.0)
+
+
+def test_serving_setup_report_names_the_arms_that_wait_for_their_reference(tmp_path):
+    script = load_script("analyze_serving_setup")
+    arms, images = serving_runs(tmp_path)
+    table, running = script.split_running(serving_setup.arm_table(arms, images, n_boot=100))
+    assert running == [{"model": "Qwen/Qwen3-VL-8B-Instruct", "arm": "temperature 0",
+                        "run": "cold", "condition": "profiles"}]
+    assert table["finished"].all() and "temperature 0" not in set(table["arm"])
+    human = serving_setup.label_measures(make_ratings(n_images=10), n_boot=100)
+    report = script._report(table, running, human, len(images))
+    assert "reasoning (`thinking`)" in report and "+40 [" in report
+    assert "Still running, and left out of the tables: temperature 0 of" in report
+    assert "(`cold`, profiles)" in report and "| temperature 0 (" not in report
+    assert "not run yet for Qwen/Qwen3-VL-8B-Instruct" in report
 
 
 def test_paths_inside_the_repository_are_recorded_relative_to_its_root(tmp_path):
