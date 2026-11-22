@@ -6,7 +6,7 @@
 ![Transformers](https://img.shields.io/badge/Transformers-5.14-FFD21E?logo=huggingface&logoColor=black)
 ![LangGraph](https://img.shields.io/badge/LangGraph-1.0-1C3C3C?logo=langchain&logoColor=white)
 ![Data](https://img.shields.io/badge/data-Hugging%20Face-FFD21E?logo=huggingface&logoColor=black)
-![tests](https://img.shields.io/badge/tests-137-4c1)
+![tests](https://img.shields.io/badge/tests-162-4c1)
 ![License](https://img.shields.io/badge/license-CC%20BY%204.0-lightgrey)
 
 Persona prompts change what multimodal LLMs say about urban scenes, but a change is not
@@ -28,7 +28,7 @@ the probability of every sentiment label read from the model in place of repeate
 | Models | Qwen3-VL-8B-Instruct, Gemma-4-E4B-it, Gemma-4-31B-it, Qwen3.8-27B (fallback Qwen3.6-27B), through transformers |
 | Answer | The workshop prompt, unchanged: one sentiment of five, one to five perception tags, a caption and a justification; temperature 0.1, no reasoning |
 | Label probabilities | The probability of each of the five labels, read by teacher forcing after the canonical start of the answer, under the model and under the sampler of the run |
-| Measures | Closeness: 1 − normalised earth mover's distance between label distributions, cosine of tag use. Difference: the persona gap against the group gap, and whether tags move in the direction the groups differ |
+| Measures | Closeness: 1 − normalised earth mover's distance between label distributions, cosine of tag use, beside the model with no persona and one rater against the others of the group on the same image. Difference: the persona gap against the group gap, and whether tags move in the direction the groups differ |
 
 ## Repository
 
@@ -49,7 +49,7 @@ outputs/analysis/    analysis tables; the annotations of the runs are in the Hug
                      dataset and land in outputs/ when pulled
 notebooks/           one notebook per analysis, drawing the plates
 figures/             the plates, PDF and PNG
-tests/               137 tests that load no model and reach no network
+tests/               162 tests that load no model and reach no network
 ```
 
 Git holds the code, the commands and the inputs the runs need. Images and annotations
@@ -239,15 +239,30 @@ uv run python scripts/analyze_human_groups.py   # outputs/analysis/human_groups/
 uv run python scripts/analyze_per_image.py      # outputs/analysis/per_image/
 uv run python scripts/analyze_perceptions.py    # outputs/analysis/perceptions/
 uv run python scripts/analyze_fidelity.py       # outputs/analysis/fidelity/<run>/
+uv run python scripts/analyze_serving_setup.py  # outputs/analysis/serving_setup/
 ```
+
+`analyze_human_groups.py` and `analyze_fidelity.py` need the per-task BR flags in
+`data/private/`. `analyze_fidelity.py` reads the three conditions of a run on the images
+they share and writes one folder per run and `outputs/analysis/fidelity/report.md`, the
+table of every model: closeness, the same closeness image by image beside one rater, the
+gap between the personas against the gap between the groups, and how often the generated
+label is the most probable one under the label probabilities. `analyze_serving_setup.py`
+sets every arm of step 3 against the earlier corpus of its model on the 50 workshop
+images; an arm that is still running is named in the report and left out of the tables
+and of the plate.
 
 **5. Plates.** Each notebook reads one analysis and draws its plates into `figures/`:
 
 ```bash
-for notebook in human_groups per_image perceptions fidelity; do
+for notebook in human_groups per_image perceptions fidelity serving_setup; do
   uv run jupyter execute --inplace notebooks/$notebook.ipynb
 done
 ```
+
+`fidelity` sets the models side by side in `figures/fidelity/` and draws every run on its
+own in `figures/fidelity/<run>/`. The plates use Helvetica, or Nimbus Sans where
+Helvetica is not installed, so a plate redrawn on another machine can differ in its bytes.
 
 ## What every annotation records
 
@@ -270,7 +285,44 @@ profile explains under 1% of the label variance of both earlier corpora.
 
 ![Label mix of the agents and of the human raters](figures/per_image/fig_label_mix.png)
 
-The fidelity of the nationality personas waits for the runs of step 2.
+## Results of the fidelity stage
+
+Four models under three conditions on the 3,296 images; every number is in
+`outputs/analysis/fidelity/report.md`.
+
+- **Closeness does not single out the own group.** On the label, the two personas of a
+  model are between 0.89 and 0.94 from both groups (1 − nEMD), and the condition that is
+  closest to BR annotators is also the closest to non-BR annotators in all four models.
+  On the tags, every condition of every model is closer to non-BR annotators (cosine 0.85
+  to 0.92) than to BR annotators (0.76 to 0.82).
+- **The personas do not reproduce what separates the groups.** The gap between the two
+  personas on the label stays within 0.04 scale points of zero: the Qwen models reproduce
+  the gap of the annotators (−0.025, with an interval that includes zero) and the Gemma
+  models open a gap of the opposite sign. Of the 25 form options the two groups use at
+  different rates, the personas move one to four in the direction of the groups; "Colors",
+  11.6 points apart between the groups, moves by 0.3 to 1.9 points.
+- **Image by image, a model is about as close to the raters as a rater is.** One answer
+  against the other raters of a group on the same image scores 0.79 to 0.82 on the label,
+  beside 0.80 for one BR annotator and 0.79 for one non-BR annotator against the others.
+
+![The persona gap against the group gap](figures/fidelity/fig_fidelity_difference.png)
+
+![Label mix of the three conditions of every model](figures/fidelity/fig_fidelity_labels.png)
+
+For Qwen3.8-27B the generated label is the most probable one under the label
+probabilities in 88% to 93% of the answers, where the sampler expects 96% to 97%: the
+model mostly answers with indented JSON, and the probabilities are scored after the compact
+start. Its numbers are in the report from the generated labels as well; the outcomes are the
+same.
+
+## Results of the serving-setup check
+
+On the 50 workshop images with the 24 profiles, Qwen3-VL-8B gives 72% extreme labels with
+reasoning, through transformers, against 77% in the workshop corpus under Ollama, and 40% to
+48% in every arm without reasoning (`outputs/analysis/serving_setup/report.md`). Three arms
+of Gemma-4-E4B and the reference arm of the profiles are still to run.
+
+![Label mix of every serving-setup arm](figures/serving_setup/fig_serving_setup.png)
 
 ## Builds on
 
