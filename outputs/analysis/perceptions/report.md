@@ -85,3 +85,115 @@ Tag uses taken from the first 59 labels of the prompt's list: 34.5% for agents, 
 | `form_rollup` | 51.3% | 98.0% | 0.443 [0.358, 0.526] | 0.477 [0.420, 0.535] |
 
 Tag uses taken from the first 59 labels of the prompt's list: 33.7% for agents, 21.4% for people on the same images.
+
+## Qwen3-VL-8B-Instruct__bf16__t01__nothink / nationality
+
+6,586 annotations on 3296 images; 4.8 tags per annotation (people: 1.9).
+
+| Level | Coverage, agents | Coverage, people | Agreement, agents | Agreement, people |
+|---|---|---|---|---|
+| `raw` | 15.8% | 96.7% | 0.299 [0.287, 0.309] | 0.473 [0.466, 0.480] |
+| `lexical` | 17.5% | 96.8% | 0.319 [0.307, 0.330] | 0.473 [0.466, 0.480] |
+| `category` | 32.3% | 97.2% | 0.440 [0.429, 0.451] | 0.475 [0.468, 0.482] |
+| `form` | 33.0% | 98.8% | 0.444 [0.433, 0.454] | 0.475 [0.468, 0.483] |
+| `form_rollup` | 54.0% | 98.9% | 0.466 [0.456, 0.476] | 0.475 [0.469, 0.483] |
+
+Tag uses taken from the first 59 labels of the prompt's list: 14.9% for agents, 17.0% for people on the same images.
+
+## Qwen3-VL-8B-Instruct__bf16__t01__nothink / no_persona_no_think
+
+3,288 annotations on 3288 images; 5.1 tags per annotation (people: 1.9).
+
+| Level | Coverage, agents | Coverage, people | Agreement, agents | Agreement, people |
+|---|---|---|---|---|
+| `raw` | 14.6% | 96.7% | 0.300 [0.289, 0.311] | 0.473 [0.466, 0.480] |
+| `lexical` | 16.4% | 96.8% | 0.319 [0.308, 0.332] | 0.473 [0.466, 0.481] |
+| `category` | 31.2% | 97.2% | 0.447 [0.437, 0.458] | 0.474 [0.467, 0.482] |
+| `form` | 31.8% | 98.8% | 0.451 [0.441, 0.462] | 0.475 [0.468, 0.482] |
+| `form_rollup` | 52.8% | 98.9% | 0.471 [0.461, 0.481] | 0.475 [0.468, 0.482] |
+
+Tag uses taken from the first 59 labels of the prompt's list: 15.8% for agents, 17.0% for people on the same images.
+
+## Qwen3_8-27B__4bit__t01__nothink / nationality
+
+6,592 annotations on 3296 images; 4.0 tags per annotation (people: 1.9).
+
+| Level | Coverage, agents | Coverage, people | Agreement, agents | Agreement, people |
+|---|---|---|---|---|
+| `raw` | 22.5% | 96.7% | 0.395 [0.383, 0.406] | 0.473 [0.466, 0.480] |
+| `lexical` | 23.9% | 96.8% | 0.415 [0.403, 0.426] | 0.473 [0.466, 0.480] |
+| `category` | 46.2% | 97.2% | 0.534 [0.524, 0.544] | 0.475 [0.468, 0.482] |
+| `form` | 46.8% | 98.8% | 0.535 [0.526, 0.545] | 0.475 [0.468, 0.483] |
+| `form_rollup` | 58.8% | 98.9% | 0.542 [0.532, 0.551] | 0.475 [0.469, 0.483] |
+
+Tag uses taken from the first 59 labels of the prompt's list: 23.3% for agents, 17.0% for people on the same images.
+
+## Qwen3_8-27B__4bit__t01__nothink / no_persona_no_think
+
+3,296 annotations on 3296 images; 4.5 tags per annotation (people: 1.9).
+
+| Level | Coverage, agents | Coverage, people | Agreement, agents | Agreement, people |
+|---|---|---|---|---|
+| `raw` | 22.3% | 96.7% | 0.410 [0.398, 0.421] | 0.473 [0.466, 0.480] |
+| `lexical` | 23.4% | 96.8% | 0.429 [0.418, 0.441] | 0.473 [0.466, 0.480] |
+| `category` | 44.9% | 97.2% | 0.539 [0.529, 0.549] | 0.475 [0.468, 0.482] |
+| `form` | 45.4% | 98.8% | 0.540 [0.530, 0.550] | 0.475 [0.468, 0.483] |
+| `form_rollup` | 56.0% | 98.9% | 0.546 [0.537, 0.556] | 0.475 [0.469, 0.483] |
+
+Tag uses taken from the first 59 labels of the prompt's list: 23.9% for agents, 17.0% for people on the same images.
+
+## gemma-4-31B-it__4bit__t01__nothink / nationality
+
+6,592 annotations on 3296 images; 4.7 tags per annotation (people: 1.9).
+
+| Level | Coverage, agents | Coverage, people | Agreement, agents | Agreement, people |
+|---|---|---|---|---|
+| `raw` | 23.6% | 96.7% | 0.454 [0.442, 0.464] | 0.473 [0.466, 0.480] |
+| `lexical` | 24.8% | 96.8% | 0.478 [0.467, 0.489] | 0.473 [0.466, 0.480] |
+| `category` | 44.4% | 97.2% | 0.546 [0.537, 0.556] | 0.475 [0.468, 0.482] |
+| `form` | 45.0% | 98.8% | 0.546 [0.537, 0.556] | 0.475 [0.468, 0.483] |
+| `form_rollup` | 58.6% | 98.9% | 0.558 [0.548, 0.567] | 0.475 [0.469, 0.483] |
+
+Tag uses taken from the first 59 labels of the prompt's list: 23.2% for agents, 17.0% for people on the same images.
+
+## gemma-4-31B-it__4bit__t01__nothink / no_persona_no_think
+
+3,296 annotations on 3296 images; 4.7 tags per annotation (people: 1.9).
+
+| Level | Coverage, agents | Coverage, people | Agreement, agents | Agreement, people |
+|---|---|---|---|---|
+| `raw` | 24.4% | 96.7% | 0.455 [0.444, 0.467] | 0.473 [0.466, 0.480] |
+| `lexical` | 25.2% | 96.8% | 0.474 [0.463, 0.485] | 0.473 [0.466, 0.480] |
+| `category` | 45.6% | 97.2% | 0.549 [0.539, 0.559] | 0.475 [0.468, 0.482] |
+| `form` | 46.2% | 98.8% | 0.549 [0.539, 0.559] | 0.475 [0.468, 0.483] |
+| `form_rollup` | 57.3% | 98.9% | 0.561 [0.551, 0.570] | 0.475 [0.469, 0.483] |
+
+Tag uses taken from the first 59 labels of the prompt's list: 23.7% for agents, 17.0% for people on the same images.
+
+## gemma-4-E4B-it__bf16__t01__nothink / nationality
+
+6,582 annotations on 3293 images; 4.6 tags per annotation (people: 1.9).
+
+| Level | Coverage, agents | Coverage, people | Agreement, agents | Agreement, people |
+|---|---|---|---|---|
+| `raw` | 18.5% | 96.7% | 0.338 [0.327, 0.349] | 0.473 [0.466, 0.480] |
+| `lexical` | 20.5% | 96.8% | 0.370 [0.359, 0.381] | 0.473 [0.466, 0.481] |
+| `category` | 39.5% | 97.2% | 0.483 [0.473, 0.493] | 0.475 [0.468, 0.482] |
+| `form` | 39.8% | 98.8% | 0.484 [0.474, 0.494] | 0.475 [0.468, 0.483] |
+| `form_rollup` | 53.7% | 98.9% | 0.499 [0.489, 0.509] | 0.475 [0.469, 0.483] |
+
+Tag uses taken from the first 59 labels of the prompt's list: 32.1% for agents, 17.0% for people on the same images.
+
+## gemma-4-E4B-it__bf16__t01__nothink / no_persona_no_think
+
+3,295 annotations on 3295 images; 4.3 tags per annotation (people: 1.9).
+
+| Level | Coverage, agents | Coverage, people | Agreement, agents | Agreement, people |
+|---|---|---|---|---|
+| `raw` | 19.5% | 96.7% | 0.334 [0.323, 0.345] | 0.473 [0.466, 0.480] |
+| `lexical` | 21.2% | 96.8% | 0.359 [0.347, 0.370] | 0.473 [0.466, 0.481] |
+| `category` | 41.1% | 97.2% | 0.480 [0.469, 0.490] | 0.475 [0.467, 0.482] |
+| `form` | 41.4% | 98.8% | 0.480 [0.470, 0.490] | 0.475 [0.468, 0.482] |
+| `form_rollup` | 55.0% | 98.9% | 0.498 [0.488, 0.508] | 0.475 [0.468, 0.482] |
+
+Tag uses taken from the first 59 labels of the prompt's list: 33.5% for agents, 17.0% for people on the same images.

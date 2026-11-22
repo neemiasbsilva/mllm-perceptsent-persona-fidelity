@@ -221,3 +221,299 @@ gemma-4-E4B_transformers,no_persona_think,Sports,0.0,0.00800000037997961
 gemma-4-E4B_transformers,no_persona_think,Negative text message,0.0,0.012000000104308128
 gemma-4-E4B_transformers,no_persona_think,Fireworks,0.0,0.00800000037997961
 gemma-4-E4B_transformers,no_persona_think,Positive text message,0.0,0.0
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,nationality,Nature,0.2965381145477295,0.2308252453804016
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,nationality,Everyday image,0.12359550595283508,0.15995146334171295
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,nationality,Colors,0.030063770711421967,0.15485437214374542
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,nationality,Lack of Maintenance,0.281506210565567,0.11589805781841278
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,nationality,Pleasant environment,0.3654722273349762,0.15230582654476166
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,nationality,Sky,0.057849984616041183,0.1345873773097992
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,nationality,Art/Architecture,0.09444275498390198,0.10345873981714249
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,nationality,Debris/Destruction,0.01047676894813776,0.05546116456389427
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,nationality,Meaningless,0.0,0.06116504967212677
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,nationality,Trash,0.09383540600538254,0.05036407709121704
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,nationality,Unpleasant colors,0.00926207099109888,0.06395631283521652
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,nationality,Low resolution/quality,0.002733070170506835,0.0539441742002964
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,nationality,Confusion,0.06665654480457306,0.03149271756410599
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,nationality,Introspective,0.0003036744601558894,0.03707524389028549
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,nationality,Lack of colors,0.11843304336071014,0.047997571527957916
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,nationality,Accident,0.0018220468191429973,0.01116504892706871
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,nationality,Leisure/Fun/Rest,0.014576374553143978,0.037196602672338486
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,nationality,Bad weather,0.031582143157720566,0.030400484800338745
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,nationality,Animals,0.03993319347500801,0.039684467017650604
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,nationality,Violence,0.0110841179266572,0.0062500000931322575
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,nationality,Panoramic view,0.0018220468191429973,0.03658980503678322
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,nationality,Poverty,0.004099605139344931,0.02445388399064541
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,nationality,Tourist Attractions,0.0,0.028337378054857254
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,nationality,Night Lights,0.032493166625499725,0.030461164191365242
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,nationality,Sunrise/Sunset,0.04448830708861351,0.03300970792770386
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,nationality,Pollution,0.014424537308514118,0.019599514082074165
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,nationality,Organization,0.04752505198121071,0.030157767236232758
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,nationality,Graffiti,0.031126631423830986,0.026274271309375763
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,nationality,Mixed elements,0.016246583312749863,0.01686893217265606
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,nationality,Morbid,0.0,0.009890777058899403
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,nationality,Fire,0.00485879136249423,0.0037621359806507826
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,nationality,Happiness/Smiles,0.002733070170506835,0.006128640845417976
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,nationality,Celebration,0.008351047523319721,0.005036407615989447
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,nationality,Sports,0.0,0.006796116475015879
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,nationality,Negative text message,0.0009110234095714986,0.004368931986391544
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,nationality,Fireworks,0.0012146978406235576,0.0037621359806507826
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,nationality,Positive text message,0.0009110234095714986,0.0014563106233254075
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,no_persona_no_think,Nature,0.3007907569408417,0.2311435490846634
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,no_persona_no_think,Everyday image,0.14416058361530304,0.15991483628749847
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,no_persona_no_think,Colors,0.03740875795483589,0.155048668384552
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,no_persona_no_think,Lack of Maintenance,0.25912410020828247,0.11514598876237869
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,no_persona_no_think,Pleasant environment,0.362226277589798,0.15261557698249817
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,no_persona_no_think,Sky,0.06021897867321968,0.13479319214820862
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,no_persona_no_think,Art/Architecture,0.09032846987247467,0.10364963859319687
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,no_persona_no_think,Debris/Destruction,0.010340632870793343,0.05535279959440231
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,no_persona_no_think,Meaningless,0.0,0.06094890460371971
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,no_persona_no_think,Trash,0.0885036513209343,0.05012165382504463
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,no_persona_no_think,Unpleasant colors,0.009124087169766426,0.0639902651309967
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,no_persona_no_think,Low resolution/quality,0.004257907625287771,0.054014597088098526
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,no_persona_no_think,Confusion,0.06508515775203705,0.031508516520261765
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,no_persona_no_think,Introspective,0.0,0.036922141909599304
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,no_persona_no_think,Lack of colors,0.12135036289691925,0.04805352911353111
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,no_persona_no_think,Accident,0.0018248175038024783,0.011192213743925095
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,no_persona_no_think,Leisure/Fun/Rest,0.011861314065754414,0.03722627833485603
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,no_persona_no_think,Bad weather,0.029501216486096382,0.030474452301859856
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,no_persona_no_think,Animals,0.04197080433368683,0.03978102281689644
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,no_persona_no_think,Violence,0.009732360020279884,0.006265206728130579
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,no_persona_no_think,Panoramic view,0.0021289538126438856,0.03667883202433586
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,no_persona_no_think,Poverty,0.003953771200031042,0.024087591096758842
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,no_persona_no_think,Tourist Attractions,0.0,0.0283454991877079
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,no_persona_no_think,Night Lights,0.0307177621871233,0.03053528070449829
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,no_persona_no_think,Sunrise/Sunset,0.04318734630942345,0.033090025186538696
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,no_persona_no_think,Pollution,0.010340632870793343,0.019525546580553055
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,no_persona_no_think,Organization,0.035583943128585815,0.030231144279241562
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,no_persona_no_think,Graffiti,0.02645985409617424,0.02633819915354252
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,no_persona_no_think,Mixed elements,0.02311435528099537,0.016788320615887642
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,no_persona_no_think,Morbid,0.0,0.009914841502904892
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,no_persona_no_think,Fire,0.004562043584883213,0.003771289484575391
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,no_persona_no_think,Happiness/Smiles,0.0021289538126438856,0.006143552251160145
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,no_persona_no_think,Celebration,0.006995133589953184,0.005048661958426237
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,no_persona_no_think,Sports,0.0,0.0068126521073281765
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,no_persona_no_think,Negative text message,0.0012165450025349855,0.004379562102258205
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,no_persona_no_think,Fireworks,0.0015206813113763928,0.003771289484575391
+Qwen3-VL-8B-Instruct__bf16__t01__nothink,no_persona_no_think,Positive text message,0.0012165450025349855,0.001459853956475854
+Qwen3_8-27B__4bit__t01__nothink,nationality,Nature,0.39032161235809326,0.2308252453804016
+Qwen3_8-27B__4bit__t01__nothink,nationality,Everyday image,0.25166869163513184,0.15995146334171295
+Qwen3_8-27B__4bit__t01__nothink,nationality,Colors,0.020479368045926094,0.15485437214374542
+Qwen3_8-27B__4bit__t01__nothink,nationality,Lack of Maintenance,0.18856188654899597,0.11589805781841278
+Qwen3_8-27B__4bit__t01__nothink,nationality,Pleasant environment,0.23558859527111053,0.15230582654476166
+Qwen3_8-27B__4bit__t01__nothink,nationality,Sky,0.04368932172656059,0.1345873773097992
+Qwen3_8-27B__4bit__t01__nothink,nationality,Art/Architecture,0.12575849890708923,0.10345873981714249
+Qwen3_8-27B__4bit__t01__nothink,nationality,Debris/Destruction,0.020782766863703728,0.05546116456389427
+Qwen3_8-27B__4bit__t01__nothink,nationality,Meaningless,0.0010618931846693158,0.06116504967212677
+Qwen3_8-27B__4bit__t01__nothink,nationality,Trash,0.0919296145439148,0.05036407709121704
+Qwen3_8-27B__4bit__t01__nothink,nationality,Unpleasant colors,0.0001516990305390209,0.06395631283521652
+Qwen3_8-27B__4bit__t01__nothink,nationality,Low resolution/quality,0.004095873795449734,0.0539441742002964
+Qwen3_8-27B__4bit__t01__nothink,nationality,Confusion,0.015625,0.03149271756410599
+Qwen3_8-27B__4bit__t01__nothink,nationality,Introspective,0.0,0.03707524389028549
+Qwen3_8-27B__4bit__t01__nothink,nationality,Lack of colors,0.09314320236444473,0.047997571527957916
+Qwen3_8-27B__4bit__t01__nothink,nationality,Accident,0.006523058284074068,0.01116504892706871
+Qwen3_8-27B__4bit__t01__nothink,nationality,Leisure/Fun/Rest,0.013956310227513313,0.037196602672338486
+Qwen3_8-27B__4bit__t01__nothink,nationality,Bad weather,0.0482402928173542,0.030400484800338745
+Qwen3_8-27B__4bit__t01__nothink,nationality,Animals,0.04884708672761917,0.039684467017650604
+Qwen3_8-27B__4bit__t01__nothink,nationality,Violence,0.002275485545396805,0.0062500000931322575
+Qwen3_8-27B__4bit__t01__nothink,nationality,Panoramic view,0.0063713593408465385,0.03658980503678322
+Qwen3_8-27B__4bit__t01__nothink,nationality,Poverty,0.00804004818201065,0.02445388399064541
+Qwen3_8-27B__4bit__t01__nothink,nationality,Tourist Attractions,0.005764563102275133,0.028337378054857254
+Qwen3_8-27B__4bit__t01__nothink,nationality,Night Lights,0.027912620455026627,0.030461164191365242
+Qwen3_8-27B__4bit__t01__nothink,nationality,Sunrise/Sunset,0.0459648072719574,0.03300970792770386
+Qwen3_8-27B__4bit__t01__nothink,nationality,Pollution,0.02578883431851864,0.019599514082074165
+Qwen3_8-27B__4bit__t01__nothink,nationality,Organization,0.05703883618116379,0.030157767236232758
+Qwen3_8-27B__4bit__t01__nothink,nationality,Graffiti,0.03822815418243408,0.026274271309375763
+Qwen3_8-27B__4bit__t01__nothink,nationality,Mixed elements,0.0009101941832341254,0.01686893217265606
+Qwen3_8-27B__4bit__t01__nothink,nationality,Morbid,0.000758495123591274,0.009890777058899403
+Qwen3_8-27B__4bit__t01__nothink,nationality,Fire,0.009708737954497337,0.0037621359806507826
+Qwen3_8-27B__4bit__t01__nothink,nationality,Happiness/Smiles,0.0036407767329365015,0.006128640845417976
+Qwen3_8-27B__4bit__t01__nothink,nationality,Celebration,0.004854368977248669,0.005036407615989447
+Qwen3_8-27B__4bit__t01__nothink,nationality,Sports,0.0036407767329365015,0.006796116475015879
+Qwen3_8-27B__4bit__t01__nothink,nationality,Negative text message,0.0006067961221560836,0.004368931986391544
+Qwen3_8-27B__4bit__t01__nothink,nationality,Fireworks,0.003337378613650799,0.0037621359806507826
+Qwen3_8-27B__4bit__t01__nothink,nationality,Positive text message,0.0001516990305390209,0.0014563106233254075
+Qwen3_8-27B__4bit__t01__nothink,no_persona_no_think,Nature,0.4293082654476166,0.2308252453804016
+Qwen3_8-27B__4bit__t01__nothink,no_persona_no_think,Everyday image,0.23088592290878296,0.15995146334171295
+Qwen3_8-27B__4bit__t01__nothink,no_persona_no_think,Colors,0.032463591545820236,0.15485437214374542
+Qwen3_8-27B__4bit__t01__nothink,no_persona_no_think,Lack of Maintenance,0.1847694218158722,0.11589805781841278
+Qwen3_8-27B__4bit__t01__nothink,no_persona_no_think,Pleasant environment,0.22572815418243408,0.15230582654476166
+Qwen3_8-27B__4bit__t01__nothink,no_persona_no_think,Sky,0.058252427726984024,0.1345873773097992
+Qwen3_8-27B__4bit__t01__nothink,no_persona_no_think,Art/Architecture,0.16019417345523834,0.10345873981714249
+Qwen3_8-27B__4bit__t01__nothink,no_persona_no_think,Debris/Destruction,0.02518203854560852,0.05546116456389427
+Qwen3_8-27B__4bit__t01__nothink,no_persona_no_think,Meaningless,0.0003033980610780418,0.06116504967212677
+Qwen3_8-27B__4bit__t01__nothink,no_persona_no_think,Trash,0.08586165308952332,0.05036407709121704
+Qwen3_8-27B__4bit__t01__nothink,no_persona_no_think,Unpleasant colors,0.0,0.06395631283521652
+Qwen3_8-27B__4bit__t01__nothink,no_persona_no_think,Low resolution/quality,0.006674757227301598,0.0539441742002964
+Qwen3_8-27B__4bit__t01__nothink,no_persona_no_think,Confusion,0.012439320795238018,0.03149271756410599
+Qwen3_8-27B__4bit__t01__nothink,no_persona_no_think,Introspective,0.0,0.03707524389028549
+Qwen3_8-27B__4bit__t01__nothink,no_persona_no_think,Lack of colors,0.09132281690835953,0.047997571527957916
+Qwen3_8-27B__4bit__t01__nothink,no_persona_no_think,Accident,0.006674757227301598,0.01116504892706871
+Qwen3_8-27B__4bit__t01__nothink,no_persona_no_think,Leisure/Fun/Rest,0.012742718681693077,0.037196602672338486
+Qwen3_8-27B__4bit__t01__nothink,no_persona_no_think,Bad weather,0.05400485545396805,0.030400484800338745
+Qwen3_8-27B__4bit__t01__nothink,no_persona_no_think,Animals,0.05279126390814781,0.039684467017650604
+Qwen3_8-27B__4bit__t01__nothink,no_persona_no_think,Violence,0.001516990247182548,0.0062500000931322575
+Qwen3_8-27B__4bit__t01__nothink,no_persona_no_think,Panoramic view,0.008191747590899467,0.03658980503678322
+Qwen3_8-27B__4bit__t01__nothink,no_persona_no_think,Poverty,0.005461165215820074,0.02445388399064541
+Qwen3_8-27B__4bit__t01__nothink,no_persona_no_think,Tourist Attractions,0.004854368977248669,0.028337378054857254
+Qwen3_8-27B__4bit__t01__nothink,no_persona_no_think,Night Lights,0.030643204227089882,0.030461164191365242
+Qwen3_8-27B__4bit__t01__nothink,no_persona_no_think,Sunrise/Sunset,0.04793689399957657,0.03300970792770386
+Qwen3_8-27B__4bit__t01__nothink,no_persona_no_think,Pollution,0.021541262045502663,0.019599514082074165
+Qwen3_8-27B__4bit__t01__nothink,no_persona_no_think,Organization,0.06462378799915314,0.030157767236232758
+Qwen3_8-27B__4bit__t01__nothink,no_persona_no_think,Graffiti,0.03913835063576698,0.026274271309375763
+Qwen3_8-27B__4bit__t01__nothink,no_persona_no_think,Mixed elements,0.0024271844886243343,0.01686893217265606
+Qwen3_8-27B__4bit__t01__nothink,no_persona_no_think,Morbid,0.001516990247182548,0.009890777058899403
+Qwen3_8-27B__4bit__t01__nothink,no_persona_no_think,Fire,0.010012135840952396,0.0037621359806507826
+Qwen3_8-27B__4bit__t01__nothink,no_persona_no_think,Happiness/Smiles,0.003033980494365096,0.006128640845417976
+Qwen3_8-27B__4bit__t01__nothink,no_persona_no_think,Celebration,0.004854368977248669,0.005036407615989447
+Qwen3_8-27B__4bit__t01__nothink,no_persona_no_think,Sports,0.0036407767329365015,0.006796116475015879
+Qwen3_8-27B__4bit__t01__nothink,no_persona_no_think,Negative text message,0.0003033980610780418,0.004368931986391544
+Qwen3_8-27B__4bit__t01__nothink,no_persona_no_think,Fireworks,0.003337378613650799,0.0037621359806507826
+Qwen3_8-27B__4bit__t01__nothink,no_persona_no_think,Positive text message,0.0,0.0014563106233254075
+gemma-4-31B-it__4bit__t01__nothink,nationality,Nature,0.43962377309799194,0.2308252453804016
+gemma-4-31B-it__4bit__t01__nothink,nationality,Everyday image,0.1530643254518509,0.15995146334171295
+gemma-4-31B-it__4bit__t01__nothink,nationality,Colors,0.028974514454603195,0.15485437214374542
+gemma-4-31B-it__4bit__t01__nothink,nationality,Lack of Maintenance,0.13440534472465515,0.11589805781841278
+gemma-4-31B-it__4bit__t01__nothink,nationality,Pleasant environment,0.368476927280426,0.15230582654476166
+gemma-4-31B-it__4bit__t01__nothink,nationality,Sky,0.11802184581756592,0.1345873773097992
+gemma-4-31B-it__4bit__t01__nothink,nationality,Art/Architecture,0.17202669382095337,0.10345873981714249
+gemma-4-31B-it__4bit__t01__nothink,nationality,Debris/Destruction,0.02366504818201065,0.05546116456389427
+gemma-4-31B-it__4bit__t01__nothink,nationality,Meaningless,0.0,0.06116504967212677
+gemma-4-31B-it__4bit__t01__nothink,nationality,Trash,0.05658373609185219,0.05036407709121704
+gemma-4-31B-it__4bit__t01__nothink,nationality,Unpleasant colors,0.0,0.06395631283521652
+gemma-4-31B-it__4bit__t01__nothink,nationality,Low resolution/quality,0.0012135922443121672,0.0539441742002964
+gemma-4-31B-it__4bit__t01__nothink,nationality,Confusion,0.03140169754624367,0.03149271756410599
+gemma-4-31B-it__4bit__t01__nothink,nationality,Introspective,0.0024271844886243343,0.03707524389028549
+gemma-4-31B-it__4bit__t01__nothink,nationality,Lack of colors,0.07023665308952332,0.047997571527957916
+gemma-4-31B-it__4bit__t01__nothink,nationality,Accident,0.003944174852222204,0.01116504892706871
+gemma-4-31B-it__4bit__t01__nothink,nationality,Leisure/Fun/Rest,0.05248786509037018,0.037196602672338486
+gemma-4-31B-it__4bit__t01__nothink,nationality,Bad weather,0.031098300591111183,0.030400484800338745
+gemma-4-31B-it__4bit__t01__nothink,nationality,Animals,0.060679610818624496,0.039684467017650604
+gemma-4-31B-it__4bit__t01__nothink,nationality,Violence,0.0036407767329365015,0.0062500000931322575
+gemma-4-31B-it__4bit__t01__nothink,nationality,Panoramic view,0.027912620455026627,0.03658980503678322
+gemma-4-31B-it__4bit__t01__nothink,nationality,Poverty,0.0071298545226454735,0.02445388399064541
+gemma-4-31B-it__4bit__t01__nothink,nationality,Tourist Attractions,0.004854368977248669,0.028337378054857254
+gemma-4-31B-it__4bit__t01__nothink,nationality,Night Lights,0.05628034099936485,0.030461164191365242
+gemma-4-31B-it__4bit__t01__nothink,nationality,Sunrise/Sunset,0.05354975908994675,0.03300970792770386
+gemma-4-31B-it__4bit__t01__nothink,nationality,Pollution,0.011680825613439083,0.019599514082074165
+gemma-4-31B-it__4bit__t01__nothink,nationality,Organization,0.027457524091005325,0.030157767236232758
+gemma-4-31B-it__4bit__t01__nothink,nationality,Graffiti,0.04323422163724899,0.026274271309375763
+gemma-4-31B-it__4bit__t01__nothink,nationality,Mixed elements,0.01410800963640213,0.01686893217265606
+gemma-4-31B-it__4bit__t01__nothink,nationality,Morbid,0.0012135922443121672,0.009890777058899403
+gemma-4-31B-it__4bit__t01__nothink,nationality,Fire,0.004702670034021139,0.0037621359806507826
+gemma-4-31B-it__4bit__t01__nothink,nationality,Happiness/Smiles,0.008343446999788284,0.006128640845417976
+gemma-4-31B-it__4bit__t01__nothink,nationality,Celebration,0.005612864159047604,0.005036407615989447
+gemma-4-31B-it__4bit__t01__nothink,nationality,Sports,0.0028822815511375666,0.006796116475015879
+gemma-4-31B-it__4bit__t01__nothink,nationality,Negative text message,0.0,0.004368931986391544
+gemma-4-31B-it__4bit__t01__nothink,nationality,Fireworks,0.0036407767329365015,0.0037621359806507826
+gemma-4-31B-it__4bit__t01__nothink,nationality,Positive text message,0.0006067961221560836,0.0014563106233254075
+gemma-4-31B-it__4bit__t01__nothink,no_persona_no_think,Nature,0.45236650109291077,0.2308252453804016
+gemma-4-31B-it__4bit__t01__nothink,no_persona_no_think,Everyday image,0.18234223127365112,0.15995146334171295
+gemma-4-31B-it__4bit__t01__nothink,no_persona_no_think,Colors,0.027002427726984024,0.15485437214374542
+gemma-4-31B-it__4bit__t01__nothink,no_persona_no_think,Lack of Maintenance,0.11711165308952332,0.11589805781841278
+gemma-4-31B-it__4bit__t01__nothink,no_persona_no_think,Pleasant environment,0.32736650109291077,0.15230582654476166
+gemma-4-31B-it__4bit__t01__nothink,no_persona_no_think,Sky,0.13865290582180023,0.1345873773097992
+gemma-4-31B-it__4bit__t01__nothink,no_persona_no_think,Art/Architecture,0.18416261672973633,0.10345873981714249
+gemma-4-31B-it__4bit__t01__nothink,no_persona_no_think,Debris/Destruction,0.027002427726984024,0.05546116456389427
+gemma-4-31B-it__4bit__t01__nothink,no_persona_no_think,Meaningless,0.0,0.06116504967212677
+gemma-4-31B-it__4bit__t01__nothink,no_persona_no_think,Trash,0.04399271681904793,0.05036407709121704
+gemma-4-31B-it__4bit__t01__nothink,no_persona_no_think,Unpleasant colors,0.0,0.06395631283521652
+gemma-4-31B-it__4bit__t01__nothink,no_persona_no_think,Low resolution/quality,0.0021237863693386316,0.0539441742002964
+gemma-4-31B-it__4bit__t01__nothink,no_persona_no_think,Confusion,0.01820388436317444,0.03149271756410599
+gemma-4-31B-it__4bit__t01__nothink,no_persona_no_think,Introspective,0.0024271844886243343,0.03707524389028549
+gemma-4-31B-it__4bit__t01__nothink,no_persona_no_think,Lack of colors,0.07372573018074036,0.047997571527957916
+gemma-4-31B-it__4bit__t01__nothink,no_persona_no_think,Accident,0.003944174852222204,0.01116504892706871
+gemma-4-31B-it__4bit__t01__nothink,no_persona_no_think,Leisure/Fun/Rest,0.029429610818624496,0.037196602672338486
+gemma-4-31B-it__4bit__t01__nothink,no_persona_no_think,Bad weather,0.032463591545820236,0.030400484800338745
+gemma-4-31B-it__4bit__t01__nothink,no_persona_no_think,Animals,0.06098300963640213,0.039684467017650604
+gemma-4-31B-it__4bit__t01__nothink,no_persona_no_think,Violence,0.002730582607910037,0.0062500000931322575
+gemma-4-31B-it__4bit__t01__nothink,no_persona_no_think,Panoramic view,0.03731796145439148,0.03658980503678322
+gemma-4-31B-it__4bit__t01__nothink,no_persona_no_think,Poverty,0.003033980494365096,0.02445388399064541
+gemma-4-31B-it__4bit__t01__nothink,no_persona_no_think,Tourist Attractions,0.00455097109079361,0.028337378054857254
+gemma-4-31B-it__4bit__t01__nothink,no_persona_no_think,Night Lights,0.062196601182222366,0.030461164191365242
+gemma-4-31B-it__4bit__t01__nothink,no_persona_no_think,Sunrise/Sunset,0.05491504818201065,0.03300970792770386
+gemma-4-31B-it__4bit__t01__nothink,no_persona_no_think,Pollution,0.008798543363809586,0.019599514082074165
+gemma-4-31B-it__4bit__t01__nothink,no_persona_no_think,Organization,0.013956310227513313,0.030157767236232758
+gemma-4-31B-it__4bit__t01__nothink,no_persona_no_think,Graffiti,0.04429611563682556,0.026274271309375763
+gemma-4-31B-it__4bit__t01__nothink,no_persona_no_think,Mixed elements,0.013046116568148136,0.01686893217265606
+gemma-4-31B-it__4bit__t01__nothink,no_persona_no_think,Morbid,0.0012135922443121672,0.009890777058899403
+gemma-4-31B-it__4bit__t01__nothink,no_persona_no_think,Fire,0.006978155113756657,0.0037621359806507826
+gemma-4-31B-it__4bit__t01__nothink,no_persona_no_think,Happiness/Smiles,0.005157766863703728,0.006128640845417976
+gemma-4-31B-it__4bit__t01__nothink,no_persona_no_think,Celebration,0.006067960988730192,0.005036407615989447
+gemma-4-31B-it__4bit__t01__nothink,no_persona_no_think,Sports,0.0036407767329365015,0.006796116475015879
+gemma-4-31B-it__4bit__t01__nothink,no_persona_no_think,Negative text message,0.0,0.004368931986391544
+gemma-4-31B-it__4bit__t01__nothink,no_persona_no_think,Fireworks,0.0036407767329365015,0.0037621359806507826
+gemma-4-31B-it__4bit__t01__nothink,no_persona_no_think,Positive text message,0.0009101941832341254,0.0014563106233254075
+gemma-4-E4B-it__bf16__t01__nothink,nationality,Nature,0.3701002597808838,0.2310355305671692
+gemma-4-E4B-it__bf16__t01__nothink,nationality,Everyday image,0.20677605271339417,0.15979349613189697
+gemma-4-E4B-it__bf16__t01__nothink,nationality,Colors,0.020966270938515663,0.15493470430374146
+gemma-4-E4B-it__bf16__t01__nothink,nationality,Lack of Maintenance,0.20510482788085938,0.11582143604755402
+gemma-4-E4B-it__bf16__t01__nothink,nationality,Pleasant environment,0.30568215250968933,0.15244458615779877
+gemma-4-E4B-it__bf16__t01__nothink,nationality,Sky,0.1273169219493866,0.13470998406410217
+gemma-4-E4B-it__bf16__t01__nothink,nationality,Art/Architecture,0.2795502841472626,0.10343152284622192
+gemma-4-E4B-it__bf16__t01__nothink,nationality,Debris/Destruction,0.0323609858751297,0.055450957268476486
+gemma-4-E4B-it__bf16__t01__nothink,nationality,Meaningless,0.0,0.06122077256441116
+gemma-4-E4B-it__bf16__t01__nothink,nationality,Trash,0.05363111570477486,0.05034922435879707
+gemma-4-E4B-it__bf16__t01__nothink,nationality,Unpleasant colors,0.0,0.06401457637548447
+gemma-4-E4B-it__bf16__t01__nothink,nationality,Low resolution/quality,0.00015192950377240777,0.053871847689151764
+gemma-4-E4B-it__bf16__t01__nothink,nationality,Confusion,0.051048312336206436,0.031399939209222794
+gemma-4-E4B-it__bf16__t01__nothink,nationality,Introspective,0.0,0.03710901737213135
+gemma-4-E4B-it__bf16__t01__nothink,nationality,Lack of colors,0.04086903855204582,0.04804129898548126
+gemma-4-E4B-it__bf16__t01__nothink,nationality,Accident,0.0037982375361025333,0.011175219900906086
+gemma-4-E4B-it__bf16__t01__nothink,nationality,Leisure/Fun/Rest,0.007596475072205067,0.037230487912893295
+gemma-4-E4B-it__bf16__t01__nothink,nationality,Bad weather,0.01731996424496174,0.03042818047106266
+gemma-4-E4B-it__bf16__t01__nothink,nationality,Animals,0.04375569894909859,0.03972062095999718
+gemma-4-E4B-it__bf16__t01__nothink,nationality,Violence,0.0012154360301792622,0.006255693733692169
+gemma-4-E4B-it__bf16__t01__nothink,nationality,Panoramic view,0.0007596475188620389,0.036623138934373856
+gemma-4-E4B-it__bf16__t01__nothink,nationality,Poverty,0.0,0.02447616122663021
+gemma-4-E4B-it__bf16__t01__nothink,nationality,Tourist Attractions,0.0,0.028363194316625595
+gemma-4-E4B-it__bf16__t01__nothink,nationality,Night Lights,0.00395016698166728,0.030488915741443634
+gemma-4-E4B-it__bf16__t01__nothink,nationality,Sunrise/Sunset,0.050896383821964264,0.03303978219628334
+gemma-4-E4B-it__bf16__t01__nothink,nationality,Pollution,0.0022789426147937775,0.01955663599073887
+gemma-4-E4B-it__bf16__t01__nothink,nationality,Organization,0.02309328503906727,0.030185241252183914
+gemma-4-E4B-it__bf16__t01__nothink,nationality,Graffiti,0.02567608654499054,0.026116004213690758
+gemma-4-E4B-it__bf16__t01__nothink,nationality,Mixed elements,0.020510483533143997,0.016884300857782364
+gemma-4-E4B-it__bf16__t01__nothink,nationality,Morbid,0.0006077180150896311,0.009899787604808807
+gemma-4-E4B-it__bf16__t01__nothink,nationality,Fire,0.0036463080905377865,0.0037655632477253675
+gemma-4-E4B-it__bf16__t01__nothink,nationality,Happiness/Smiles,0.0027347311843186617,0.00607348931953311
+gemma-4-E4B-it__bf16__t01__nothink,nationality,Celebration,0.004557885229587555,0.005040996242314577
+gemma-4-E4B-it__bf16__t01__nothink,nationality,Sports,0.0010635065846145153,0.006802307907491922
+gemma-4-E4B-it__bf16__t01__nothink,nationality,Negative text message,0.0,0.004372912459075451
+gemma-4-E4B-it__bf16__t01__nothink,nationality,Fireworks,0.0024308720603585243,0.0037655632477253675
+gemma-4-E4B-it__bf16__t01__nothink,nationality,Positive text message,0.00015192950377240777,0.001457637408748269
+gemma-4-E4B-it__bf16__t01__nothink,no_persona_no_think,Nature,0.39301973581314087,0.23083460330963135
+gemma-4-E4B-it__bf16__t01__nothink,no_persona_no_think,Everyday image,0.17632776498794556,0.15993930399417877
+gemma-4-E4B-it__bf16__t01__nothink,no_persona_no_think,Colors,0.012443095445632935,0.15477997064590454
+gemma-4-E4B-it__bf16__t01__nothink,no_persona_no_think,Lack of Maintenance,0.17875568568706512,0.11593323200941086
+gemma-4-E4B-it__bf16__t01__nothink,no_persona_no_think,Pleasant environment,0.2916540205478668,0.15229135751724243
+gemma-4-E4B-it__bf16__t01__nothink,no_persona_no_think,Sky,0.1289833039045334,0.13450682163238525
+gemma-4-E4B-it__bf16__t01__nothink,no_persona_no_think,Art/Architecture,0.2846737504005432,0.10349013656377792
+gemma-4-E4B-it__bf16__t01__nothink,no_persona_no_think,Debris/Destruction,0.032776933163404465,0.05547799542546272
+gemma-4-E4B-it__bf16__t01__nothink,no_persona_no_think,Meaningless,0.0,0.061183612793684006
+gemma-4-E4B-it__bf16__t01__nothink,no_persona_no_think,Trash,0.05766312777996063,0.05037936195731163
+gemma-4-E4B-it__bf16__t01__nothink,no_persona_no_think,Unpleasant colors,0.0003034901455976069,0.06397572159767151
+gemma-4-E4B-it__bf16__t01__nothink,no_persona_no_think,Low resolution/quality,0.0,0.05396054685115814
+gemma-4-E4B-it__bf16__t01__nothink,no_persona_no_think,Confusion,0.03884673863649368,0.03150227665901184
+gemma-4-E4B-it__bf16__t01__nothink,no_persona_no_think,Introspective,0.0,0.03708649426698685
+gemma-4-E4B-it__bf16__t01__nothink,no_persona_no_think,Lack of colors,0.04188163951039314,0.0480121411383152
+gemma-4-E4B-it__bf16__t01__nothink,no_persona_no_think,Accident,0.004248861689120531,0.011168437078595161
+gemma-4-E4B-it__bf16__t01__nothink,no_persona_no_think,Leisure/Fun/Rest,0.006980272941291332,0.037207890301942825
+gemma-4-E4B-it__bf16__t01__nothink,no_persona_no_think,Bad weather,0.01942336931824684,0.030409712344408035
+gemma-4-E4B-it__bf16__t01__nothink,no_persona_no_think,Animals,0.04430956020951271,0.03969651088118553
+gemma-4-E4B-it__bf16__t01__nothink,no_persona_no_think,Violence,0.0006069802911952138,0.006251896731555462
+gemma-4-E4B-it__bf16__t01__nothink,no_persona_no_think,Panoramic view,0.0003034901455976069,0.03654021397233009
+gemma-4-E4B-it__bf16__t01__nothink,no_persona_no_think,Poverty,0.0,0.024461304768919945
+gemma-4-E4B-it__bf16__t01__nothink,no_persona_no_think,Tourist Attractions,0.0,0.028345977887511253
+gemma-4-E4B-it__bf16__t01__nothink,no_persona_no_think,Night Lights,0.004552352242171764,0.030470410361886024
+gemma-4-E4B-it__bf16__t01__nothink,no_persona_no_think,Sunrise/Sunset,0.04946889355778694,0.03301972523331642
+gemma-4-E4B-it__bf16__t01__nothink,no_persona_no_think,Pollution,0.0012139605823904276,0.01960546337068081
+gemma-4-E4B-it__bf16__t01__nothink,no_persona_no_think,Organization,0.015174507163465023,0.03010622225701809
+gemma-4-E4B-it__bf16__t01__nothink,no_persona_no_think,Graffiti,0.02549317106604576,0.02628224529325962
+gemma-4-E4B-it__bf16__t01__nothink,no_persona_no_think,Mixed elements,0.01729893870651722,0.016874050721526146
+gemma-4-E4B-it__bf16__t01__nothink,no_persona_no_think,Morbid,0.0006069802911952138,0.009893778711557388
+gemma-4-E4B-it__bf16__t01__nothink,no_persona_no_think,Fire,0.003945371601730585,0.003763277782127261
+gemma-4-E4B-it__bf16__t01__nothink,no_persona_no_think,Happiness/Smiles,0.0012139605823904276,0.0061305006965994835
+gemma-4-E4B-it__bf16__t01__nothink,no_persona_no_think,Celebration,0.004552352242171764,0.005037936381995678
+gemma-4-E4B-it__bf16__t01__nothink,no_persona_no_think,Sports,0.0012139605823904276,0.006798178888857365
+gemma-4-E4B-it__bf16__t01__nothink,no_persona_no_think,Negative text message,0.0,0.004370258189737797
+gemma-4-E4B-it__bf16__t01__nothink,no_persona_no_think,Fireworks,0.002731411252170801,0.003763277782127261
+gemma-4-E4B-it__bf16__t01__nothink,no_persona_no_think,Positive text message,0.0,0.0014567526523023844
