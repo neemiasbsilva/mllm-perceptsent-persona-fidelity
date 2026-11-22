@@ -1,0 +1,126 @@
+{
+  "n_images": 50,
+  "human": {
+    "n_annotations": 250,
+    "n_images": 50,
+    "Negative": 0.20400000000000001,
+    "SlightlyNegative": 0.21599999999999994,
+    "Neutral": 0.21200000000000008,
+    "SlightlyPositive": 0.168,
+    "Positive": 0.20000000000000004,
+    "extreme": 0.40399999999999997,
+    "extreme_lo": 0.32,
+    "extreme_hi": 0.4840999999999995,
+    "neutral": 0.21200000000000008,
+    "mean_score": -0.05599999999999988,
+    "tags_per_annotation": 1.824
+  },
+  "running": [
+    {
+      "model": "google/gemma-4-E4B-it",
+      "arm": "temperature 0.7",
+      "run": "gemma-4-E4B-it__bf16__t07__nothink",
+      "condition": "profiles"
+    }
+  ],
+  "arms": [
+    {
+      "model": "Qwen/Qwen3-VL-8B-Instruct",
+      "arm": "workshop corpus, Ollama",
+      "kind": "corpus",
+      "run": "qwen3-vl-8b_ollama",
+      "checkpoint": null
+    },
+    {
+      "model": "Qwen/Qwen3-VL-8B-Instruct",
+      "arm": "reference",
+      "kind": "reference",
+      "run": "Qwen3-VL-8B-Instruct__bf16__t01__nothink",
+      "checkpoint": "Qwen/Qwen3-VL-8B-Instruct"
+    },
+    {
+      "model": "Qwen/Qwen3-VL-8B-Instruct",
+      "arm": "reasoning",
+      "kind": "arm",
+      "run": "Qwen3-VL-8B-Thinking__bf16__t01__think",
+      "checkpoint": "Qwen/Qwen3-VL-8B-Thinking"
+    },
+    {
+      "model": "Qwen/Qwen3-VL-8B-Instruct",
+      "arm": "4-bit weights",
+      "kind": "arm",
+      "run": "Qwen3-VL-8B-Instruct__4bit__t01__nothink",
+      "checkpoint": "Qwen/Qwen3-VL-8B-Instruct"
+    },
+    {
+      "model": "Qwen/Qwen3-VL-8B-Instruct",
+      "arm": "temperature 0",
+      "kind": "arm",
+      "run": "Qwen3-VL-8B-Instruct__bf16__t00__nothink",
+      "checkpoint": "Qwen/Qwen3-VL-8B-Instruct"
+    },
+    {
+      "model": "Qwen/Qwen3-VL-8B-Instruct",
+      "arm": "temperature 0.7",
+      "kind": "arm",
+      "run": "Qwen3-VL-8B-Instruct__bf16__t07__nothink",
+      "checkpoint": "Qwen/Qwen3-VL-8B-Instruct"
+    },
+    {
+      "model": "Qwen/Qwen3-VL-8B-Instruct",
+      "arm": "no example in the prompt",
+      "kind": "arm",
+      "run": "Qwen3-VL-8B-Instruct__bf16__t01__nothink__no_example",
+      "checkpoint": "Qwen/Qwen3-VL-8B-Instruct"
+    },
+    {
+      "model": "Qwen/Qwen3-VL-8B-Instruct",
+      "arm": "shuffled vocabulary",
+      "kind": "arm",
+      "run": "Qwen3-VL-8B-Instruct__bf16__t01__nothink__shuffled_vocab",
+      "checkpoint": "Qwen/Qwen3-VL-8B-Instruct"
+    },
+    {
+      "model": "google/gemma-4-E4B-it",
+      "arm": "earlier corpus, transformers",
+      "kind": "corpus",
+      "run": "gemma-4-E4B_transformers",
+      "checkpoint": null
+    },
+    {
+      "model": "google/gemma-4-E4B-it",
+      "arm": "reference",
+      "kind": "reference",
+      "run": "gemma-4-E4B-it__bf16__t01__nothink",
+      "checkpoint": "google/gemma-4-E4B-it"
+    },
+    {
+      "model": "google/gemma-4-E4B-it",
+      "arm": "reasoning",
+      "kind": "arm",
+      "run": "gemma-4-E4B-it__bf16__t01__think",
+      "checkpoint": "google/gemma-4-E4B-it"
+    },
+    {
+      "model": "google/gemma-4-E4B-it",
+      "arm": "4-bit weights",
+      "kind": "arm",
+      "run": "gemma-4-E4B-it__4bit__t01__nothink",
+      "checkpoint": "google/gemma-4-E4B-it"
+    },
+    {
+      "model": "google/gemma-4-E4B-it",
+      "arm": "temperature 0",
+      "kind": "arm",
+      "run": "gemma-4-E4B-it__bf16__t00__nothink",
+      "checkpoint": "google/gemma-4-E4B-it"
+    },
+    {
+      "model": "google/gemma-4-E4B-it",
+      "arm": "temperature 0.7",
+      "kind": "arm",
+      "run": "gemma-4-E4B-it__bf16__t07__nothink",
+      "checkpoint": "google/gemma-4-E4B-it"
+    }
+  ]
+}
