@@ -15,18 +15,11 @@
     "mean_score": -0.05599999999999988,
     "tags_per_annotation": 1.824
   },
-  "running": [
-    {
-      "model": "google/gemma-4-E4B-it",
-      "arm": "temperature 0.7",
-      "run": "gemma-4-E4B-it__bf16__t07__nothink",
-      "condition": "profiles"
-    }
-  ],
+  "running": [],
   "arms": [
     {
       "model": "Qwen/Qwen3-VL-8B-Instruct",
-      "arm": "workshop corpus, Ollama",
+      "arm": "earlier corpus, Ollama",
       "kind": "corpus",
       "run": "qwen3-vl-8b_ollama",
       "checkpoint": null
@@ -120,6 +113,13 @@
       "arm": "temperature 0.7",
       "kind": "arm",
       "run": "gemma-4-E4B-it__bf16__t07__nothink",
+      "checkpoint": "google/gemma-4-E4B-it"
+    },
+    {
+      "model": "google/gemma-4-E4B-it",
+      "arm": "no example in the prompt",
+      "kind": "arm",
+      "run": "gemma-4-E4B-it__bf16__t01__nothink__no_example",
       "checkpoint": "google/gemma-4-E4B-it"
     }
   ]
