@@ -157,33 +157,62 @@ def read_json(path: Path) -> dict:
 
 def group_labels(summary: dict, path: Path | None = None):
     plt.rcParams.update(STYLE)
-    groups = summary["sentiment"]["groups"]
-    fig, ax = plt.subplots(figsize=(WIDTH * 0.62, 2.0))
+    groups, labels = summary["sentiment"]["groups"], summary["sentiment"]["by_label"]
+    fig, (top, low) = plt.subplots(2, 1, figsize=(WIDTH * 0.62, 2.75), sharex=True,
+                                   gridspec_kw={"height_ratios": [2.2, 1], "hspace": 0.16})
     x = np.arange(len(SENTIMENT_ORDER))
-    width = 0.38
-    for offset, group in ((-0.2, BR), (0.2, NON_BR)):
-        shares = np.array([groups[group]["distribution"][label] for label in SENTIMENT_ORDER])
+    width = 0.34
+    for offset, group in ((-0.19, BR), (0.19, NON_BR)):
         color = GROUP_COLORS[group]
-        ax.bar(x + offset, shares, width, color=color, alpha=0.55, linewidth=0)
-        ax.bar(x + offset, shares, width, fill=False, edgecolor=deepen(color), linewidth=0.45 * LINE)
-        for position, share in zip(x + offset, shares, strict=True):
-            ax.text(position, share + 0.006, percent(share), ha="center", va="bottom",
-                    fontsize=5.5, color=INK)
-    top = max(max(groups[g]["distribution"].values()) for g in (BR, NON_BR)) * 1.32
+        entries = [labels[label]["groups"][group] for label in SENTIMENT_ORDER]
+        shares = np.array([100 * entry["share"] for entry in entries])
+        top.bar(x + offset, shares, width, color=color, alpha=0.55, linewidth=0)
+        top.bar(x + offset, shares, width, fill=False, edgecolor=deepen(color),
+                linewidth=0.45 * LINE)
+        for position, entry in zip(x + offset, entries, strict=True):
+            top.plot([position, position], [100 * entry["ci_images"][0], 100 * entry["ci_images"][1]],
+                     color=deepen(color, 0.55), linewidth=0.6 * LINE, solid_capstyle="butt")
     for row, group in enumerate((BR, NON_BR)):
-        info = groups[group]
-        y = top * (0.97 - 0.1 * row)
-        ax.add_patch(plt.Rectangle((-0.48, y - top * 0.028), 0.14, top * 0.05,
-                                   color=GROUP_COLORS[group], linewidth=0))
-        ax.text(-0.28, y, f"{GROUP_NAMES[group]}", ha="left", va="center", fontsize=6.3,
-                fontweight="bold", color=INK)
-        ax.text(1.5, y, f"mean {signed(info['mean_score'])}   {info['n_ratings']:,} ratings, "
-                f"{info['n_annotator_ids']} IDs", ha="left", va="center", fontsize=6, color=INK_MUTED)
-    ax.set_xticks(x, [LABEL_NAMES[label] for label in SENTIMENT_ORDER])
-    ax.set_xlim(-0.55, len(x) - 0.45)
-    ax.set_ylim(0, top)
-    ax.set_yticks([])
-    bare(ax, keep_bottom=True)
+        info, y = groups[group], 1.2 - 0.11 * row
+        top.add_patch(plt.Rectangle((0.0, y - 0.03), 0.028, 0.06, color=GROUP_COLORS[group],
+                                    linewidth=0, transform=top.transAxes, clip_on=False))
+        top.text(0.045, y, GROUP_NAMES[group], ha="left", va="center", fontsize=6.3,
+                 fontweight="bold", color=INK, transform=top.transAxes)
+        top.text(0.4, y, f"{info['n_ratings']:,} ratings, {info['n_annotator_ids']} IDs, "
+                 f"mean {signed(info['mean_score'])}", ha="left", va="center", fontsize=6,
+                 color=INK_MUTED, transform=top.transAxes)
+    top.set_ylim(0, 30)
+    top.set_yticks([0, 10, 20, 30])
+    top.yaxis.set_major_formatter(plt.FuncFormatter(lambda value, _: f"{value:.0f}%"))
+    top.set_ylabel("Share of ratings", fontsize=6.2, labelpad=3)
+    top.grid(axis="y", color=FILL, linewidth=0.3 * LINE)
+    top.set_axisbelow(True)
+    bare(top, keep_bottom=True)
+    reach = 0.0
+    for position, label in zip(x, SENTIMENT_ORDER, strict=True):
+        entry = labels[label]
+        band, line = [100 * v for v in entry["ci_annotators"]], [100 * v for v in entry["ci_images"]]
+        reach = max(reach, *(abs(v) for v in band))
+        low.plot([position, position], band, color=FILL, linewidth=2.6 * LINE,
+                 solid_capstyle="round", zorder=1)
+        low.plot([position, position], line, color=INK, linewidth=0.55 * LINE, zorder=2)
+        low.plot([position], [100 * entry["gap"]], "o", markersize=3.2, color=INK, zorder=3)
+        low.text(position, band[1] + 0.9, signed(100 * entry["gap"], 1), ha="center",
+                 va="bottom", fontsize=5.6, color=INK_MUTED)
+    zero_line(low, vertical=False)
+    low.set_ylim(-reach * 1.12, reach * 1.5)
+    low.set_yticks([-5, 0, 5])
+    low.yaxis.set_major_formatter(plt.FuncFormatter(lambda value, _: axis_number(value, 0)))
+    low.set_ylabel("BR minus non-BR,\npercentage points", fontsize=6.2, labelpad=3)
+    low.set_xticks(x, [LABEL_NAMES[label] for label in SENTIMENT_ORDER])
+    low.set_xlim(-0.55, len(x) - 0.45)
+    bare(low, keep_bottom=True)
+    handles = [Line2D([], [], color=INK, linewidth=0.55 * LINE, marker="o", markersize=3,
+                      label="95% interval resampling images"),
+               Line2D([], [], color=FILL, linewidth=2.6 * LINE, label="resampling annotators")]
+    low.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, -0.32), ncol=2,
+               frameon=False, fontsize=5.8, handlelength=2.2, columnspacing=1.4)
+    fig.align_ylabels((top, low))
     if path is not None:
         save(fig, path)
     return fig
