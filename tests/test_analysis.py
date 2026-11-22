@@ -14,9 +14,11 @@ from perceptsent import (
     image_sets,
     per_image,
     perceptions,
+    population,
     serving_setup,
     stats,
     tags,
+    texts,
 )
 from perceptsent.data import ROOT as DATA_ROOT
 from perceptsent.data import SENTIMENT_ORDER, SENTIMENT_SCORE, rating_band, repo_path
@@ -72,6 +74,22 @@ def test_nemd_by_row_matches_nemd():
     rng = np.random.default_rng(4)
     p, q = rng.dirichlet(np.ones(5), 6), rng.dirichlet(np.ones(5), 6)
     assert stats.nemd_rows(p, q) == pytest.approx([stats.nemd(a, b) for a, b in zip(p, q)])
+
+
+def test_jaccard_overlap_of_tag_sets_and_of_tick_rates():
+    assert stats.jaccard([1, 1, 0], [1, 0, 0]) == pytest.approx(0.5)
+    assert stats.jaccard([1, 1, 0], [1, 1, 0]) == pytest.approx(1.0)
+    assert stats.jaccard([1, 0, 0], [0, 1, 0]) == 0.0
+    assert stats.jaccard([0, 0, 0], [0, 0, 0]) == 0.0
+    assert stats.jaccard([0.5, 0.5], [1.0, 0.0]) == pytest.approx(1 / 3)
+    rows = stats.jaccard_rows(np.array([[1.0, 1.0], [1.0, 0.0]]), np.array([[1.0, 0.0], [0.0, 1.0]]))
+    assert rows.tolist() == [0.5, 0.0]
+
+
+def test_rank_correlation_is_undefined_for_a_constant_series():
+    assert stats.spearman([1, 2, 3], [10, 20, 30]) == pytest.approx(1.0)
+    assert stats.spearman([1, 2, 3], [3, 2, 1]) == pytest.approx(-1.0)
+    assert np.isnan(stats.spearman([1, 1, 1], [1, 2, 3]))
 
 
 def test_score_distribution_and_expected_score():
@@ -429,6 +447,90 @@ def test_perception_difference_reads_direction_and_size():
     assert close["counterpart", BR] < close["BR persona", BR]
 
 
+LADDER = np.array([
+    [0.8, 0.2, 0.0, 0.0, 0.0],
+    [0.2, 0.6, 0.2, 0.0, 0.0],
+    [0.0, 0.2, 0.6, 0.2, 0.0],
+    [0.0, 0.0, 0.2, 0.6, 0.2],
+    [0.0, 0.0, 0.0, 0.2, 0.8],
+])
+
+
+def test_population_fidelity_reads_accuracy_adaptability_and_structure():
+    same = population.fidelity_score(LADDER, LADDER)
+    assert [same[name] for name in population.MEASURES] == pytest.approx([1.0, 1.0, 1.0, 1.0])
+    squeezed = population.fidelity_score(LADDER, 0.5 * LADDER + 0.5 * LADDER.mean(axis=0))
+    assert squeezed["ratio"] == pytest.approx(0.5) and squeezed["adaptability"] == pytest.approx(0.5)
+    assert squeezed["binding"] == "adaptability" and squeezed["structure"] > 0.95
+    assert squeezed["pfs"] == pytest.approx(
+        (squeezed["accuracy"] * squeezed["adaptability"] * squeezed["structure"]) ** (1 / 3))
+    stretched = population.fidelity_score(0.5 * LADDER + 0.5 * LADDER.mean(axis=0), LADDER)
+    assert stretched["ratio"] == pytest.approx(2.0)
+    assert stretched["adaptability"] == pytest.approx(0.5)
+
+
+def test_population_fidelity_is_zero_for_a_flat_or_a_reversed_population():
+    flat = population.fidelity_score(LADDER, np.tile(LADDER.mean(axis=0), (5, 1)))
+    assert flat["adaptability"] == 0.0 and flat["structure"] == 0.0 and flat["pfs"] == 0.0
+    turned = population.fidelity_score(LADDER, LADDER[::-1])
+    assert turned["rho"] == pytest.approx(1.0) and turned["orientation"] == pytest.approx(-1.0)
+    assert turned["structure"] == 0.0 and turned["pfs"] == 0.0 and turned["binding"] == "structure"
+    two = population.fidelity_score(LADDER[:2], LADDER[:2])
+    assert two["adaptability"] == pytest.approx(1.0) and np.isnan(two["structure"])
+    assert np.isnan(two["pfs"])
+
+
+def test_a_cell_is_one_group_on_the_images_the_other_group_gave_a_label():
+    ratings = pd.DataFrame({
+        "image_id": ["a", "a", "a", "a", "b", "b", "b", "b"],
+        "group": [BR, BR, NON_BR, NON_BR, BR, BR, NON_BR, NON_BR],
+        "score": [-2, -2, -2, 0, 2, 2, 2, 2],
+    })
+    onehot = np.eye(5)[ratings["score"].to_numpy() + 2]
+    images = population.rated_by_both(ratings)
+    assert images.tolist() == ["a", "b"]
+    strata = population.group_vectors(ratings, onehot, NON_BR, images)
+    cells = population.conditional_cells(strata, population.group_vectors(ratings, onehot, BR, images))
+    assert cells[0].tolist() == [1, 0, 0, 0, 0] and cells[2].tolist() == [1, 0, 0, 0, 0]
+    assert cells[4].tolist() == [0, 0, 0, 0, 1] and np.isnan(cells[1]).all()
+    held_out = population.held_out_cells(ratings, NON_BR, images)
+    reference = population.held_out_reference(strata, held_out)
+    assert reference[0].tolist() == [0, 0, 1, 0, 0] and reference[2].tolist() == [1, 0, 0, 0, 0]
+    assert reference[4].tolist() == [0, 0, 0, 0, 1]
+    doubled = population.conditional_cells(strata, onehot[[0, 4]], np.array([2.0, 0.0]))
+    assert doubled[0].tolist() == [1, 0, 0, 0, 0] and np.isnan(doubled[4]).all()
+
+
+def test_personas_named_after_their_group_score_above_the_same_personas_swapped():
+    ratings = make_ratings(n_images=120, br_shift=1)
+    frames = nationality_frames(ratings)
+    frames[fidelity.NO_PERSONA] = make_annotations(
+        {image: 0 for image in ratings["image_id"].unique()}, "np_r01", probs=True)
+    tables = {name: fidelity.model_distributions(frame) for name, frame in frames.items()}
+    own = {BR: "BR persona", NON_BR: "counterpart"}
+    result = population.population_fidelity(ratings, tables, own, n_boot=30)
+    assert result["n_images"] == 120
+    scores = result["scores"].set_index(["scope", "population"])
+    assert scores.loc[(population.BOTH, population.MATCHED), "pfs"] == pytest.approx(1.0)
+    assert scores.loc[(population.BOTH, population.SWAPPED), "accuracy"] == pytest.approx(0.75)
+    assert scores.loc[(population.BOTH, fidelity.NO_PERSONA), "pfs"] == 0.0
+    assert scores.loc[(BR, "BR persona"), "pfs"] == pytest.approx(1.0)
+    assert scores.loc[(BR, "counterpart"), "accuracy"] == pytest.approx(0.75)
+    assert scores.loc[(BR, population.OTHER_GROUP), "accuracy"] == pytest.approx(0.75)
+    assert {"pfs_lo", "pfs_hi", "ratio", "rho", "centre", "binding"} <= set(scores.columns)
+    contrasts = result["contrasts"]
+    pfs = contrasts[(contrasts["measure"] == "pfs") & (contrasts["scope"] == population.BOTH)]
+    pfs = pfs.set_index("against")["difference"]
+    assert pfs[population.SWAPPED] > 0 and pfs[fidelity.NO_PERSONA] == pytest.approx(1.0)
+    cells = result["cells"]
+    assert set(cells["population"]) == {
+        population.ANNOTATORS, population.OTHER_GROUP, "BR persona", "counterpart",
+        fidelity.NO_PERSONA}
+    survey = cells[(cells["population"] == population.ANNOTATORS) & (cells["group"] == BR)]
+    assert survey.set_index("stratum")["mean_score"].to_dict() == pytest.approx(
+        {"SlightlyNegative": 0.0, "Neutral": 1.0, "SlightlyPositive": 2.0})
+
+
 def nationality_frames(ratings: pd.DataFrame) -> dict[str, pd.DataFrame]:
     return {
         "BR persona": make_annotations(scores_of(ratings, BR), "nat-br", ("Nature", "Colors"),
@@ -626,12 +728,149 @@ def test_fidelity_script_on_a_synthetic_run(tmp_path):
     written = {path.name for path in target.iterdir()}
     assert written == {
         "closeness_sentiment.csv", "closeness_perceptions.csv", "closeness_per_image.csv",
-        "closeness_contrasts.csv", "label_mix.csv", "perception_gaps.csv", "report.md",
-        "summary.json"}
+        "closeness_contrasts.csv", "label_mix.csv", "perception_gaps.csv",
+        "population_fidelity.csv", "population_contrasts.csv", "population_cells.csv",
+        "report.md", "summary.json"}
+    scores = pd.read_csv(target / "population_fidelity.csv")
+    assert set(scores["source"]) == {"scored", "generated"}
+    assert set(scores["scope"]) == {population.BOTH, BR, NON_BR}
+    assert "## Population fidelity" in report and "the two personas, swapped" in report
     assert json.loads((target / "summary.json").read_text())["model"] == "arm"
     combined = script._combined_report({"arm": result})
     assert "| arm | BR persona |" in combined and "| arm | one rater |" in combined
+    assert "| arm | generated labels | the two personas |" in combined
     assert script.analyse_run(tmp_path, ratings, personas, 10, 1) is None
+
+
+WORDS = ("street", "building", "trees", "abandoned", "pleasant", "rua", "prédio", "abandonado")
+
+
+def word_encoder(batch: list[str]) -> np.ndarray:
+    rows = np.array([[float(word in text.lower()) for word in WORDS] for text in batch])
+    norms = np.linalg.norm(rows, axis=1, keepdims=True)
+    return rows / np.where(norms > 0, norms, 1.0)
+
+
+def with_texts(frame: pd.DataFrame, captions: list[str], justifications: list[str]) -> pd.DataFrame:
+    return frame.assign(caption=captions, justification=justifications)
+
+
+def text_frames() -> dict[str, pd.DataFrame]:
+    images = {f"img{i}": 0 for i in range(4)}
+    captions = ["A street with trees.", "An abandoned building.", "A street.", "A building."]
+    english = ["It looks like a pleasant street.", "It is an abandoned building.",
+               "The street is pleasant.", "The building looks abandoned."]
+    portuguese = ["Parece uma rua que não tem nada.", *english[1:]]
+    return {
+        "Brazilian persona": with_texts(
+            make_annotations(images, "nat-br", ("Nature", "Colors")), captions, portuguese),
+        "American persona": with_texts(
+            make_annotations({**images, "img3": 1}, "nat-cp", ("Nature",)), captions, english),
+        fidelity.NO_PERSONA: with_texts(
+            make_annotations(images, "np_r01", ("Abandoned",)), captions[::-1], english[::-1]),
+    }
+
+
+def test_the_language_of_a_text_is_read_from_its_function_words():
+    assert texts.language("It looks like an abandoned place that nobody cares about.") == texts.ENGLISH
+    assert texts.language("Parece um lugar abandonado, que ninguém cuida mais.") == texts.PORTUGUESE
+    assert texts.language("") == texts.NO_WORDS and texts.language(None) == texts.NO_WORDS
+    assert texts.names_a_nation("As a Brazilian, I miss the beach.")
+    assert texts.names_a_nation("Typical of the United States.")
+    assert not texts.names_a_nation("A quiet street with trees.")
+
+
+def test_embeddings_are_kept_until_the_texts_or_the_encoder_change(tmp_path):
+    calls = []
+
+    def encoder(batch: list[str]) -> np.ndarray:
+        calls.append(list(batch))
+        return np.ones((len(batch), 3))
+
+    cache = tmp_path / "cache" / "caption.npy"
+    first = texts.embed(["a", "b"], encoder, "one", cache)
+    again = texts.embed(["a", "b"], encoder, "one", cache)
+    assert first.shape == (2, 3) and again.tolist() == first.tolist() and len(calls) == 1
+    texts.embed(["a", "c"], encoder, "one", cache)
+    texts.embed(["a", "c"], encoder, "two", cache)
+    assert len(calls) == 3
+    assert texts.embed(["a"], encoder, "one").shape == (1, 3) and len(calls) == 4
+
+
+def test_two_conditions_are_compared_on_the_label_the_tags_and_the_two_texts():
+    frames = text_frames()
+    images = pd.Index(sorted(frames[fidelity.NO_PERSONA]["image_id"]))
+    aligned = {name: texts.by_image(frame, images) for name, frame in frames.items()}
+    embeddings = {(name, field): word_encoder(frame[field].tolist())
+                  for name, frame in aligned.items() for field in texts.FIELDS}
+    pairs = texts.pair_similarity(aligned, embeddings)
+    assert len(pairs) == 12 and set(pairs["first"]) == {"Brazilian persona", "American persona"}
+    table = texts.similarity_table(pairs, n_boot=50).set_index(
+        ["first", "second", "subset", "modality"])
+    personas = ("Brazilian persona", "American persona")
+    assert table.loc[(*personas, texts.EVERY_IMAGE, texts.LABEL), "similarity"] == pytest.approx(0.75)
+    assert table.loc[(*personas, texts.EVERY_IMAGE, texts.TAGS), "similarity"] == pytest.approx(0.5)
+    assert table.loc[(*personas, texts.EVERY_IMAGE, texts.FORM), "similarity"] == pytest.approx(0.5)
+    assert table.loc[(*personas, texts.EVERY_IMAGE, "caption"), "similarity"] == pytest.approx(1.0)
+    assert table.loc[(*personas, texts.EVERY_IMAGE, "justification"), "similarity"] == pytest.approx(0.75)
+    assert table.loc[(*personas, texts.BOTH_ENGLISH, "justification"), "similarity"] == pytest.approx(1.0)
+    assert table.loc[(*personas, texts.BOTH_ENGLISH, "justification"), "n_images"] == 3
+    bare = ("Brazilian persona", fidelity.NO_PERSONA)
+    assert table.loc[(*bare, texts.EVERY_IMAGE, texts.TAGS), "similarity"] == 0.0
+    modality = texts.modality_contrasts(pairs, n_boot=50).set_index(["first", "second", "subset"])
+    assert modality.loc[(*personas, texts.EVERY_IMAGE), "difference"] == pytest.approx(-0.25)
+    between = texts.pair_contrasts(pairs, personas, n_boot=50).set_index(["subset", "modality"])
+    assert between.loc[(texts.EVERY_IMAGE, texts.TAGS), "difference"] == pytest.approx(0.5)
+    assert between.loc[(texts.EVERY_IMAGE, "caption"), "difference"] > 0
+    spoken = texts.language_table(frames).set_index(["condition", "field"])
+    assert spoken.loc[("Brazilian persona", "justification"), "portuguese"] == pytest.approx(0.25)
+    assert spoken.loc[("Brazilian persona", "caption"), "portuguese"] == 0.0
+    assert spoken.loc[("American persona", "justification"), "portuguese"] == 0.0
+
+
+def write_text_run(run_dir: Path) -> None:
+    run_dir.mkdir(parents=True, exist_ok=True)
+    frames = text_frames()
+    lines = {"annotations_nationality.jsonl": [], "annotations_no_persona_no_think.jsonl": []}
+    for name, frame in frames.items():
+        target = ("annotations_no_persona_no_think.jsonl" if name == fidelity.NO_PERSONA
+                  else "annotations_nationality.jsonl")
+        for _, row in frame.iterrows():
+            lines[target].append(json.dumps({
+                "annotation_id": row["annotation_id"], "persona_id": row["persona_id"],
+                "image_id": row["image_id"], "condition": row["condition"],
+                "raw_demographics": {"nationality": name.split()[0]},
+                "predicted_sentiment": row["sentiment"],
+                "predicted_perceptions": list(row["perceptions"]),
+                "caption": row["caption"], "justification": row["justification"],
+            }))
+    for name, rows in lines.items():
+        (run_dir / name).write_text("\n".join(rows) + "\n", encoding="utf-8")
+
+
+def test_texts_script_on_a_synthetic_run(tmp_path):
+    script = load_script("analyze_texts")
+    run_dir = tmp_path / "run"
+    write_text_run(run_dir)
+    personas = fidelity.persona_groups(ROOT / "data" / "personas" / "nationality.jsonl")
+    encoders = {"first": word_encoder, "second": word_encoder}
+    result = script.analyse_run(run_dir, personas, encoders, tmp_path / "cache", 30, 1)
+    assert result["names"] == {BR: "Brazilian persona", NON_BR: "American persona"}
+    assert result["n_images"] == 4 and result["encoders"] == ["first", "second"]
+    similarity = result["similarity"]
+    assert set(similarity[similarity["encoder"] == "second"]["modality"]) == set(texts.FIELDS)
+    assert set(similarity[similarity["encoder"] == "first"]["modality"]) == set(texts.MODALITIES)
+    assert (tmp_path / "cache" / "run" / "first" / "Brazilian_persona_caption.npy").exists()
+    report = script._report("run", result)
+    assert "## Language" in report and "BR persona and counterpart" in report
+    assert "| BR persona | justification | 25.0% |" in report
+    target = tmp_path / "texts" / "run"
+    assert script.write_run(target, "run", result) == report
+    assert {path.name for path in target.iterdir()} == {
+        "similarity.csv", "contrasts.csv", "language.csv", "report.md", "summary.json"}
+    combined = script._combined_report({"run": result})
+    assert "| run | BR persona and counterpart | all images | `first` |" in combined
+    assert script.analyse_run(tmp_path, personas, encoders, None, 10, 1) is None
 
 
 def test_a_model_whose_labels_drift_from_its_probabilities_is_flagged():
@@ -751,7 +990,7 @@ def serving_runs(tmp_path: Path) -> tuple[list[dict], list[str]]:
 def test_serving_setup_arms_are_found_named_and_ordered(tmp_path):
     arms, _ = serving_runs(tmp_path)
     assert [(arm["arm"], arm["kind"]) for arm in arms] == [
-        ("workshop corpus, Ollama", "corpus"), ("reference", "reference"),
+        ("earlier corpus, Ollama", "corpus"), ("reference", "reference"),
         ("reasoning", "arm"), ("temperature 0", "arm")]
     assert {arm["model"] for arm in arms} == {"Qwen/Qwen3-VL-8B-Instruct"}
     assert arms[2]["checkpoint"] == "Qwen/Qwen3-VL-8B-Thinking"
@@ -761,8 +1000,8 @@ def test_every_arm_is_set_against_the_corpus_and_the_reference_on_the_same_image
     arms, images = serving_runs(tmp_path)
     table = serving_setup.arm_table(arms, images, n_boot=100).set_index(["arm", "condition"])
     profiles, bare = serving_setup.PROFILES, serving_setup.NO_PERSONA
-    assert table.loc[("workshop corpus, Ollama", profiles), "extreme"] == pytest.approx(0.4)
-    assert table.loc[("workshop corpus, Ollama", profiles), "income_contrast"] == pytest.approx(-1.0)
+    assert table.loc[("earlier corpus, Ollama", profiles), "extreme"] == pytest.approx(0.4)
+    assert table.loc[("earlier corpus, Ollama", profiles), "income_contrast"] == pytest.approx(-1.0)
     assert table.loc[("reasoning", profiles), "extreme"] == pytest.approx(0.8)
     assert table.loc[("reasoning", profiles), "extreme_minus_corpus"] == pytest.approx(0.4)
     assert table.loc[("reasoning", profiles), "income_contrast"] == pytest.approx(0.0)
@@ -773,7 +1012,7 @@ def test_every_arm_is_set_against_the_corpus_and_the_reference_on_the_same_image
     cold = table.loc[("temperature 0", profiles)]
     assert cold["n_images"] == 6 and not cold["finished"]
     assert table.loc[("reasoning", profiles), "finished"]
-    assert table.loc[("workshop corpus, Ollama", profiles), "finished"]
+    assert table.loc[("earlier corpus, Ollama", profiles), "finished"]
     assert table.loc[("reasoning", profiles), list(SENTIMENT_ORDER)].sum() == pytest.approx(1.0)
 
 

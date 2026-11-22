@@ -31,7 +31,7 @@ REFERENCE_SETTINGS = {
 }
 BASE_MODELS = {"Qwen/Qwen3-VL-8B-Thinking": "Qwen/Qwen3-VL-8B-Instruct"}
 CORPORA = {
-    "Qwen/Qwen3-VL-8B-Instruct": ("qwen3-vl-8b_ollama", "workshop corpus, Ollama"),
+    "Qwen/Qwen3-VL-8B-Instruct": ("qwen3-vl-8b_ollama", "earlier corpus, Ollama"),
     "google/gemma-4-E4B-it": ("gemma-4-E4B_transformers", "earlier corpus, transformers"),
 }
 PRECISION_NAMES = {"4bit": "4-bit weights"}

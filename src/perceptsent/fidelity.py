@@ -1,21 +1,25 @@
 from __future__ import annotations
 
+import json
 from collections.abc import Callable
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
+from perceptsent.corpus import load_annotations, run_files
 from perceptsent.data import N_LABELS, SENTIMENT_ORDER
 from perceptsent.groups import BR, GROUPS, NON_BR
 from perceptsent.human_groups import gap_over_annotators, per_image_gap, tag_usage_by_group
-from perceptsent.perceptions import _cosine_rows, indicator_matrix
+from perceptsent.perceptions import indicator_matrix
 from perceptsent.stats import (
     DEFAULT_BOOT,
     DEFAULT_SEED,
     benjamini_hochberg,
     bootstrap_mean,
     bootstrap_statistic,
-    cosine,
+    jaccard,
+    jaccard_rows,
     nemd,
     nemd_rows,
     paired_p_value,
@@ -29,6 +33,41 @@ RATER = "one rater"
 POOLED = "pooled"
 PER_IMAGE = "per_image"
 OUTCOMES = ("reproduced", "flattened", "amplified", "reversed")
+
+
+def persona_groups(path: Path | str) -> dict[str, dict]:
+    out = {}
+    for line in Path(path).read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            record = json.loads(line)
+            out[record["persona_id"]] = record
+    return out
+
+
+def nationality_conditions(
+    run_dir: Path | str, personas: dict[str, dict]
+) -> tuple[dict[str, pd.DataFrame], dict[str, str]] | None:
+    files = run_files(run_dir)
+    if "nationality" not in files:
+        return None
+    nationality = load_annotations(files["nationality"])
+    by_group = {
+        personas[persona_id]["group"]: frame
+        for persona_id, frame in nationality.groupby("persona_id")
+        if persona_id in personas
+    }
+    if set(by_group) != {BR, NON_BR}:
+        return None
+    names = {
+        group: f"{personas[next(iter(frame['persona_id']))]['nationality']} persona"
+        for group, frame in by_group.items()
+    }
+    frames = {names[BR]: by_group[BR], names[NON_BR]: by_group[NON_BR]}
+    for condition in ("no_persona_no_think", "no_persona_think"):
+        if condition in files:
+            frames[NO_PERSONA] = load_annotations(files[condition])
+            break
+    return frames, names
 
 
 def common_images(frames: dict[str, pd.DataFrame]) -> dict[str, pd.DataFrame]:
@@ -79,7 +118,7 @@ def label_closeness(model: np.ndarray, human: np.ndarray) -> float:
 
 
 def tag_closeness(model: np.ndarray, human: np.ndarray) -> float:
-    return cosine(model.mean(axis=0), human.mean(axis=0))
+    return jaccard(model.mean(axis=0), human.mean(axis=0))
 
 
 def label_similarity(rows: np.ndarray, targets: np.ndarray) -> np.ndarray:
@@ -87,7 +126,7 @@ def label_similarity(rows: np.ndarray, targets: np.ndarray) -> np.ndarray:
 
 
 def tag_similarity(rows: np.ndarray, targets: np.ndarray) -> np.ndarray:
-    return _cosine_rows(rows, targets)
+    return jaccard_rows(rows, targets)
 
 
 def closeness(
@@ -341,7 +380,7 @@ def perception_closeness(
                 continue
             m, h = model.loc[shared].to_numpy(), human.loc[shared].to_numpy()
             result = bootstrap_statistic(
-                len(shared), lambda idx: cosine(m[idx].mean(axis=0), h[idx].mean(axis=0)),
+                len(shared), lambda idx: jaccard(m[idx].mean(axis=0), h[idx].mean(axis=0)),
                 n_boot, seed,
             )
             rows.append({"condition": name, "group": group, "similarity": result["estimate"],

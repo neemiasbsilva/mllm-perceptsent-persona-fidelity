@@ -57,6 +57,8 @@ def load_annotations(path: Path | str) -> pd.DataFrame:
                 "sentiment": sentiment,
                 "score": SENTIMENT_SCORE[sentiment],
                 "perceptions": tuple(record.get("predicted_perceptions") or ()),
+                "caption": record.get("caption"),
+                "justification": record.get("justification"),
                 "parse_retries": record.get("parse_retries", 0),
                 **{field: demographics.get(field) for field in demographics},
             }

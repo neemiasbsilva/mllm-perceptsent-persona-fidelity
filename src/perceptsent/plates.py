@@ -14,9 +14,11 @@ from matplotlib.ticker import MaxNLocator
 
 from perceptsent.corpus import model_order
 from perceptsent.data import ROOT, SENTIMENT_ORDER
-from perceptsent.fidelity import PER_IMAGE, POOLED, RATER
+from perceptsent.fidelity import NO_PERSONA, PER_IMAGE, POOLED, RATER
 from perceptsent.groups import BR, NON_BR
+from perceptsent.population import ANNOTATORS, BOTH, MATCHED, MEASURES, OTHER_GROUP, SWAPPED
 from perceptsent.tags import LEVELS
+from perceptsent.texts import BOTH_ENGLISH, EVERY_IMAGE, TAGS
 
 FIGURES = ROOT / "figures"
 ANALYSIS = ROOT / "outputs" / "analysis"
@@ -70,6 +72,22 @@ MODEL_NAMES = {
     "Qwen/Qwen3.6-27B": "Qwen3.6-27B",
 }
 MEASURE_NAMES = {"sentiment": "Sentiment", "perceptions": "Perceptions"}
+SCORE_NAMES = {"accuracy": "Accuracy", "adaptability": "Adaptability", "structure": "Structure",
+               "pfs": "PFS"}
+SCORE_UNITS = {"accuracy": "1 − mean nEMD", "adaptability": "min(A, 1/A)",
+               "structure": "Rank correlation", "pfs": "Geometric mean"}
+POPULATION_COLORS = {MATCHED: TEAL, SWAPPED: ROSE, NO_PERSONA: INK_MUTED}
+POPULATION_MARKERS = {MATCHED: "o", SWAPPED: "s", NO_PERSONA: "D"}
+POPULATION_NAMES = {MATCHED: "The two personas", SWAPPED: "The two personas, swapped",
+                    NO_PERSONA: "No persona"}
+PAIR_COLORS = {("BR persona", "counterpart"): PURPLE, ("BR persona", "no persona"): GREEN,
+               ("counterpart", "no persona"): BLUE}
+PAIR_MARKERS = {("BR persona", "counterpart"): "o", ("BR persona", "no persona"): "s",
+                ("counterpart", "no persona"): "D"}
+TEXT_PANELS = {"label": "Label", TAGS: "Tags", "caption": "Caption",
+               "justification": "Justification"}
+TEXT_UNITS = {"label": "Share of images", TAGS: "Jaccard overlap", "caption": "Cosine",
+              "justification": "Cosine"}
 STYLE = {
     "font.family": "sans-serif",
     "font.sans-serif": ["Helvetica", "Nimbus Sans", "Liberation Sans", "Arial", "DejaVu Sans"],
@@ -529,7 +547,7 @@ def fidelity_closeness(run_dir: Path, path: Path | None = None):
                         markeredgewidth=0.4 * LINE)
         ax.set_yticks([0, 1], [GROUP_NAMES[NON_BR], GROUP_NAMES[BR]])
         ax.set_xlim(None, 1.0)
-        ax.set_xlabel("1 − nEMD of the label" if measure == "closeness" else "Cosine of the tags",
+        ax.set_xlabel("1 − nEMD of the label" if measure == "closeness" else "Jaccard of the tags",
                       fontsize=6.2, labelpad=3)
         ax.grid(axis="x", color=FILL, linewidth=0.3 * LINE)
         ax.set_axisbelow(True)
@@ -648,7 +666,7 @@ def fidelity_models_closeness(runs: list[Path], path: Path | None = None, level:
     fig, axes = plt.subplots(2, 2, figsize=(WIDTH, 0.56 * len(entries) + 1.25), sharey=True,
                              sharex="row", gridspec_kw={"wspace": 0.07, "hspace": 0.5})
     offsets = {"BR persona": 0.24, "counterpart": 0.0, "no persona": -0.24}
-    units = {"sentiment": "1 − nEMD of the label", "perceptions": "Cosine of the tags"}
+    units = {"sentiment": "1 − nEMD of the label", "perceptions": "Jaccard of the tags"}
     ys = list(range(len(entries)))[::-1]
     for i, measure in enumerate(MEASURE_NAMES):
         for j, group in enumerate((BR, NON_BR)):
@@ -768,6 +786,218 @@ def fidelity_models_difference(runs: list[Path], path: Path | None = None, tag: 
     ]
     fig.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.5, -0.12), ncol=3,
                frameon=False, fontsize=5.8, handlelength=2.2, columnspacing=1.6)
+    if path is not None:
+        save(fig, path)
+    return fig
+
+
+def population_rows(run_dir: Path, source: str = "scored") -> pd.DataFrame:
+    table = pd.read_csv(Path(run_dir) / "population_fidelity.csv")
+    return table[(table["source"] == source) & (table["scope"] == BOTH)]
+
+
+def marker(color: str, shape: str, label: str, hollow: bool = False):
+    return Line2D([], [], color=deepen(color, 0.15), marker=shape, markersize=3.4,
+                  markerfacecolor=PAPER if hollow else color, markeredgecolor=deepen(color),
+                  linewidth=0.7 * LINE, label=label)
+
+
+def fidelity_models_pfs(runs: list[Path], path: Path | None = None, source: str = "scored"):
+    plt.rcParams.update(STYLE)
+    entries = [(run_model(run), population_rows(run, source).set_index("population"))
+               for run in runs]
+    fig, axes = plt.subplots(1, len(MEASURES), figsize=(WIDTH, 0.5 * len(entries) + 0.95),
+                             sharey=True, gridspec_kw={"wspace": 0.22})
+    offsets = {MATCHED: 0.24, SWAPPED: 0.0, NO_PERSONA: -0.24}
+    ys = list(range(len(entries)))[::-1]
+    for ax, measure in zip(axes, MEASURES, strict=True):
+        for y, (_, rows) in zip(ys, entries, strict=True):
+            if OTHER_GROUP in rows.index:
+                ax.plot([rows.loc[OTHER_GROUP, measure]] * 2, [y - 0.4, y + 0.4], color=INK,
+                        linewidth=0.45 * LINE, zorder=1)
+            for population, offset in offsets.items():
+                if population not in rows.index:
+                    continue
+                row, color = rows.loc[population], POPULATION_COLORS[population]
+                ax.plot([row[f"{measure}_lo"], row[f"{measure}_hi"]], [y + offset] * 2,
+                        color=deepen(color, 0.15), linewidth=0.7 * LINE, zorder=2)
+                ax.plot([row[measure]], [y + offset], POPULATION_MARKERS[population],
+                        markersize=3.6, markerfacecolor=color, markeredgecolor=deepen(color),
+                        markeredgewidth=0.4 * LINE, zorder=3)
+        ax.set_yticks(ys, [entry[0] for entry in entries])
+        ax.set_ylim(-0.6, len(entries) - 0.4)
+        ax.grid(axis="x", color=FILL, linewidth=0.3 * LINE)
+        ax.set_axisbelow(True)
+        ax.xaxis.set_major_locator(MaxNLocator(nbins=3, steps=[1, 2, 5, 10]))
+        ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda value, _: f"{value:.2f}"))
+        ax.set_xlabel(SCORE_UNITS[measure], fontsize=6.2, labelpad=3)
+        bare(ax)
+        panel(ax, SCORE_NAMES[measure])
+    handles = [marker(POPULATION_COLORS[name], POPULATION_MARKERS[name], POPULATION_NAMES[name])
+               for name in offsets]
+    handles.append(Line2D([], [], linestyle="", marker="|", markersize=7, color=INK,
+                          markeredgewidth=0.45 * LINE, label="Annotators of the other group"))
+    fig.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.5, -0.13),
+               ncol=len(handles), frameon=False, fontsize=5.8, handlelength=2.0,
+               columnspacing=1.4)
+    if path is not None:
+        save(fig, path)
+    return fig
+
+
+def fidelity_models_cells(runs: list[Path], path: Path | None = None):
+    plt.rcParams.update(STYLE)
+    entries = []
+    for run in runs:
+        cells = pd.read_csv(Path(run) / "population_cells.csv")
+        entries.append((run_model(run), read_json(Path(run) / "summary.json")["names"],
+                        cells[cells["source"] == "scored"]))
+    fig, axes = plt.subplots(2, len(entries), figsize=(WIDTH, 2.75), sharex=True, sharey=True,
+                             gridspec_kw={"wspace": 0.1, "hspace": 0.22}, squeeze=False)
+    scale = np.arange(len(SENTIMENT_ORDER)) - 2
+    position = dict(zip(SENTIMENT_ORDER, scale, strict=True))
+    for j, (model, names, cells) in enumerate(entries):
+        for i, group in enumerate((BR, NON_BR)):
+            ax = axes[i, j]
+            ax.plot(scale, scale, color=FILL, linewidth=0.5 * LINE, zorder=0)
+            role = condition_role(names[group], names)
+            drawn = ((NO_PERSONA, INK_MUTED, "D"), (names[group], CONDITION_COLORS[role],
+                                                   CONDITION_MARKERS[role]), (ANNOTATORS, INK, "D"))
+            for population, color, shape in drawn:
+                rows = cells[(cells["population"] == population) & (cells["group"] == group)]
+                if rows.empty:
+                    continue
+                xs = rows["stratum"].map(position).to_numpy()
+                stroke = INK if color == INK else deepen(color, 0.15)
+                ax.plot(xs, rows["mean_score"], color=stroke, linewidth=0.6 * LINE,
+                        marker=shape, markersize=2.8 if color == INK else 3.2,
+                        markerfacecolor=color, markeredgecolor=deepen(color),
+                        markeredgewidth=0.4 * LINE, zorder=3 if color == INK else 2)
+            ax.set_xticks(scale, [axis_number(value, 0) for value in scale])
+            ax.set_yticks(scale, [axis_number(value, 0) for value in scale])
+            ax.set_xlim(-2.4, 2.4)
+            ax.set_ylim(-2.4, 2.4)
+            ax.grid(color=FILL, linewidth=0.3 * LINE)
+            ax.set_axisbelow(True)
+            bare(ax)
+            if i == 0:
+                panel(ax, model)
+            if j == 0:
+                ax.set_ylabel(f"Mean rating,\n{GROUP_NAMES[group]}", fontsize=6.2, labelpad=3)
+    fig.supxlabel("Label one annotator of the other group gave the image", fontsize=6.2, y=0.035)
+    names = entries[0][1]
+    handles = [
+        Line2D([], [], color=INK, linewidth=0.6 * LINE, marker="D", markersize=2.8,
+               label="Annotators of the group"),
+        marker(GREEN, "o", names.get(BR, "BR persona")),
+        marker(BLUE, "s", names.get(NON_BR, "counterpart")),
+        marker(INK_MUTED, "D", "No persona"),
+    ]
+    fig.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.5, -0.1), ncol=4,
+               frameon=False, fontsize=5.8, handlelength=2.0, columnspacing=1.6)
+    if path is not None:
+        save(fig, path)
+    return fig
+
+
+def text_runs(folder: Path | None = None) -> list[Path]:
+    return fidelity_runs(folder or ANALYSIS / "texts")
+
+
+def text_pairs(run_dir: Path) -> tuple[dict, pd.DataFrame]:
+    summary = read_json(Path(run_dir) / "summary.json")
+    table = pd.read_csv(Path(run_dir) / "similarity.csv")
+    table = table[table["encoder"] == summary["encoders"][0]]
+    table["pair"] = [
+        (condition_role(row.first, summary["names"]), condition_role(row.second, summary["names"]))
+        for row in table.itertuples(index=False)
+    ]
+    return summary, table
+
+
+def text_similarity(runs: list[Path], path: Path | None = None):
+    plt.rcParams.update(STYLE)
+    entries = [(run_model(run), *text_pairs(run)) for run in runs]
+    fig, axes = plt.subplots(1, len(TEXT_PANELS), figsize=(WIDTH, 0.5 * len(entries) + 0.95),
+                             sharex=True, sharey=True, gridspec_kw={"wspace": 0.12})
+    offsets = dict(zip(PAIR_COLORS, (0.24, 0.0, -0.24), strict=True))
+    ys = list(range(len(entries)))[::-1]
+    for ax, modality in zip(axes, TEXT_PANELS, strict=True):
+        for y, (_, _, table) in zip(ys, entries, strict=True):
+            rows = table[table["modality"] == modality]
+            for pair, offset in offsets.items():
+                color = PAIR_COLORS[pair]
+                for subset in (BOTH_ENGLISH, EVERY_IMAGE):
+                    found = rows[(rows["pair"] == pair) & (rows["subset"] == subset)]
+                    if found.empty or (subset == BOTH_ENGLISH and modality != "justification"):
+                        continue
+                    row = found.iloc[0]
+                    hollow = subset == BOTH_ENGLISH
+                    ax.plot([row["lo"], row["hi"]], [y + offset] * 2, color=deepen(color, 0.15),
+                            linewidth=0.7 * LINE, zorder=2)
+                    ax.plot([row["similarity"]], [y + offset], PAIR_MARKERS[pair], markersize=3.6,
+                            markerfacecolor=PAPER if hollow else color,
+                            markeredgecolor=deepen(color), markeredgewidth=0.4 * LINE,
+                            zorder=3 if hollow else 4)
+        ax.set_yticks(ys, [entry[0] for entry in entries])
+        ax.set_ylim(-0.6, len(entries) - 0.4)
+        ax.grid(axis="x", color=FILL, linewidth=0.3 * LINE)
+        ax.set_axisbelow(True)
+        ax.set_xlim(0.36, 1.02)
+        ax.set_xticks([0.4, 0.6, 0.8, 1.0], ["0.4", "0.6", "0.8", "1"])
+        ax.set_xlabel(TEXT_UNITS[modality], fontsize=6.2, labelpad=3)
+        bare(ax)
+        panel(ax, TEXT_PANELS[modality])
+    names = entries[0][1]["names"]
+    labels = {
+        ("BR persona", "counterpart"): "The two personas",
+        ("BR persona", "no persona"): f"{names.get(BR, 'BR persona')} and no persona",
+        ("counterpart", "no persona"): f"{names.get(NON_BR, 'counterpart')} and no persona",
+    }
+    handles = [marker(PAIR_COLORS[pair], PAIR_MARKERS[pair], label)
+               for pair, label in labels.items()]
+    handles.append(marker(INK_MUTED, "o", "Both justifications in English", hollow=True))
+    fig.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.5, -0.13),
+               ncol=len(handles), frameon=False, fontsize=5.8, handlelength=2.0,
+               columnspacing=1.2)
+    if path is not None:
+        save(fig, path)
+    return fig
+
+
+def text_language(runs: list[Path], path: Path | None = None, field: str = "justification"):
+    plt.rcParams.update(STYLE)
+    entries = []
+    for run in runs:
+        summary = read_json(Path(run) / "summary.json")
+        table = pd.read_csv(Path(run) / "language.csv")
+        entries.append((run_model(run), summary["names"], table[table["field"] == field]))
+    fig, ax = plt.subplots(figsize=(0.6 * WIDTH, 0.42 * len(entries) + 0.75))
+    offsets = {"BR persona": 0.24, "counterpart": 0.0, "no persona": -0.24}
+    ys = list(range(len(entries)))[::-1]
+    for y, (_, names, table) in zip(ys, entries, strict=True):
+        for row in table.itertuples(index=False):
+            role = condition_role(row.condition, names)
+            color, at = CONDITION_COLORS[role], y + offsets[role]
+            ax.plot([0, row.portuguese], [at, at], color=deepen(color, 0.15),
+                    linewidth=0.7 * LINE, zorder=2)
+            ax.plot([row.portuguese], [at], CONDITION_MARKERS[role], markersize=3.6,
+                    markerfacecolor=color, markeredgecolor=deepen(color),
+                    markeredgewidth=0.4 * LINE, zorder=3)
+            if row.portuguese >= 0.005:
+                ax.text(row.portuguese + 0.008, at, percent(row.portuguese), ha="left",
+                        va="center", fontsize=5.6, color=INK_MUTED)
+    ax.set_yticks(ys, [entry[0] for entry in entries])
+    ax.set_ylim(-0.6, len(entries) - 0.4)
+    ax.set_xlim(-0.01, max(0.3, ax.get_xlim()[1]))
+    ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda value, _: percent(value)))
+    ax.set_xlabel(f"Share of {field}s written in Portuguese", fontsize=6.2, labelpad=3)
+    ax.grid(axis="x", color=FILL, linewidth=0.3 * LINE)
+    ax.set_axisbelow(True)
+    bare(ax)
+    fig.legend(handles=condition_handles(entries[0][1]), loc="lower center",
+               bbox_to_anchor=(0.5, -0.16), ncol=3, frameon=False, fontsize=5.8,
+               handlelength=2.0, columnspacing=1.4)
     if path is not None:
         save(fig, path)
     return fig

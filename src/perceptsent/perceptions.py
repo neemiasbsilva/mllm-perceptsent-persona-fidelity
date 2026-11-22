@@ -3,7 +3,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from perceptsent.stats import DEFAULT_BOOT, DEFAULT_SEED, bootstrap_mean
+from perceptsent.stats import DEFAULT_BOOT, DEFAULT_SEED, bootstrap_mean, jaccard_rows
 from perceptsent.tags import FORM_OPTIONS, map_label, map_tags
 
 DEFAULT_TOP = 30
@@ -40,13 +40,6 @@ def vocabulary_coverage(perceptions: pd.Series, level: str, space: list[str]) ->
     return {"share": inside / total if total else float("nan"), "n_uses": total}
 
 
-def _cosine_rows(matrix: np.ndarray, targets: np.ndarray) -> np.ndarray:
-    dot = (matrix * targets).sum(axis=1)
-    norm = np.linalg.norm(matrix, axis=1) * np.linalg.norm(targets, axis=1)
-    with np.errstate(invalid="ignore", divide="ignore"):
-        return np.where(norm > 0, dot / norm, 0.0)
-
-
 def image_agreement(
     frame: pd.DataFrame,
     ratings: pd.DataFrame,
@@ -57,15 +50,15 @@ def image_agreement(
 ) -> dict:
     human = indicator_matrix(ratings["perceptions"], level, space)
     human_by_image = (
-        pd.DataFrame(human).groupby(ratings["image_id"].to_numpy()).sum()
+        pd.DataFrame(human).groupby(ratings["image_id"].to_numpy()).mean()
     )
     shared = frame[frame["image_id"].isin(human_by_image.index)]
     if shared.empty:
         return {"estimate": float("nan"), "lo": float("nan"), "hi": float("nan"), "n": 0}
     model = indicator_matrix(shared["perceptions"], level, space)
     targets = human_by_image.loc[shared["image_id"].to_numpy()].to_numpy(dtype=np.float32)
-    cosines = _cosine_rows(model, targets)
-    per_image = pd.Series(cosines).groupby(shared["image_id"].to_numpy()).mean()
+    overlaps = jaccard_rows(model, targets)
+    per_image = pd.Series(overlaps).groupby(shared["image_id"].to_numpy()).mean()
     return bootstrap_mean(per_image.to_numpy(), n_boot, seed)
 
 
@@ -78,10 +71,13 @@ def human_agreement(
 ) -> dict:
     human = indicator_matrix(ratings["perceptions"], level, space)
     image_ids = ratings["image_id"].to_numpy()
-    totals = pd.DataFrame(human).groupby(image_ids).sum()
-    others = totals.loc[image_ids].to_numpy(dtype=np.float32) - human
-    cosines = _cosine_rows(human, others)
-    per_image = pd.Series(cosines).groupby(image_ids).mean()
+    grouped = pd.DataFrame(human).groupby(image_ids)
+    counts = grouped.size().loc[image_ids].to_numpy()
+    held_out = counts >= 2
+    totals = grouped.sum().loc[image_ids].to_numpy(dtype=np.float32)
+    others = (totals - human)[held_out] / (counts[held_out] - 1)[:, None]
+    overlaps = jaccard_rows(human[held_out], others)
+    per_image = pd.Series(overlaps).groupby(image_ids[held_out]).mean()
     return bootstrap_mean(per_image.to_numpy(), n_boot, seed)
 
 

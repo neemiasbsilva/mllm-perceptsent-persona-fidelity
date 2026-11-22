@@ -41,11 +41,31 @@ def expected_score(distribution: Sequence[float] | np.ndarray) -> float:
     return float((dist * (np.arange(dist.shape[-1]) - 2)).sum(axis=-1))
 
 
-def cosine(u: np.ndarray, v: np.ndarray) -> float:
-    nu, nv = float(np.linalg.norm(u)), float(np.linalg.norm(v))
-    if nu == 0.0 or nv == 0.0:
+def jaccard_rows(p: np.ndarray, q: np.ndarray) -> np.ndarray:
+    shared = np.minimum(p, q).sum(axis=-1)
+    union = np.maximum(p, q).sum(axis=-1)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        return np.where(union > 0, shared / union, 0.0)
+
+
+def jaccard(p: Sequence[float] | np.ndarray, q: Sequence[float] | np.ndarray) -> float:
+    return float(jaccard_rows(np.asarray(p, dtype=float), np.asarray(q, dtype=float)))
+
+
+def cosine_rows(p: np.ndarray, q: np.ndarray) -> np.ndarray:
+    dot = (p * q).sum(axis=-1)
+    norm = np.linalg.norm(p, axis=-1) * np.linalg.norm(q, axis=-1)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        return np.where(norm > 0, dot / norm, 0.0)
+
+
+def spearman(x: Sequence[float] | np.ndarray, y: Sequence[float] | np.ndarray) -> float:
+    from scipy.stats import rankdata
+
+    a, b = np.asarray(x, dtype=float), np.asarray(y, dtype=float)
+    if a.size < 2 or np.ptp(a) == 0 or np.ptp(b) == 0:
         return float("nan")
-    return float(np.dot(u, v) / (nu * nv))
+    return float(np.corrcoef(rankdata(a), rankdata(b))[0, 1])
 
 
 def jensen_shannon(p: np.ndarray, q: np.ndarray) -> float:

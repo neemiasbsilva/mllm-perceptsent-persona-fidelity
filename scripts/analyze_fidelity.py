@@ -11,9 +11,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 from perceptsent.corpus import (
     PULL_HINT,
     discover_runs,
-    load_annotations,
     model_order,
-    run_files,
     run_settings,
     run_timing,
 )
@@ -31,8 +29,10 @@ from perceptsent.fidelity import (
     label_mix,
     label_similarity,
     model_distributions,
+    nationality_conditions,
     perception_closeness,
     perception_difference,
+    persona_groups,
     pooled_contrasts,
     rater_closeness,
     rater_contrasts,
@@ -45,6 +45,7 @@ from perceptsent.fidelity import (
 from perceptsent.groups import BR, GROUPS, NON_BR, load_grouped_ratings
 from perceptsent.human_groups import shared_ratings
 from perceptsent.perceptions import indicator_matrix
+from perceptsent.population import BOTH, MATCHED, OTHER_GROUP, SWAPPED, population_fidelity
 from perceptsent.stats import DEFAULT_BOOT, DEFAULT_SEED
 from perceptsent.tags import FORM_OPTIONS
 
@@ -53,20 +54,17 @@ PERSONAS = ROOT / "data" / "personas" / "nationality.jsonl"
 LEVEL = "form_rollup"
 CHECK_MARGIN = 0.02
 MEASURES = ("sentiment", "perceptions")
+SCORED = "scored"
+GENERATED = "generated"
+POPULATION_NAMES = {
+    MATCHED: "the two personas", SWAPPED: "the two personas, swapped",
+    NO_PERSONA: "no persona", OTHER_GROUP: "the other group",
+}
 SUMMARY_KEYS = (
     "model", "precision", "revision", "names", "n_annotations", "n_images", "timing",
     "label_check", "sentiment_difference", "sentiment_difference_generated",
-    "perception_difference",
+    "perception_difference", "population_images",
 )
-
-
-def persona_groups(path: Path) -> dict[str, dict]:
-    out = {}
-    for line in path.read_text(encoding="utf-8").splitlines():
-        if line.strip():
-            record = json.loads(line)
-            out[record["persona_id"]] = record
-    return out
 
 
 def run_identity(run_dir: Path) -> dict:
@@ -79,26 +77,10 @@ def run_identity(run_dir: Path) -> dict:
 
 
 def analyse_run(run_dir: Path, ratings: pd.DataFrame, personas: dict, n_boot: int, seed: int):
-    files = run_files(run_dir)
-    if "nationality" not in files:
+    conditions = nationality_conditions(run_dir, personas)
+    if conditions is None:
         return None
-    nationality = load_annotations(files["nationality"])
-    by_group = {
-        personas[persona_id]["group"]: frame
-        for persona_id, frame in nationality.groupby("persona_id")
-        if persona_id in personas
-    }
-    if set(by_group) != {BR, NON_BR}:
-        return None
-    names = {
-        group: f"{personas[next(iter(frame['persona_id']))]['nationality']} persona"
-        for group, frame in by_group.items()
-    }
-    frames = {names[BR]: by_group[BR], names[NON_BR]: by_group[NON_BR]}
-    for condition in ("no_persona_no_think", "no_persona_think"):
-        if condition in files:
-            frames[NO_PERSONA] = load_annotations(files[condition])
-            break
+    frames, names = conditions
     n_annotations = {name: int(len(frame)) for name, frame in frames.items()}
     timing = run_timing(pd.concat(list(frames.values())))
     frames = common_images(frames)
@@ -130,14 +112,14 @@ def analyse_run(run_dir: Path, ratings: pd.DataFrame, personas: dict, n_boot: in
         group: tag_share_table(ratings[ratings["group"] == group], LEVEL, space)
         for group in GROUPS
     }
-    label_raters = rater_table(
-        distributions, ratings, np.eye(N_LABELS)[ratings["score"].to_numpy() + 2],
-        label_similarity,
-    )
-    tag_raters = rater_table(
-        tag_tables, ratings, indicator_matrix(ratings["perceptions"], LEVEL, space),
-        tag_similarity,
-    )
+    onehot = np.eye(N_LABELS)[ratings["score"].to_numpy() + 2]
+    ticks = indicator_matrix(ratings["perceptions"], LEVEL, space)
+    label_raters = rater_table(distributions, ratings, onehot, label_similarity)
+    tag_raters = rater_table(tag_tables, ratings, ticks, tag_similarity)
+    population = {
+        SCORED: population_fidelity(ratings, distributions, names, n_boot, seed),
+        GENERATED: population_fidelity(ratings, generated, names, n_boot, seed),
+    }
     per_image = pd.concat([
         rater_closeness(label_raters, n_boot, seed).assign(measure="sentiment"),
         rater_closeness(tag_raters, n_boot, seed).assign(measure="perceptions"),
@@ -175,12 +157,111 @@ def analyse_run(run_dir: Path, ratings: pd.DataFrame, personas: dict, n_boot: in
         "perception_gaps": gaps,
         "closeness_per_image": per_image,
         "closeness_contrasts": contrasts,
+        "population_images": next(iter(population.values()))["n_images"],
+        **{
+            f"population_{part}": pd.concat(
+                [result[part].assign(source=source) for source, result in population.items()
+                 if len(result[part])],
+                ignore_index=True,
+            )
+            for part in ("scores", "contrasts", "cells")
+        },
     }
 
 
 def _interval(row, value: str, signed: bool = False) -> str:
     form = "{:+.3f}" if signed else "{:.3f}"
     return f"{form.format(row[value])} [{form.format(row['lo'])}, {form.format(row['hi'])}]"
+
+
+def _measure(row, measure: str) -> str:
+    if pd.isna(row[measure]):
+        return "n/a"
+    return f"{row[measure]:.3f} [{row[f'{measure}_lo']:.3f}, {row[f'{measure}_hi']:.3f}]"
+
+
+def _number(value, digits: int = 3) -> str:
+    return "n/a" if pd.isna(value) else f"{value:.{digits}f}"
+
+
+def _population_rows(scores: pd.DataFrame, source: str, scope: str) -> pd.DataFrame:
+    return scores[(scores["source"] == source) & (scores["scope"] == scope)]
+
+
+def _sources(scores: pd.DataFrame) -> list[str]:
+    return [source for source in (SCORED, GENERATED) if source in set(scores["source"])]
+
+
+SOURCE_NAMES = {SCORED: "label probabilities", GENERATED: "generated labels"}
+
+
+def _population_section(result: dict) -> list[str]:
+    scores, contrasts = result["population_scores"], result["population_contrasts"]
+    if scores.empty:
+        return []
+    lines = [
+        "",
+        "## Population fidelity",
+        "",
+        "Cells: each annotator group on the images to which one annotator of the other group "
+        f"gave each of the five labels, ten cells on the {result['population_images']:,} images "
+        "with at least two ratings from each group. The survey distribution of a cell is the "
+        "labels the group gave those images, and a population stands in for it with its own "
+        "labels on the same images: the persona named after the group, the other persona, no "
+        "persona, or the other annotators of the group whose label defines the cell (`the "
+        "other group`). Accuracy is one minus the mean nEMD between a cell and its stand-in, "
+        "adaptability min(A, 1/A) with A the ratio of the median nEMD between cells, "
+        "structure the smaller of the rank correlation of those distances and of the cell "
+        "means, and PFS their geometric mean.",
+        "",
+        "| Labels from | Population | Accuracy | A | Adaptability | Structure | PFS | Centre | "
+        "Binds |",
+        "|---|---|---|---|---|---|---|---|---|",
+    ]
+    for source in _sources(scores):
+        for _, row in _population_rows(scores, source, BOTH).iterrows():
+            lines.append(
+                f"| {SOURCE_NAMES[source]} | "
+                f"{POPULATION_NAMES.get(row['population'], row['population'])} | "
+                f"{_measure(row, 'accuracy')} | {_number(row['ratio'], 2)} | "
+                f"{_measure(row, 'adaptability')} | {_measure(row, 'structure')} | "
+                f"{_measure(row, 'pfs')} | {_number(row['centre'])} | {row['binding'] or 'n/a'} |"
+            )
+    lines += [
+        "",
+        "Each group on its own, five cells:",
+        "",
+        "| Labels from | Annotators | Stand-in | Accuracy | A | Adaptability | Structure | PFS |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for source in _sources(scores):
+        for group in (BR, NON_BR):
+            for _, row in _population_rows(scores, source, group).iterrows():
+                stand_in = POPULATION_NAMES.get(row["population"], row["population"])
+                lines.append(
+                    f"| {SOURCE_NAMES[source]} | {group} | {stand_in} | "
+                    f"{_measure(row, 'accuracy')} | {_number(row['ratio'], 2)} | "
+                    f"{_measure(row, 'adaptability')} | {_measure(row, 'structure')} | "
+                    f"{_measure(row, 'pfs')} |"
+                )
+    pfs = contrasts[contrasts["measure"] == "pfs"] if len(contrasts) else contrasts
+    if len(pfs):
+        lines += [
+            "",
+            "Difference in PFS, resampling the same images for both sides:",
+            "",
+            "| Labels from | Cells | Population | Minus | Difference |",
+            "|---|---|---|---|---|",
+        ]
+        for source in _sources(scores):
+            for _, row in pfs[pfs["source"] == source].iterrows():
+                lines.append(
+                    f"| {SOURCE_NAMES[source]} | {row['scope']} | "
+                    f"{POPULATION_NAMES.get(row['population'], row['population'])} | "
+                    f"{POPULATION_NAMES.get(row['against'], row['against'])} | "
+                    f"{_interval(row, 'difference', signed=True)} |"
+                )
+    return lines
 
 
 def _closeness_cells(table: pd.DataFrame, condition: str, value: str) -> list[str]:
@@ -255,7 +336,8 @@ def _report(name: str, result: dict) -> str:
         "",
         "## Closeness on perceptions",
         "",
-        "Cosine between tag-usage profiles over the 37 form options (tag map level "
+        "Jaccard overlap of the tick rates of the 37 form options, the sum of the smaller "
+        "rates over the sum of the larger (tag map level "
         f"`{LEVEL}`, a draft).",
         "",
         "| Condition | BR annotators | Non-BR annotators |",
@@ -296,8 +378,8 @@ def _report(name: str, result: dict) -> str:
             "## Closeness image by image, beside one rater",
             "",
             "One answer against the other raters of the group on the same image, on the images "
-            "with at least two ratings from that group: one minus nEMD for the label, the cosine "
-            f"of the ticked form options for the perceptions. `{RATER}` is one annotator of the "
+            "with at least two ratings from that group: one minus nEMD for the label, the Jaccard "
+            f"overlap of the ticked form options for the perceptions. `{RATER}` is one annotator of the "
             "group against the others, scored against the same raters as the model.",
             "",
             "| Measure | Condition | BR annotators | Non-BR annotators |",
@@ -326,6 +408,7 @@ def _report(name: str, result: dict) -> str:
                 f"| {row['measure']} | {row['level']} | {row['group']} | {row['condition']} | "
                 f"{row['against']} | {_interval(row, 'difference', signed=True)} |"
             )
+    lines += _population_section(result)
     lines += [
         "",
         "## Generated labels and label probabilities",
@@ -410,8 +493,8 @@ def _combined_report(results: dict[str, dict]) -> str:
         "## Closeness",
         "",
         "Sentiment: one minus nEMD between the label distributions of a condition and of a "
-        "group on the same images. Perceptions: cosine between their tag use over the 37 form "
-        "options.",
+        "group on the same images. Perceptions: Jaccard overlap of their tick rates over the "
+        "37 form options.",
         "",
         "| Model | Condition | Sentiment, BR | Sentiment, non-BR | Perceptions, BR | "
         "Perceptions, non-BR |",
@@ -504,6 +587,55 @@ def _combined_report(results: dict[str, dict]) -> str:
         )
     lines += [
         "",
+        "## Population fidelity",
+        "",
+        "Ten cells: each annotator group on the images to which one annotator of the other "
+        "group gave each of the five labels, on the images with at least two ratings from each "
+        "group. `the two personas` stand in for the cells of the group each is named after, "
+        "`swapped` for the cells of the other group, and `the other group` is the other "
+        "annotators of the group whose label defines the cell. A is the ratio of the median "
+        "nEMD between the cells of the stand-in to that of the annotators.",
+        "",
+        "| Model | Labels from | Population | Accuracy | A | Adaptability | Structure | PFS | "
+        "Binds |",
+        "|---|---|---|---|---|---|---|---|---|",
+    ]
+    for result in results.values():
+        scores = result["population_scores"]
+        for source in _sources(scores) if len(scores) else []:
+            for _, row in _population_rows(scores, source, BOTH).iterrows():
+                lines.append(
+                    f"| {result['model']} | {SOURCE_NAMES[source]} | "
+                    f"{POPULATION_NAMES.get(row['population'], row['population'])} | "
+                    f"{_measure(row, 'accuracy')} | {_number(row['ratio'], 2)} | "
+                    f"{_measure(row, 'adaptability')} | {_measure(row, 'structure')} | "
+                    f"{_measure(row, 'pfs')} | {row['binding'] or 'n/a'} |"
+                )
+    lines += [
+        "",
+        "Difference in PFS between the two personas and each other population, resampling the "
+        "same images for both sides.",
+        "",
+        "| Model | Labels from | Minus the personas swapped | Minus no persona | "
+        "Minus the other group |",
+        "|---|---|---|---|---|",
+    ]
+    for result in results.values():
+        contrasts = result["population_contrasts"]
+        if contrasts.empty:
+            continue
+        pfs = contrasts[(contrasts["measure"] == "pfs") & (contrasts["scope"] == BOTH)]
+        for source in _sources(result["population_scores"]):
+            sub = pfs[pfs["source"] == source]
+            cells = []
+            for against in (SWAPPED, NO_PERSONA, OTHER_GROUP):
+                rows = sub[sub["against"] == against]
+                cells.append(_interval(rows.iloc[0], "difference", signed=True)
+                             if len(rows) else "n/a")
+            lines.append(f"| {result['model']} | {SOURCE_NAMES[source]} | "
+                         + " | ".join(cells) + " |")
+    lines += [
+        "",
         "## Generated labels and label probabilities",
         "",
         "Share of annotations whose generated label is the most probable one under the "
@@ -536,6 +668,9 @@ def write_run(target: Path, name: str, result: dict) -> str:
     result["closeness_contrasts"].to_csv(target / "closeness_contrasts.csv", index=False)
     result["label_mix"].to_csv(target / "label_mix.csv", index=False)
     result["perception_gaps"].to_csv(target / "perception_gaps.csv", index=False)
+    result["population_scores"].to_csv(target / "population_fidelity.csv", index=False)
+    result["population_contrasts"].to_csv(target / "population_contrasts.csv", index=False)
+    result["population_cells"].to_csv(target / "population_cells.csv", index=False)
     report = _report(name, result)
     (target / "report.md").write_text(report, encoding="utf-8")
     summary = {key: result[key] for key in SUMMARY_KEYS}

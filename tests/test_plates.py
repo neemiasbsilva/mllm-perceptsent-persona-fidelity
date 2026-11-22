@@ -15,11 +15,14 @@ from perceptsent.fidelity import PER_IMAGE
 from test_analysis import (
     BR,
     NON_BR,
+    load_script,
     make_annotations,
     make_ratings,
     scores_of,
     serving_runs,
+    word_encoder,
     write_jsonl,
+    write_text_run,
 )
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -117,10 +120,28 @@ def test_the_fidelity_plates_set_the_runs_side_by_side(tmp_path):
         "difference": lambda p: plates.fidelity_models_difference(runs, p),
         "labels": lambda p: plates.fidelity_models_labels(runs, p),
         "generated": lambda p: plates.fidelity_models_labels(runs, p, source="generated"),
+        "pfs": lambda p: plates.fidelity_models_pfs(runs, p),
+        "cells": lambda p: plates.fidelity_models_cells(runs, p),
     }
     for name, call in calls.items():
         call(tmp_path / name)
         assert drawn(tmp_path / name), name
+
+
+def test_the_text_plates_set_the_runs_side_by_side(tmp_path):
+    script = load_script("analyze_texts")
+    personas = script.persona_groups(ROOT / "data" / "personas" / "nationality.jsonl")
+    for name in ("first", "second"):
+        write_text_run(tmp_path / "runs" / name)
+        result = script.analyse_run(
+            tmp_path / "runs" / name, personas, {"words": word_encoder}, None, 20, 1)
+        script.write_run(tmp_path / "texts" / name, name, result)
+    runs = plates.text_runs(tmp_path / "texts")
+    assert [run.name for run in runs] == ["first", "second"]
+    fig = plates.text_similarity(runs, tmp_path / "similarity")
+    assert [ax.get_title() for ax in fig.axes] == ["Label", "Tags", "Caption", "Justification"]
+    plates.text_language(runs, tmp_path / "language")
+    assert drawn(tmp_path / "similarity") and drawn(tmp_path / "language")
 
 
 def test_the_serving_setup_plate_leaves_out_the_arms_still_running(tmp_path):
@@ -131,7 +152,7 @@ def test_the_serving_setup_plate_leaves_out_the_arms_still_running(tmp_path):
                "human": serving_setup.label_measures(make_ratings(n_images=10), n_boot=50)}
     fig = plates.serving_setup(pd.read_csv(tmp_path / "arms.csv"), summary, tmp_path / "serving")
     labels = [text.get_text() for text in fig.axes[0].texts]
-    assert "Reasoning" in labels and "Workshop corpus, Ollama" in labels
+    assert "Reasoning" in labels and "Earlier corpus, Ollama" in labels
     assert "Temperature 0" not in labels and "Qwen3-VL-8B" in labels
     assert any(text.startswith("80% extreme, 80% with no persona") for text in labels)
     assert drawn(tmp_path / "serving")
