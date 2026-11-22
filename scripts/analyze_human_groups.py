@@ -69,6 +69,20 @@ def _report(summary: dict, tags: dict) -> str:
     for name, value in s["by_stratum"].items():
         lines.append(f"| {name} | {value['n']:,} | {value['estimate']:+.3f} | "
                      f"[{value['lo']:+.3f}, {value['hi']:+.3f}] |")
+    lines += [
+        "",
+        "Share of the ratings of each group that give each label, averaged over images, and "
+        "the gap between the two shares.",
+        "",
+        "| Label | BR | Non-BR | Gap | Over images | Over annotators |",
+        "|---|---|---|---|---|---|",
+    ]
+    for label, value in s["by_label"].items():
+        shares = [f"{value['groups'][group]['share']:.1%} "
+                  f"[{value['groups'][group]['ci_images'][0]:.1%}, "
+                  f"{value['groups'][group]['ci_images'][1]:.1%}]" for group in (BR, NON_BR)]
+        lines.append(f"| {label} | {shares[0]} | {shares[1]} | {value['gap']:+.3f} | "
+                     f"{_ci(value['ci_images'])} | {_ci(value['ci_annotators'])} |")
 
     lines += ["", "## Perceptions", ""]
     for level, table in tags.items():

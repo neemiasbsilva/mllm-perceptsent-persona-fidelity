@@ -93,6 +93,26 @@ def group_label_distributions(ratings: pd.DataFrame) -> dict[str, np.ndarray]:
     return out
 
 
+def label_gaps(
+    ratings: pd.DataFrame, n_boot: int = DEFAULT_BOOT, seed: int = DEFAULT_SEED
+) -> dict:
+    scores = ratings["score"].to_numpy()
+    out = {}
+    for index, label in enumerate(SENTIMENT_ORDER):
+        given = (scores == index - 2).astype(float)
+        frame = pd.DataFrame({"image_id": ratings["image_id"].to_numpy(),
+                              "group": ratings["group"].to_numpy(), "value": given})
+        by_image = frame.groupby(["image_id", "group"])["value"].mean().unstack()
+        shares = {}
+        for group in GROUPS:
+            result = bootstrap_mean(by_image[group].dropna().to_numpy(), n_boot, seed)
+            shares[group] = {"share": result["estimate"], "ci_images": [result["lo"], result["hi"]]}
+        gap = gap_summary(ratings, given, n_boot, seed)
+        out[label] = {"groups": shares, "gap": gap["gap"], "ci_images": gap["ci_images"],
+                      "ci_annotators": gap["ci_annotators"]}
+    return out
+
+
 def gap_heterogeneity(
     ratings: pd.DataFrame, n_perm: int = 2000, seed: int = DEFAULT_SEED
 ) -> dict:
@@ -151,6 +171,7 @@ def sentiment_analysis(
             sub = gaps.reindex(ids).dropna()
             by_stratum[f"{column}={level}"] = bootstrap_mean(sub.to_numpy(), n_boot, seed)
     result["by_stratum"] = by_stratum
+    result["by_label"] = label_gaps(ratings, n_boot, seed)
     return result
 
 

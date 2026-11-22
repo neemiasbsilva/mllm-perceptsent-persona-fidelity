@@ -226,6 +226,23 @@ def test_no_shift_gives_no_gap_and_no_heterogeneity():
     assert analysis["heterogeneity"]["p_value"] > 0.05
 
 
+def test_label_shares_carry_intervals_and_the_gap_between_the_groups():
+    labels = human_groups.label_gaps(make_ratings(br_shift=1), n_boot=200)
+    assert list(labels) == list(SENTIMENT_ORDER)
+    for group in (BR, NON_BR):
+        shares = [labels[label]["groups"][group]["share"] for label in SENTIMENT_ORDER]
+        assert sum(shares) == pytest.approx(1.0)
+    assert sum(entry["gap"] for entry in labels.values()) == pytest.approx(0.0)
+    positive = labels["Positive"]
+    assert positive["groups"][NON_BR]["share"] == 0.0
+    assert positive["gap"] == pytest.approx(positive["groups"][BR]["share"])
+    assert positive["ci_images"][0] > 0 and positive["ci_annotators"][0] > 0
+    low, high = positive["groups"][BR]["ci_images"]
+    assert low < positive["groups"][BR]["share"] < high
+    flat = human_groups.sentiment_analysis(make_ratings(br_shift=0), n_boot=100)["by_label"]
+    assert [entry["gap"] for entry in flat.values()] == pytest.approx([0.0] * 5)
+
+
 def test_a_tag_only_one_group_uses_stands_out():
     ratings = make_ratings(br_tag="Colors")
     table = human_groups.tag_usage_by_group(ratings, "form", None, n_boot=200)
