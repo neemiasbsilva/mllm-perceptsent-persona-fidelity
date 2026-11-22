@@ -23,13 +23,13 @@ One minus the normalised earth mover's distance between label distributions (1 i
 
 ## Closeness on perceptions
 
-Cosine between tag-usage profiles over the 37 form options (tag map level `form_rollup`, a draft).
+Jaccard overlap of the tick rates of the 37 form options, the sum of the smaller rates over the sum of the larger (tag map level `form_rollup`, a draft).
 
 | Condition | BR annotators | Non-BR annotators |
 |---|---|---|
-| Brazilian persona | 0.813 [0.802, 0.824] | 0.906 [0.896, 0.914] |
-| American persona | 0.804 [0.793, 0.814] | 0.907 [0.897, 0.914] |
-| no persona | 0.817 [0.806, 0.827] | 0.918 [0.909, 0.925] |
+| Brazilian persona | 0.515 [0.503, 0.525] | 0.566 [0.552, 0.578] |
+| American persona | 0.501 [0.489, 0.511] | 0.566 [0.552, 0.578] |
+| no persona | 0.503 [0.490, 0.511] | 0.585 [0.569, 0.594] |
 
 ## Difference on perceptions
 
@@ -53,7 +53,7 @@ Cosine between tag-usage profiles over the 37 form options (tag map level `form_
 
 ## Closeness image by image, beside one rater
 
-One answer against the other raters of the group on the same image, on the images with at least two ratings from that group: one minus nEMD for the label, the cosine of the ticked form options for the perceptions. `one rater` is one annotator of the group against the others, scored against the same raters as the model.
+One answer against the other raters of the group on the same image, on the images with at least two ratings from that group: one minus nEMD for the label, the Jaccard overlap of the ticked form options for the perceptions. `one rater` is one annotator of the group against the others, scored against the same raters as the model.
 
 | Measure | Condition | BR annotators | Non-BR annotators |
 |---|---|---|---|
@@ -61,10 +61,10 @@ One answer against the other raters of the group on the same image, on the image
 | sentiment | Brazilian persona | 0.792 [0.785, 0.798] | 0.791 [0.784, 0.798] |
 | sentiment | American persona | 0.795 [0.788, 0.801] | 0.795 [0.788, 0.801] |
 | sentiment | no persona | 0.807 [0.802, 0.813] | 0.805 [0.799, 0.811] |
-| perceptions | one rater | 0.421 [0.410, 0.432] | 0.397 [0.384, 0.409] |
-| perceptions | Brazilian persona | 0.441 [0.430, 0.452] | 0.460 [0.450, 0.472] |
-| perceptions | American persona | 0.438 [0.427, 0.449] | 0.463 [0.452, 0.473] |
-| perceptions | no persona | 0.440 [0.429, 0.451] | 0.468 [0.457, 0.479] |
+| perceptions | one rater | 0.258 [0.248, 0.267] | 0.268 [0.257, 0.279] |
+| perceptions | Brazilian persona | 0.266 [0.258, 0.274] | 0.303 [0.294, 0.312] |
+| perceptions | American persona | 0.264 [0.256, 0.272] | 0.305 [0.296, 0.314] |
+| perceptions | no persona | 0.266 [0.258, 0.274] | 0.310 [0.301, 0.319] |
 
 ## Is a persona closer to its own group?
 
@@ -76,22 +76,81 @@ Closeness of the persona to its own group minus the closeness of another conditi
 | sentiment | pooled | BR | Brazilian persona | no persona | +0.006 [-0.001, +0.013] |
 | sentiment | pooled | non-BR | American persona | Brazilian persona | +0.008 [+0.005, +0.012] |
 | sentiment | pooled | non-BR | American persona | no persona | +0.018 [+0.010, +0.025] |
-| perceptions | pooled | BR | Brazilian persona | American persona | +0.009 [+0.005, +0.013] |
-| perceptions | pooled | BR | Brazilian persona | no persona | -0.004 [-0.008, +0.001] |
-| perceptions | pooled | non-BR | American persona | Brazilian persona | +0.001 [-0.003, +0.004] |
-| perceptions | pooled | non-BR | American persona | no persona | -0.012 [-0.016, -0.007] |
+| perceptions | pooled | BR | Brazilian persona | American persona | +0.015 [+0.008, +0.020] |
+| perceptions | pooled | BR | Brazilian persona | no persona | +0.012 [+0.006, +0.022] |
+| perceptions | pooled | non-BR | American persona | Brazilian persona | -0.000 [-0.007, +0.007] |
+| perceptions | pooled | non-BR | American persona | no persona | -0.020 [-0.031, -0.003] |
 | sentiment | per_image | BR | Brazilian persona | one rater | -0.005 [-0.012, +0.002] |
 | sentiment | per_image | BR | Brazilian persona | American persona | -0.003 [-0.005, -0.000] |
 | sentiment | per_image | BR | Brazilian persona | no persona | -0.016 [-0.020, -0.011] |
 | sentiment | per_image | non-BR | American persona | one rater | +0.010 [+0.002, +0.016] |
 | sentiment | per_image | non-BR | American persona | Brazilian persona | +0.004 [+0.001, +0.007] |
 | sentiment | per_image | non-BR | American persona | no persona | -0.010 [-0.014, -0.006] |
-| perceptions | per_image | BR | Brazilian persona | one rater | +0.019 [+0.007, +0.031] |
-| perceptions | per_image | BR | Brazilian persona | American persona | +0.003 [-0.001, +0.007] |
-| perceptions | per_image | BR | Brazilian persona | no persona | +0.000 [-0.006, +0.006] |
-| perceptions | per_image | non-BR | American persona | one rater | +0.066 [+0.054, +0.078] |
-| perceptions | per_image | non-BR | American persona | Brazilian persona | +0.002 [-0.003, +0.007] |
-| perceptions | per_image | non-BR | American persona | no persona | -0.005 [-0.012, +0.001] |
+| perceptions | per_image | BR | Brazilian persona | one rater | +0.008 [-0.001, +0.017] |
+| perceptions | per_image | BR | Brazilian persona | American persona | +0.002 [-0.001, +0.005] |
+| perceptions | per_image | BR | Brazilian persona | no persona | -0.000 [-0.005, +0.004] |
+| perceptions | per_image | non-BR | American persona | one rater | +0.038 [+0.027, +0.048] |
+| perceptions | per_image | non-BR | American persona | Brazilian persona | +0.002 [-0.002, +0.007] |
+| perceptions | per_image | non-BR | American persona | no persona | -0.005 [-0.010, +0.001] |
+
+## Population fidelity
+
+Cells: each annotator group on the images to which one annotator of the other group gave each of the five labels, ten cells on the 2,180 images with at least two ratings from each group. The survey distribution of a cell is the labels the group gave those images, and a population stands in for it with its own labels on the same images: the persona named after the group, the other persona, no persona, or the other annotators of the group whose label defines the cell (`the other group`). Accuracy is one minus the mean nEMD between a cell and its stand-in, adaptability min(A, 1/A) with A the ratio of the median nEMD between cells, structure the smaller of the rank correlation of those distances and of the cell means, and PFS their geometric mean.
+
+| Labels from | Population | Accuracy | A | Adaptability | Structure | PFS | Centre | Binds |
+|---|---|---|---|---|---|---|---|---|
+| label probabilities | the two personas | 0.912 [0.903, 0.920] | 1.16 | 0.866 [0.766, 0.952] | 0.964 [0.956, 0.980] | 0.913 [0.876, 0.944] | 0.914 | adaptability |
+| label probabilities | the two personas, swapped | 0.913 [0.904, 0.921] | 1.27 | 0.788 [0.735, 0.879] | 0.979 [0.966, 0.989] | 0.890 [0.869, 0.923] | 0.914 | adaptability |
+| label probabilities | no persona | 0.899 [0.893, 0.905] | 0.98 | 0.981 [0.882, 0.998] | 0.991 [0.976, 0.995] | 0.956 [0.921, 0.961] | 0.900 | accuracy |
+| label probabilities | the other group | 0.978 [0.970, 0.982] | 0.89 | 0.890 [0.811, 0.992] | 0.964 [0.942, 0.980] | 0.943 [0.914, 0.977] | 0.999 | adaptability |
+| generated labels | the two personas | 0.911 [0.902, 0.919] | 1.16 | 0.864 [0.767, 0.952] | 0.964 [0.955, 0.980] | 0.912 [0.876, 0.944] | 0.913 | adaptability |
+| generated labels | the two personas, swapped | 0.913 [0.903, 0.921] | 1.28 | 0.782 [0.734, 0.874] | 0.980 [0.965, 0.988] | 0.888 [0.867, 0.921] | 0.914 | adaptability |
+| generated labels | no persona | 0.899 [0.892, 0.904] | 0.98 | 0.979 [0.878, 0.998] | 0.991 [0.976, 0.994] | 0.955 [0.918, 0.961] | 0.899 | accuracy |
+| generated labels | the other group | 0.978 [0.970, 0.982] | 0.89 | 0.890 [0.811, 0.992] | 0.964 [0.942, 0.980] | 0.943 [0.914, 0.977] | 0.999 | adaptability |
+
+Each group on its own, five cells:
+
+| Labels from | Annotators | Stand-in | Accuracy | A | Adaptability | Structure | PFS |
+|---|---|---|---|---|---|---|---|
+| label probabilities | BR | Brazilian persona | 0.899 [0.888, 0.909] | 1.12 | 0.889 [0.831, 0.931] | 0.939 [0.927, 1.000] | 0.909 [0.889, 0.939] |
+| label probabilities | BR | American persona | 0.910 [0.899, 0.918] | 1.14 | 0.875 [0.818, 0.913] | 0.939 [0.927, 1.000] | 0.908 [0.887, 0.937] |
+| label probabilities | BR | no persona | 0.892 [0.886, 0.899] | 1.00 | 0.996 [0.925, 0.999] | 1.000 [0.927, 1.000] | 0.961 [0.928, 0.961] |
+| label probabilities | BR | the other group | 0.978 [0.969, 0.982] | 0.98 | 0.985 [0.929, 0.999] | 0.976 [0.952, 1.000] | 0.980 [0.957, 0.992] |
+| label probabilities | non-BR | Brazilian persona | 0.917 [0.907, 0.926] | 1.21 | 0.826 [0.781, 0.882] | 0.952 [0.927, 0.976] | 0.897 [0.877, 0.919] |
+| label probabilities | non-BR | American persona | 0.925 [0.916, 0.932] | 1.22 | 0.820 [0.772, 0.872] | 0.952 [0.927, 0.976] | 0.897 [0.877, 0.920] |
+| label probabilities | non-BR | no persona | 0.906 [0.899, 0.911] | 1.02 | 0.985 [0.921, 0.999] | 1.000 [0.976, 1.000] | 0.963 [0.938, 0.967] |
+| label probabilities | non-BR | the other group | 0.978 [0.969, 0.983] | 1.04 | 0.960 [0.903, 0.998] | 1.000 [0.952, 1.000] | 0.979 [0.951, 0.992] |
+| generated labels | BR | Brazilian persona | 0.898 [0.887, 0.908] | 1.12 | 0.891 [0.833, 0.934] | 0.939 [0.927, 1.000] | 0.909 [0.889, 0.939] |
+| generated labels | BR | American persona | 0.909 [0.898, 0.917] | 1.14 | 0.873 [0.817, 0.911] | 0.939 [0.927, 1.000] | 0.907 [0.887, 0.936] |
+| generated labels | BR | no persona | 0.892 [0.885, 0.898] | 1.00 | 0.997 [0.926, 0.999] | 1.000 [0.927, 1.000] | 0.962 [0.928, 0.961] |
+| generated labels | BR | the other group | 0.978 [0.969, 0.982] | 0.98 | 0.985 [0.929, 0.999] | 0.976 [0.952, 1.000] | 0.980 [0.957, 0.992] |
+| generated labels | non-BR | Brazilian persona | 0.917 [0.907, 0.925] | 1.21 | 0.826 [0.782, 0.883] | 0.952 [0.927, 0.976] | 0.897 [0.876, 0.918] |
+| generated labels | non-BR | American persona | 0.924 [0.915, 0.931] | 1.22 | 0.820 [0.772, 0.872] | 0.952 [0.927, 0.976] | 0.897 [0.877, 0.920] |
+| generated labels | non-BR | no persona | 0.906 [0.899, 0.911] | 1.01 | 0.991 [0.923, 0.999] | 1.000 [0.976, 1.000] | 0.964 [0.938, 0.967] |
+| generated labels | non-BR | the other group | 0.978 [0.969, 0.983] | 1.04 | 0.960 [0.903, 0.998] | 1.000 [0.952, 1.000] | 0.979 [0.951, 0.992] |
+
+Difference in PFS, resampling the same images for both sides:
+
+| Labels from | Cells | Population | Minus | Difference |
+|---|---|---|---|---|
+| label probabilities | both groups | the two personas | the two personas, swapped | +0.023 [-0.006, +0.038] |
+| label probabilities | both groups | the two personas | no persona | -0.043 [-0.070, +0.017] |
+| label probabilities | both groups | the two personas | the other group | -0.030 [-0.088, +0.015] |
+| label probabilities | BR | Brazilian persona | American persona | +0.001 [-0.013, +0.013] |
+| label probabilities | BR | Brazilian persona | no persona | -0.052 [-0.063, -0.003] |
+| label probabilities | BR | Brazilian persona | the other group | -0.071 [-0.094, -0.033] |
+| label probabilities | non-BR | American persona | Brazilian persona | +0.000 [-0.008, +0.012] |
+| label probabilities | non-BR | American persona | no persona | -0.066 [-0.078, -0.031] |
+| label probabilities | non-BR | American persona | the other group | -0.082 [-0.100, -0.050] |
+| generated labels | both groups | the two personas | the two personas, swapped | +0.025 [-0.006, +0.041] |
+| generated labels | both groups | the two personas | no persona | -0.043 [-0.070, +0.019] |
+| generated labels | both groups | the two personas | the other group | -0.031 [-0.088, +0.016] |
+| generated labels | BR | Brazilian persona | American persona | +0.002 [-0.011, +0.014] |
+| generated labels | BR | Brazilian persona | no persona | -0.052 [-0.064, -0.001] |
+| generated labels | BR | Brazilian persona | the other group | -0.070 [-0.093, -0.031] |
+| generated labels | non-BR | American persona | Brazilian persona | +0.000 [-0.009, +0.012] |
+| generated labels | non-BR | American persona | no persona | -0.068 [-0.079, -0.029] |
+| generated labels | non-BR | American persona | the other group | -0.082 [-0.100, -0.049] |
 
 ## Generated labels and label probabilities
 
