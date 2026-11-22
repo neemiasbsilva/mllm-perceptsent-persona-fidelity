@@ -1,0 +1,43 @@
+first,second,subset,modality,similarity,lo,hi,n_images,encoder
+Brazilian persona,American persona,all images,label,0.9583333333333334,0.9516423357664233,0.9650243309002433,3288,sentence-transformers/all-MiniLM-L6-v2
+Brazilian persona,American persona,all images,tags,0.78455145313085,0.7761327685996745,0.7930597249497806,3288,sentence-transformers/all-MiniLM-L6-v2
+Brazilian persona,American persona,all images,form options,0.9027059482620898,0.8953897998461259,0.9099346717253156,3055,sentence-transformers/all-MiniLM-L6-v2
+Brazilian persona,American persona,all images,caption,0.9273919362003786,0.924375428815447,0.9303462422602423,3288,sentence-transformers/all-MiniLM-L6-v2
+Brazilian persona,American persona,all images,justification,0.7126860175731562,0.7069196040358156,0.7182830493903006,3288,sentence-transformers/all-MiniLM-L6-v2
+Brazilian persona,American persona,both in English,label,0.9582952815829529,0.9512937595129376,0.9649923896499238,3285,sentence-transformers/all-MiniLM-L6-v2
+Brazilian persona,American persona,both in English,tags,0.7843546964670425,0.7757393876827765,0.793196271034397,3285,sentence-transformers/all-MiniLM-L6-v2
+Brazilian persona,American persona,both in English,form options,0.9026103119071704,0.8952648555175163,0.910091744862658,3052,sentence-transformers/all-MiniLM-L6-v2
+Brazilian persona,American persona,both in English,caption,0.9273272504726683,0.924369671384675,0.930387715543514,3285,sentence-transformers/all-MiniLM-L6-v2
+Brazilian persona,American persona,both in English,justification,0.7132297687561363,0.7077583452416201,0.718689026588197,3285,sentence-transformers/all-MiniLM-L6-v2
+Brazilian persona,no persona,all images,label,0.8968978102189781,0.8862530413625304,0.9072384428223844,3288,sentence-transformers/all-MiniLM-L6-v2
+Brazilian persona,no persona,all images,tags,0.6316888328764017,0.622487416905079,0.6405409054775719,3288,sentence-transformers/all-MiniLM-L6-v2
+Brazilian persona,no persona,all images,form options,0.8191936049748166,0.8103001806466669,0.8283879011348063,3001,sentence-transformers/all-MiniLM-L6-v2
+Brazilian persona,no persona,all images,caption,0.9094360350674231,0.9062271042835701,0.9126784664039429,3288,sentence-transformers/all-MiniLM-L6-v2
+Brazilian persona,no persona,all images,justification,0.6257883227411023,0.6210342077296194,0.6303949547026287,3288,sentence-transformers/all-MiniLM-L6-v2
+Brazilian persona,no persona,both in English,label,0.8971080669710807,0.8867579908675799,0.9071537290715372,3285,sentence-transformers/all-MiniLM-L6-v2
+Brazilian persona,no persona,both in English,tags,0.6316873310386136,0.6224251604746444,0.640510973099398,3285,sentence-transformers/all-MiniLM-L6-v2
+Brazilian persona,no persona,both in English,form options,0.8192350484177301,0.8105288276761979,0.8282635673333837,2998,sentence-transformers/all-MiniLM-L6-v2
+Brazilian persona,no persona,both in English,caption,0.9094129504587734,0.9061674037090357,0.9127500329165517,3285,sentence-transformers/all-MiniLM-L6-v2
+Brazilian persona,no persona,both in English,justification,0.6261997950811908,0.6215382157888723,0.6309095741782331,3285,sentence-transformers/all-MiniLM-L6-v2
+American persona,no persona,all images,label,0.9038929440389294,0.8938564476885644,0.9139370437956204,3288,sentence-transformers/all-MiniLM-L6-v2
+American persona,no persona,all images,tags,0.6576594134992093,0.6481246213947588,0.6666776328645602,3288,sentence-transformers/all-MiniLM-L6-v2
+American persona,no persona,all images,form options,0.8327040900225787,0.8229692923584054,0.8416805904723312,2993,sentence-transformers/all-MiniLM-L6-v2
+American persona,no persona,all images,caption,0.9091318208733324,0.9058286591707174,0.912332118271313,3288,sentence-transformers/all-MiniLM-L6-v2
+American persona,no persona,all images,justification,0.6588934996231048,0.6539414611915829,0.6635076782437281,3288,sentence-transformers/all-MiniLM-L6-v2
+American persona,no persona,both in English,label,0.9038929440389294,0.8938564476885644,0.9139370437956204,3288,sentence-transformers/all-MiniLM-L6-v2
+American persona,no persona,both in English,tags,0.6576594134992093,0.6481246213947588,0.6666776328645602,3288,sentence-transformers/all-MiniLM-L6-v2
+American persona,no persona,both in English,form options,0.8327040900225787,0.8229692923584054,0.8416805904723312,2993,sentence-transformers/all-MiniLM-L6-v2
+American persona,no persona,both in English,caption,0.9091318208733324,0.9058286591707174,0.912332118271313,3288,sentence-transformers/all-MiniLM-L6-v2
+American persona,no persona,both in English,justification,0.6588934996231048,0.6539414611915829,0.6635076782437281,3288,sentence-transformers/all-MiniLM-L6-v2
+Brazilian persona,American persona,all images,caption,0.9562848549145851,0.9543814978147619,0.9582105363884583,3288,sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+Brazilian persona,American persona,all images,justification,0.7737197880644505,0.7687325874150904,0.7786524334320812,3288,sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+Brazilian persona,American persona,both in English,caption,0.956246227633826,0.9541176595911951,0.9582967777847337,3285,sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+Brazilian persona,American persona,both in English,justification,0.7736533091447487,0.7685713871976692,0.7786181122560162,3285,sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+Brazilian persona,no persona,all images,caption,0.94409828089232,0.9418123530604652,0.9462933048628579,3288,sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+Brazilian persona,no persona,all images,justification,0.6836960079316096,0.678775968623445,0.6886046011153827,3288,sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+Brazilian persona,no persona,both in English,caption,0.9440691072465441,0.9418067866464003,0.9462805813178987,3285,sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+Brazilian persona,no persona,both in English,justification,0.6837504023467751,0.6788150238783256,0.6886366027445056,3285,sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+American persona,no persona,all images,caption,0.9443090065697394,0.941933955351421,0.9466351362180935,3288,sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+American persona,no persona,all images,justification,0.7230043906645981,0.7184697054486286,0.7276451200080261,3288,sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+American persona,no persona,both in English,caption,0.9443090065697394,0.941933955351421,0.9466351362180935,3288,sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+American persona,no persona,both in English,justification,0.7230043906645981,0.7184697054486286,0.7276451200080261,3288,sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2

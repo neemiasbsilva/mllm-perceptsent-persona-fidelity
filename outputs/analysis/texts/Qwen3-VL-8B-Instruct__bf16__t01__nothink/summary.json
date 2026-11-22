@@ -1,0 +1,12 @@
+{
+  "model": "Qwen/Qwen3-VL-8B-Instruct",
+  "names": {
+    "BR": "Brazilian persona",
+    "non-BR": "American persona"
+  },
+  "n_images": 3283,
+  "encoders": [
+    "sentence-transformers/all-MiniLM-L6-v2",
+    "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+  ]
+}

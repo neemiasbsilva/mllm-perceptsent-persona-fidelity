@@ -1,0 +1,12 @@
+{
+  "model": "google/gemma-4-E4B-it",
+  "names": {
+    "BR": "Brazilian persona",
+    "non-BR": "American persona"
+  },
+  "n_images": 3288,
+  "encoders": [
+    "sentence-transformers/all-MiniLM-L6-v2",
+    "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+  ]
+}

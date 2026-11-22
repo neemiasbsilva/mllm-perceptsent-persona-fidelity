@@ -1,0 +1,27 @@
+first,second,subset,contrast,difference,lo,hi,n_images,modality,encoder
+Brazilian persona,American persona,all images,justification minus caption,-0.41809540979781196,-0.42663264823308916,-0.408531881734114,3296,justification,sentence-transformers/all-MiniLM-L6-v2
+Brazilian persona,American persona,both in English,justification minus caption,-0.29911785045521994,-0.30470504387464065,-0.2930203791583866,2586,justification,sentence-transformers/all-MiniLM-L6-v2
+Brazilian persona,no persona,all images,justification minus caption,-0.4829044546389464,-0.4894898659698846,-0.4761506828963214,3296,justification,sentence-transformers/all-MiniLM-L6-v2
+Brazilian persona,no persona,both in English,justification minus caption,-0.4103248123733553,-0.41597872372898176,-0.40494241100222406,2586,justification,sentence-transformers/all-MiniLM-L6-v2
+American persona,no persona,all images,justification minus caption,-0.4457291533483319,-0.4507001468995405,-0.4406934699916181,3296,justification,sentence-transformers/all-MiniLM-L6-v2
+American persona,no persona,both in English,justification minus caption,-0.4457291533483319,-0.4507001468995405,-0.4406934699916181,3296,justification,sentence-transformers/all-MiniLM-L6-v2
+Brazilian persona,American persona,all images,between the personas minus persona and no persona,0.15154733009708737,0.1372876213592233,0.1662621359223301,3296,label,sentence-transformers/all-MiniLM-L6-v2
+Brazilian persona,American persona,all images,between the personas minus persona and no persona,0.0945884378669892,0.08573305352915359,0.10404037518705946,3296,tags,sentence-transformers/all-MiniLM-L6-v2
+Brazilian persona,American persona,all images,between the personas minus persona and no persona,0.0636616893540687,0.054750553866457205,0.07290138427871837,3081,form options,sentence-transformers/all-MiniLM-L6-v2
+Brazilian persona,American persona,all images,between the personas minus persona and no persona,0.016678627761243618,0.014264653046000568,0.01906777921266112,3296,caption,sentence-transformers/all-MiniLM-L6-v2
+Brazilian persona,American persona,all images,between the personas minus persona and no persona,0.06290002187392597,0.055796342228003115,0.07020701902576217,3296,justification,sentence-transformers/all-MiniLM-L6-v2
+Brazilian persona,American persona,both in English,between the personas minus persona and no persona,0.14733178654292342,0.13089713843774167,0.16318638824439288,2586,label,sentence-transformers/all-MiniLM-L6-v2
+Brazilian persona,American persona,both in English,between the personas minus persona and no persona,0.09075017785977599,0.08045828118603403,0.10142262106342133,2586,tags,sentence-transformers/all-MiniLM-L6-v2
+Brazilian persona,American persona,both in English,between the personas minus persona and no persona,0.06312335897013205,0.05255059336358044,0.07365804951818611,2413,form options,sentence-transformers/all-MiniLM-L6-v2
+Brazilian persona,American persona,both in English,between the personas minus persona and no persona,0.016205664029761237,0.013421394802595374,0.01921261328446109,2586,caption,sentence-transformers/all-MiniLM-L6-v2
+Brazilian persona,American persona,both in English,between the personas minus persona and no persona,0.14243075226297303,0.1366361224718633,0.1486592503708225,2586,justification,sentence-transformers/all-MiniLM-L6-v2
+Brazilian persona,American persona,all images,justification minus caption,-0.28819208438463,-0.29355327620067023,-0.2829050680188444,3296,justification,sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+Brazilian persona,American persona,both in English,justification minus caption,-0.27465413576488984,-0.28027192360022135,-0.26854929614492334,2586,justification,sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+Brazilian persona,no persona,all images,justification minus caption,-0.3873308038845369,-0.39254078358610717,-0.38225848018643854,3296,justification,sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+Brazilian persona,no persona,both in English,justification minus caption,-0.38408188912542124,-0.38997738654772074,-0.3786055998039725,2586,justification,sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+American persona,no persona,all images,justification minus caption,-0.4071276503461368,-0.4127548107382326,-0.40208125155604474,3296,justification,sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+American persona,no persona,both in English,justification minus caption,-0.4071276503461368,-0.4127548107382326,-0.40208125155604474,3296,justification,sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+Brazilian persona,American persona,all images,between the personas minus persona and no persona,0.009146536049405926,0.007493356033228338,0.010789259433411783,3296,caption,sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+Brazilian persona,American persona,all images,between the personas minus persona and no persona,0.11818367856169273,0.11201316019841154,0.1240304932877019,3296,justification,sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+Brazilian persona,American persona,both in English,between the personas minus persona and no persona,0.008885384792979152,0.006988046107682625,0.010867302410148964,2586,caption,sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+Brazilian persona,American persona,both in English,between the personas minus persona and no persona,0.12782663273879336,0.12132905762396286,0.13442937298872337,2586,justification,sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
