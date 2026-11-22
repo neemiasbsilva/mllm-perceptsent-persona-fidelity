@@ -1,0 +1,117 @@
+{
+  "model": "Qwen/Qwen3-VL-8B-Instruct",
+  "precision": "bf16",
+  "revision": "0c351dd01ed87e9c1b53cbc748cba10e6187ff3b",
+  "names": {
+    "BR": "Brazilian persona",
+    "non-BR": "American persona"
+  },
+  "n_annotations": {
+    "Brazilian persona": 3294,
+    "American persona": 3292,
+    "no persona": 3288
+  },
+  "n_images": 3283,
+  "timing": {
+    "seconds_per_request": 1.8277629127000201,
+    "gpu_hours": 5.0131475,
+    "n_requests": 9874
+  },
+  "label_check": {
+    "Brazilian persona": {
+      "n_annotations": 3283,
+      "extreme_generated": 0.3524215656411818,
+      "extreme_scored": 0.3522692659153214,
+      "generated_is_most_probable": 0.9899482180932074,
+      "expected_under_sampler": 0.9926896131586963
+    },
+    "American persona": {
+      "n_annotations": 3283,
+      "extreme_generated": 0.3579043557721596,
+      "extreme_scored": 0.35714285714285715,
+      "generated_is_most_probable": 0.9875114224794396,
+      "expected_under_sampler": 0.9908620164486605
+    },
+    "no persona": {
+      "n_annotations": 3283,
+      "extreme_generated": 0.32165702101736215,
+      "extreme_scored": 0.32150472129150165,
+      "generated_is_most_probable": 0.9835516296070667,
+      "expected_under_sampler": 0.9910143161742309
+    }
+  },
+  "sentiment_difference": {
+    "n_images": 3257,
+    "model_gap": -0.00184218606079214,
+    "model_ci": [
+      -0.008293675161191274,
+      0.004912496162112374
+    ],
+    "human_gap": -0.024741582233138885,
+    "human_ci": [
+      -0.055318672602599525,
+      0.006833998567188613
+    ],
+    "human_ci_annotators": [
+      -0.1481480178694039,
+      0.10317250699912157
+    ],
+    "outcome": "reproduced",
+    "outcome_over_annotators": "reproduced",
+    "gap_difference": 0.02289939617234674,
+    "gap_difference_ci": [
+      -0.00895826936853955,
+      0.05365430866850885
+    ],
+    "share_of_images_model_gap_nonzero": 0.03868590727663494,
+    "nemd_between_personas": 0.002609763586195274,
+    "nemd_between_groups": 0.006185395558284998,
+    "ratio": 0.42192347467570424,
+    "adaptability": 0.42192347467570424
+  },
+  "sentiment_difference_generated": {
+    "model_gap": -0.0033773411114522566,
+    "model_ci": [
+      -0.010439054344488793,
+      0.004298434141848327
+    ],
+    "outcome": "reproduced"
+  },
+  "perception_difference": {
+    "n_images": 3257,
+    "direction": 0.28036931765262124,
+    "direction_ci": [
+      0.08665610957749052,
+      0.4292835088743042
+    ],
+    "size": 0.04179121181368828,
+    "size_ci": [
+      0.01574805066920817,
+      0.06936289351433515
+    ],
+    "groups_differ": {
+      "n_tags": 25,
+      "same_direction": 12,
+      "same_direction_and_differs": 1,
+      "opposite_and_differs": 0,
+      "outcomes": {
+        "reproduced": 2,
+        "flattened": 22,
+        "amplified": 0,
+        "reversed": 1
+      }
+    },
+    "groups_differ_over_annotators": {
+      "n_tags": 14,
+      "same_direction": 7,
+      "same_direction_and_differs": 0,
+      "opposite_and_differs": 0,
+      "outcomes": {
+        "reproduced": 0,
+        "flattened": 13,
+        "amplified": 0,
+        "reversed": 1
+      }
+    }
+  }
+}
