@@ -121,6 +121,13 @@
       "kind": "arm",
       "run": "gemma-4-E4B-it__bf16__t01__nothink__no_example",
       "checkpoint": "google/gemma-4-E4B-it"
+    },
+    {
+      "model": "google/gemma-4-E4B-it",
+      "arm": "shuffled vocabulary",
+      "kind": "arm",
+      "run": "gemma-4-E4B-it__bf16__t01__nothink__shuffled_vocab",
+      "checkpoint": "google/gemma-4-E4B-it"
     }
   ]
 }
