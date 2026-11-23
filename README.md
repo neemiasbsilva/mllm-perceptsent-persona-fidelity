@@ -6,7 +6,7 @@
 ![Transformers](https://img.shields.io/badge/Transformers-5.14-FFD21E?logo=huggingface&logoColor=black)
 ![LangGraph](https://img.shields.io/badge/LangGraph-1.0-1C3C3C?logo=langchain&logoColor=white)
 ![Data](https://img.shields.io/badge/data-Hugging%20Face-FFD21E?logo=huggingface&logoColor=black)
-![tests](https://img.shields.io/badge/tests-173-4c1)
+![tests](https://img.shields.io/badge/tests-175-4c1)
 ![License](https://img.shields.io/badge/license-CC%20BY%204.0-lightgrey)
 
 Persona prompts change what multimodal LLMs say about urban scenes, but a change is not
@@ -49,7 +49,7 @@ outputs/analysis/    analysis tables; the annotations of the runs are in the Hug
                      dataset and land in outputs/ when pulled
 notebooks/           one notebook per analysis, drawing the plates
 figures/             the plates, PDF and PNG
-tests/               173 tests that load no model and reach no network
+tests/               175 tests that load no model and reach no network
 ```
 
 Git holds the code, the commands and the inputs the runs need. Images and annotations
@@ -262,7 +262,11 @@ sentence encoders (`all-MiniLM-L6-v2` and a multilingual one) the first time and
 embeddings in `outputs/analysis/texts/cache/`. `analyze_serving_setup.py`
 sets every arm of step 3 against the earlier corpus of its model on the 50 workshop
 images; an arm that is still running is named in the report and left out of the tables
-and of the plate.
+and of the plate. `analyze_per_image.py` and `analyze_perceptions.py` do the same with a
+condition whose stage has not ended, read from `run_manifest.json`: its file is on the Hub
+while the stage runs, and it enters the tables once the manifest records the stage as
+finished. The plates of the perceptions draw the two corpora of the earlier papers; the
+report holds every run and condition.
 
 **5. Plates.** Each notebook reads one analysis and draws its plates into `figures/`:
 
@@ -356,13 +360,35 @@ model mostly answers with indented JSON, and the probabilities are scored after 
 start. Its numbers are in the report from the generated labels as well; the outcomes are the
 same.
 
+## Results of the profile stage
+
+The 24 profiles on 1,000 images, one request per profile and image, with the label
+probabilities in place of repeated agents (`outputs/analysis/per_image/report.md`).
+Qwen3-VL-8B and Gemma-4-E4B have finished, with 29 and 14 of their 24,000 requests failed
+after three attempts to parse and still to retry; Gemma-4-31B is running and Qwen3.8-27B
+follows, and both are left out until their stage ends.
+
+- **The image explains the label, the profile does not.** The image accounts for 95% and
+  90% of the label variance and the profile for 0.4% and 1.4%, beside 0.9% and 0.8% in the
+  earlier corpora on 50 images.
+- **Economic status stays the largest persona effect.** Low against high income moves the
+  mean rating by −0.142 and −0.188 scale points, within image; with 1,000 images every
+  interval narrows, and the gender contrast, at most 0.016 points, now excludes zero.
+- **The two models differ in their label mix.** They give 31% and 14% extreme labels,
+  against 36% for the people who rated the same images.
+
+![Persona contrasts, per image](figures/per_image/fig_persona_contrasts.png)
+
 ## Results of the serving-setup check
 
 On the 50 workshop images with the 24 profiles, Qwen3-VL-8B gives 72% extreme labels with
 reasoning, through transformers, against 77% in the earlier corpus under Ollama, and 40% to
-48% under every setting without reasoning (`outputs/analysis/serving_setup/report.md`).
-Gemma-4-E4B with a shuffled vocabulary and the reference setting of the profiles are still
-to run.
+48% under every setting without reasoning, the reference setting among them at 42%
+(`outputs/analysis/serving_setup/report.md`). Gemma-4-E4B reproduces its earlier corpus
+under the reference setting (22%); 4-bit weights and the prompt without its example each
+remove more than ten points, and a shuffled vocabulary adds three with the profiles (26%,
+an interval that reaches zero) and ten with no persona (34% against 24%). All twelve runs
+and the two reference settings are in.
 
 ![Label mix of every serving-setup arm](figures/serving_setup/fig_serving_setup.png)
 
