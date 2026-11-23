@@ -916,6 +916,48 @@ def test_run_settings_models_and_timing_are_read_from_the_run(tmp_path):
     assert corpus.run_timing(make_annotations({"img000": 0})) is None
 
 
+def test_a_condition_still_running_is_left_out_of_the_finished_files(tmp_path):
+    for name in ("bare", "done", "open"):
+        (tmp_path / name).mkdir()
+        for file in (corpus.FILES["baseline"], corpus.FILES["no_persona_no_think"]):
+            (tmp_path / name / file).write_text("")
+    write_manifest(tmp_path / "done")
+    write_manifest(tmp_path / "open", finished=False)
+    assert set(corpus.finished_files(tmp_path / "bare")) == {"baseline", "no_persona_no_think"}
+    assert corpus.running_files(tmp_path / "bare") == {}
+    assert set(corpus.finished_files(tmp_path / "done")) == {"baseline", "no_persona_no_think"}
+    assert corpus.finished_files(tmp_path / "open") == {}
+    assert set(corpus.running_files(tmp_path / "open")) == {"baseline", "no_persona_no_think"}
+
+
+def test_the_per_image_script_leaves_out_profiles_that_are_still_running(tmp_path):
+    script = load_script("analyze_per_image")
+    frame = profile_frame(repeats=2)
+    frame["annotation_id"] = [f"a{i}" for i in range(len(frame))]
+    frame["condition"] = "baseline"
+    ratings = make_ratings(n_images=30)
+    ratings["image_id"] = [f"img{int(name[3:]):02d}" for name in ratings["image_id"]]
+    for name, finished in (("done", True), ("open", False)):
+        run_dir = tmp_path / name
+        write_manifest(run_dir, finished=finished)
+        with open(run_dir / corpus.FILES["baseline"], "w", encoding="utf-8") as fh:
+            for _, row in frame.iterrows():
+                fields = dict(zip(corpus.PROFILE_FIELDS, row["profile"].split("|")))
+                fh.write(json.dumps({
+                    "annotation_id": row["annotation_id"], "persona_id": row["persona_id"],
+                    "image_id": row["image_id"], "condition": row["condition"],
+                    "raw_demographics": fields, "predicted_sentiment": row["sentiment"],
+                    "predicted_perceptions": ["Nature"],
+                }) + "\n")
+    result = script.analyse_run(tmp_path / "done", ratings, 50, 1)
+    assert result["n_images"] == 30 and result["n_personas"] == frame["persona_id"].nunique()
+    assert result["model"] == "Qwen/Qwen3-VL-8B-Instruct" and result["timing"] is None
+    assert script.analyse_run(tmp_path / "open", ratings, 50, 1) is None
+    report = script._report({"done": result}, ratings, ["open"])
+    assert "Still running, and left out: the persona profiles of `open`." in report
+    assert "Still running" not in script._report({"done": result}, ratings, [])
+
+
 @pytest.mark.parametrize("changed, name", [
     ({}, "reference"),
     ({"think": True}, "reasoning"),

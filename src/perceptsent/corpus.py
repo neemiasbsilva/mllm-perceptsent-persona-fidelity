@@ -115,6 +115,19 @@ def run_files(run_dir: Path | str) -> dict[str, Path]:
     return {name: base / file for name, file in FILES.items() if (base / file).exists()}
 
 
+def finished_files(run_dir: Path | str) -> dict[str, Path]:
+    files = run_files(run_dir)
+    settings = run_settings(run_dir)
+    if settings is None:
+        return files
+    return {name: path for name, path in files.items() if name in settings["finished"]}
+
+
+def running_files(run_dir: Path | str) -> dict[str, Path]:
+    finished = finished_files(run_dir)
+    return {name: path for name, path in run_files(run_dir).items() if name not in finished}
+
+
 def require_known_runs(known: dict[str, Path] | None = None) -> None:
     missing = [repo_path(path) for path in (known or KNOWN_RUNS).values() if not path.exists()]
     if missing:

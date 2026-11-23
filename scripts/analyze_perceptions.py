@@ -9,7 +9,13 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 from annotator.manifest import load_manifest
 from annotator.prompts.vision import vocabulary_order
-from perceptsent.corpus import discover_runs, load_annotations, require_known_runs, run_files
+from perceptsent.corpus import (
+    discover_runs,
+    finished_files,
+    load_annotations,
+    require_known_runs,
+    running_files,
+)
 from perceptsent.data import ROOT, load_ratings
 from perceptsent.perceptions import (
     human_agreement,
@@ -59,12 +65,16 @@ def main() -> None:
     ratings = load_ratings()
     results: dict = {}
     share_rows = []
+    running = [f"{name} / {condition}" for name, run_dir in runs.items()
+               for condition in running_files(run_dir)]
+    for key in running:
+        print(f"left out {key}: still running")
 
     for name, run_dir in runs.items():
         manifest = load_manifest(run_dir) or {}
         variant = manifest.get("identity", {}).get("prompt_variant", "published")
         order = vocabulary_order(variant)
-        for condition, path in run_files(run_dir).items():
+        for condition, path in finished_files(run_dir).items():
             frame = load_annotations(path)
             if frame.empty:
                 continue
@@ -118,6 +128,11 @@ def main() -> None:
         "a second reader.",
         "",
     ]
+    if running:
+        lines += [
+            "Still running, and left out: " + ", ".join(f"`{key}`" for key in running) + ".",
+            "",
+        ]
     for key, entry in results.items():
         lines += [
             f"## {key}",
