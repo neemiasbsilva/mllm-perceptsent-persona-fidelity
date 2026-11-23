@@ -491,9 +491,12 @@ def tag_levels(perceptions: dict, path: Path | None = None, condition: str = "ba
         bare(ax)
         panel(ax, heading)
     axes[0].yaxis.set_major_formatter(plt.FuncFormatter(lambda value, _: percent(value)))
-    axes[1].legend(loc="lower right", frameon=False, fontsize=5.8)
     fig.text(0.5, -0.04, "Tag-map level, from the literal label to the rolled-up form option",
              ha="center", fontsize=6.2, color=INK_MUTED)
+    handles, labels = axes[1].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, -0.07),
+               ncol=len(handles), frameon=False, fontsize=5.8, handlelength=2.0,
+               columnspacing=1.6)
     if path is not None:
         save(fig, path)
     return fig
