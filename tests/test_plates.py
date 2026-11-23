@@ -163,6 +163,9 @@ def test_new_runs_get_their_own_colours():
     assert colors["qwen3-vl-8b_ollama"] == plates.ORANGE
     assert len(set(colors.values())) == 3
     assert plates.run_name("a__bf16__t01__nothink") == "a, bf16, t01, nothink"
+    assert plates.run_name("Qwen3_8-27B__4bit__t01__nothink") == "Qwen3.8-27B"
+    assert plates.run_name("gemma-4-E4B-it__bf16__t01__nothink", 1000) == "Gemma-4-E4B, 1,000 images"
+    assert plates.run_name("qwen3-vl-8b_ollama", 50) == "Qwen3-VL-8B, Ollama"
     assert plates.model_name("Qwen/Qwen3.8-27B") == "Qwen3.8-27B"
     assert plates.model_name("someone/New-Model") == "New-Model"
 

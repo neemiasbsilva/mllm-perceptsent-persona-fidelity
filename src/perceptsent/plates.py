@@ -46,6 +46,7 @@ RUN_NAMES = {
     "gemma-4-E4B_transformers": "Gemma-4-E4B, transformers",
 }
 RUN_COLORS = {"qwen3-vl-8b_ollama": ORANGE, "gemma-4-E4B_transformers": PURPLE}
+EARLIER_RUNS = tuple(RUN_NAMES)
 EXTRA_COLORS = (TEAL, AMBER, ROSE, BLUE, GREEN)
 LABEL_NAMES = {
     "Negative": "Negative",
@@ -123,8 +124,15 @@ def percent(value: float) -> str:
     return f"{100 * value:.0f}%"
 
 
-def run_name(run: str) -> str:
-    return RUN_NAMES.get(run, run.replace("__", ", "))
+def run_name(run: str, n_images: int | None = None) -> str:
+    if run in RUN_NAMES:
+        return RUN_NAMES[run]
+    checkpoints = {model.rsplit("/", 1)[-1].replace(".", "_"): name
+                   for model, name in MODEL_NAMES.items()}
+    model = checkpoints.get(run.split("__")[0])
+    if model is None:
+        return run.replace("__", ", ")
+    return model if n_images is None else f"{model}, {n_images:,} images"
 
 
 def model_name(model: str) -> str:
@@ -336,7 +344,8 @@ def label_mix(per_image: dict, path: Path | None = None):
     }
     rows, humans = [], {}
     for run, result in per_image.items():
-        rows.append((run_name(run), result["labels"]["distribution"], result["n_images"], False))
+        rows.append((run_name(run, result["n_images"]), result["labels"]["distribution"],
+                     result["n_images"], False))
         humans.setdefault(result["n_images"], result["human"]["labels"]["distribution"])
     for n_images, distribution in humans.items():
         rows.append((f"Human raters, same {n_images:,} images", distribution, n_images, True))
@@ -379,7 +388,8 @@ def variance_shares(per_image: dict, path: Path | None = None):
     human_parts = (("image", "Image", BLUE), ("within_image", "Between raters", GREEN))
     rows, humans = [], {}
     for run, result in per_image.items():
-        rows.append((run_name(run), result["variance"]["share"], parts, result["variance"]))
+        rows.append((run_name(run, result["n_images"]), result["variance"]["share"], parts,
+                     result["variance"]))
         humans.setdefault(result["n_images"], result["human"]["variance"])
     for n_images, human in humans.items():
         rows.append((f"Human raters, {n_images:,} images", human["share"], human_parts, human))
@@ -417,8 +427,10 @@ def persona_contrasts(contrasts: pd.DataFrame, path: Path | None = None):
     runs = list(dict.fromkeys(contrasts["run"]))
     colors = run_colors(runs)
     labels = list(dict.fromkeys(contrasts["contrast"]))
-    fig, ax = plt.subplots(figsize=(WIDTH * 0.7, 0.3 * len(labels) + 0.75))
-    offsets = np.linspace(0.16, -0.16, len(runs)) if len(runs) > 1 else [0.0]
+    images = contrasts.groupby("run")["n_images"].max()
+    spread = min(0.3, 0.1 * (len(runs) - 1))
+    fig, ax = plt.subplots(figsize=(WIDTH * 0.7, (0.2 + 0.5 * spread) * len(labels) + 0.75))
+    offsets = np.linspace(spread, -spread, len(runs)) if len(runs) > 1 else [0.0]
     for offset, run in zip(offsets, runs, strict=True):
         frame = contrasts[contrasts["run"] == run].set_index("contrast")
         for y, label in enumerate(labels[::-1]):
@@ -437,17 +449,20 @@ def persona_contrasts(contrasts: pd.DataFrame, path: Path | None = None):
     bare(ax, keep_bottom=True)
     handles = [Line2D([], [], color=deepen(colors[run], 0.15), marker="o", markersize=3.4,
                       markerfacecolor=colors[run], markeredgecolor=deepen(colors[run]),
-                      linewidth=0.7 * LINE, label=run_name(run)) for run in runs]
-    ax.legend(handles=handles, loc="lower left", frameon=False, fontsize=5.8)
+                      linewidth=0.7 * LINE, label=run_name(run, int(images[run])))
+               for run in runs]
+    ax.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=2,
+              frameon=False, fontsize=5.8, columnspacing=1.4)
     if path is not None:
         save(fig, path)
     return fig
 
 
-def tag_levels(perceptions: dict, path: Path | None = None, condition: str = "baseline"):
+def tag_levels(perceptions: dict, path: Path | None = None, condition: str = "baseline",
+               runs: tuple[str, ...] = EARLIER_RUNS):
     plt.rcParams.update(STYLE)
     entries = {key.split(" / ")[0]: value for key, value in perceptions.items()
-               if key.endswith(f"/ {condition}")}
+               if key.endswith(f"/ {condition}") and key.split(" / ")[0] in runs}
     colors = run_colors(list(entries))
     human = next(iter(entries.values()))["human"]["levels"]
     fig, axes = plt.subplots(1, 2, figsize=(WIDTH, 2.0), gridspec_kw={"wspace": 0.28})
@@ -485,9 +500,9 @@ def tag_levels(perceptions: dict, path: Path | None = None, condition: str = "ba
 
 
 def tag_shares(shares: pd.DataFrame, path: Path | None = None, condition: str = "baseline",
-               n: int = 12):
+               n: int = 12, runs: tuple[str, ...] = EARLIER_RUNS):
     plt.rcParams.update(STYLE)
-    frame = shares[shares["condition"] == condition]
+    frame = shares[(shares["condition"] == condition) & shares["run"].isin(runs)]
     runs = list(dict.fromkeys(frame["run"]))
     colors = run_colors(runs)
     human = frame.groupby("tag")["share_human"].first().nlargest(n).sort_values()
