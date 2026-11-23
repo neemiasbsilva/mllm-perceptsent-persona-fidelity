@@ -11,3 +11,15 @@ political_spectrum,Progressive minus Conservative,0.0365,-0.0018158333333333045,
 personality,Empathetic minus Analytical,0.09695000000000001,0.0493475,0.15190125,50,0.36,gemma-4-E4B_transformers
 personality,Pragmatic minus Analytical,0.018249999999999995,0.006547499999999988,0.03175125,50,0.24,gemma-4-E4B_transformers
 personality,Empathetic minus Pragmatic,0.0787,0.032193750000000014,0.130205,50,0.34,gemma-4-E4B_transformers
+gender,Female minus Male,-0.01643333333325397,-0.02108952651507215,-0.012007708333178584,1000,0.077,Qwen3-VL-8B-Instruct__bf16__t01__nothink
+economic_status,Low income minus High income,-0.14211111111119046,-0.16439548611111307,-0.12319731691934867,1000,0.028,Qwen3-VL-8B-Instruct__bf16__t01__nothink
+political_spectrum,Progressive minus Conservative,0.060659090909011545,0.04479147727264593,0.0780660037878014,1000,0.205,Qwen3-VL-8B-Instruct__bf16__t01__nothink
+personality,Empathetic minus Analytical,0.05828571428571429,0.04777633928571429,0.0695453125,1000,0.231,Qwen3-VL-8B-Instruct__bf16__t01__nothink
+personality,Pragmatic minus Analytical,0.017348214285833326,0.012350669642860117,0.02222083333356546,1000,0.147,Qwen3-VL-8B-Instruct__bf16__t01__nothink
+personality,Empathetic minus Pragmatic,0.040937499999880965,0.03152767857119347,0.05076785714274108,1000,0.206,Qwen3-VL-8B-Instruct__bf16__t01__nothink
+gender,Female minus Male,-0.004015367577806267,-0.007419823953136684,-0.0007764659072374294,1000,0.191,gemma-4-E4B-it__bf16__t01__nothink
+economic_status,Low income minus High income,-0.18813962551673025,-0.20563151701866975,-0.1704554354151291,1000,0.007,gemma-4-E4B-it__bf16__t01__nothink
+political_spectrum,Progressive minus Conservative,0.06359331564955506,0.052735046318201056,0.07469144499395404,1000,0.371,gemma-4-E4B-it__bf16__t01__nothink
+personality,Empathetic minus Analytical,0.11880321443474713,0.10537684264105752,0.1334222572468997,1000,0.396,gemma-4-E4B-it__bf16__t01__nothink
+personality,Pragmatic minus Analytical,0.03679438557327607,0.031909499109315405,0.0418319232785873,1000,0.301,gemma-4-E4B-it__bf16__t01__nothink
+personality,Empathetic minus Pragmatic,0.08200882886147104,0.06883683742836906,0.09535475824120193,1000,0.373,gemma-4-E4B-it__bf16__t01__nothink
