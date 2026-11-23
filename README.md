@@ -270,7 +270,24 @@ and of the plate.
 for notebook in human_groups per_image perceptions fidelity serving_setup texts; do
   uv run jupyter execute --inplace notebooks/$notebook.ipynb
 done
+uv run python -c "
+import sys, nbformat
+for path in sys.argv[1:]:
+    notebook = nbformat.read(path, as_version=4)
+    for cell in notebook.cells:
+        if cell.cell_type == 'code':
+            cell.outputs = []
+            cell.execution_count = None
+        cell.metadata.pop('execution', None)
+    nbformat.write(notebook, path)
+" notebooks/*.ipynb
 ```
+
+The notebooks are kept in git without outputs. Executing one writes the image of every
+plate, the printed lines, the execution counts and the timing of each cell into the
+`.ipynb`; the second command erases all of that and leaves the cells and the notebook
+metadata as they are, so run it every time after the notebooks, also after running one
+from Jupyter or an editor. The plates themselves are the files in `figures/`.
 
 `fidelity` sets the models side by side in `figures/fidelity/` and draws every run on its
 own in `figures/fidelity/<run>/`. The plates use Helvetica, or Nimbus Sans where
