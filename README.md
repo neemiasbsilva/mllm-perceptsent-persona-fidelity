@@ -59,8 +59,8 @@ run-serving-setup-check.sh
 data/                PerceptSent ratings, prompt vocabulary, image lists, persona files
 outputs/analysis/    analysis tables; the annotations of the runs are in the Hugging Face
                      dataset and land in outputs/ when pulled
-notebooks/           one notebook per analysis, drawing the plates; human_groups,
-                     per_image, fidelity and serving_setup hold those of the paper
+notebooks/           human_groups, per_image, fidelity, serving_setup: one per analysis,
+                     drawing the plates
 figures/             the plates, PDF and PNG
 tests/               175 tests that load no model and reach no network
 ```
