@@ -118,6 +118,7 @@ def test_the_fidelity_plates_set_the_runs_side_by_side(tmp_path):
         "closeness": lambda p: plates.fidelity_models_closeness(runs, p),
         "raters": lambda p: plates.fidelity_models_closeness(runs, p, level=PER_IMAGE),
         "difference": lambda p: plates.fidelity_models_difference(runs, p),
+        "sentiment": lambda p: plates.fidelity_models_sentiment(runs, p),
         "labels": lambda p: plates.fidelity_models_labels(runs, p),
         "generated": lambda p: plates.fidelity_models_labels(runs, p, source="generated"),
         "pfs": lambda p: plates.fidelity_models_pfs(runs, p),

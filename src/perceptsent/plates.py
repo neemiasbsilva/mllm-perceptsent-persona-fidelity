@@ -809,6 +809,84 @@ def fidelity_models_difference(runs: list[Path], path: Path | None = None, tag: 
     return fig
 
 
+def fidelity_models_sentiment(runs: list[Path], path: Path | None = None):
+    plt.rcParams.update(STYLE)
+    entries = []
+    for run in runs:
+        summary = read_json(Path(run) / "summary.json")
+        table = closeness_rows(run, POOLED)
+        entries.append((run_model(run), summary, table[table["measure"] == "sentiment"]))
+    human = max((entry[1]["sentiment_difference"] for entry in entries),
+                key=lambda difference: difference["n_images"])
+    names = entries[0][1]["names"]
+    fig, axes = plt.subplots(1, 3, figsize=(WIDTH, 0.5 * (len(entries) + 1) + 1.05), sharey=True,
+                             gridspec_kw={"wspace": 0.1, "width_ratios": [1, 1, 0.95]})
+    offsets = {"BR persona": 0.24, "counterpart": 0.0, "no persona": -0.24}
+    own = {BR: "BR persona", NON_BR: "counterpart"}
+    top = len(entries)
+    ys = list(range(len(entries)))[::-1]
+    for ax, group in zip(axes[:2], (BR, NON_BR), strict=True):
+        ax.plot([1.0 - human["nemd_between_groups"]], [top], "D", markersize=3.4, color=INK,
+                zorder=3)
+        for y, (_, summary, table) in zip(ys, entries, strict=True):
+            for row in table[table["group"] == group].itertuples(index=False):
+                role = condition_role(row.condition, summary["names"])
+                color, at = CONDITION_COLORS[role], y + offsets[role]
+                other = role not in (own[group], "no persona")
+                ax.plot([row.lo, row.hi], [at, at], color=deepen(color, 0.15),
+                        linewidth=0.7 * LINE, zorder=2)
+                ax.plot([row.value], [at], CONDITION_MARKERS[role], markersize=3.6,
+                        markerfacecolor=PAPER if other else color, markeredgecolor=deepen(color),
+                        markeredgewidth=0.4 * LINE, zorder=3)
+        ax.grid(axis="x", color=FILL, linewidth=0.3 * LINE)
+        ax.set_axisbelow(True)
+        ax.set_xlim(0.85, 1.006)
+        ax.set_xticks([0.85, 0.90, 0.95, 1.0], ["0.85", "0.90", "0.95", "1"])
+        ax.set_xlabel("1 − nEMD of the label", fontsize=6.2, labelpad=3)
+        bare(ax)
+        panel(ax, f"Accuracy, {GROUP_NAMES[group]}")
+    ax = axes[2]
+    ax.plot(human["human_ci_annotators"], [top, top], color=FILL, linewidth=2.6 * LINE,
+            solid_capstyle="round", zorder=1)
+    ax.plot(human["human_ci"], [top, top], color=INK, linewidth=0.7 * LINE, zorder=2)
+    ax.plot([human["human_gap"]], [top], "D", markersize=3.4, color=INK, zorder=3)
+    ax.text(1.0, top + 0.3, signed(human["human_gap"], 3), ha="right", va="center", fontsize=5.4,
+            color=INK_MUTED, transform=ax.get_yaxis_transform())
+    for y, (_, summary, _) in zip(ys, entries, strict=True):
+        difference = summary["sentiment_difference"]
+        ax.plot(difference["model_ci"], [y, y], color=deepen(PURPLE, 0.15), linewidth=0.7 * LINE,
+                zorder=2)
+        ax.plot([difference["model_gap"]], [y], "o", markersize=3.8, markerfacecolor=PURPLE,
+                markeredgecolor=deepen(PURPLE), markeredgewidth=0.4 * LINE, zorder=3)
+        ax.text(1.0, y + 0.3, signed(difference["model_gap"], 3), ha="right", va="center",
+                fontsize=5.4, color=INK_MUTED, transform=ax.get_yaxis_transform())
+    zero_line(ax)
+    ax.set_xlabel("Gap in mean rating,\n5-point scale", fontsize=6.2, labelpad=3)
+    ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda value, _: axis_number(value)))
+    bare(ax, keep_bottom=True)
+    panel(ax, "Adaptability")
+    axes[0].set_yticks([top, *ys], ["Annotators", *[entry[0] for entry in entries]])
+    for ax in axes:
+        ax.set_ylim(-0.6, top + 0.6)
+    handles = [
+        marker(GREEN, "o", names.get(BR, "BR persona")),
+        marker(BLUE, "s", names.get(NON_BR, "counterpart")),
+        marker(INK_MUTED, "D", "No persona"),
+        marker(INK_MUTED, "o", "Persona named after the other group", hollow=True),
+        Line2D([], [], color=INK, linewidth=0.7 * LINE, marker="D", markersize=3.2,
+               label="Annotators: the other group, and the gap between the groups"),
+        Line2D([], [], color=FILL, linewidth=2.6 * LINE, label="interval over annotators"),
+        marker(PURPLE, "o", f"{names.get(BR, 'BR persona')} minus {names.get(NON_BR, 'counterpart')}"),
+    ]
+    fig.legend(handles=handles[:4], loc="lower center", bbox_to_anchor=(0.5, -0.07), ncol=4,
+               frameon=False, fontsize=5.8, handlelength=2.0, columnspacing=1.4)
+    fig.legend(handles=handles[4:], loc="lower center", bbox_to_anchor=(0.5, -0.14), ncol=3,
+               frameon=False, fontsize=5.8, handlelength=2.0, columnspacing=1.4)
+    if path is not None:
+        save(fig, path)
+    return fig
+
+
 def population_rows(run_dir: Path, source: str = "scored") -> pd.DataFrame:
     table = pd.read_csv(Path(run_dir) / "population_fidelity.csv")
     return table[(table["source"] == source) & (table["scope"] == BOTH)]
