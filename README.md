@@ -328,6 +328,13 @@ Four models under three conditions on the 3,296 images; every number is in
   closest to BR annotators is also the closest to non-BR annotators in all four models.
   On the tags, every condition of every model is closer to non-BR annotators (Jaccard
   overlap 0.51 to 0.59) than to BR annotators (0.45 to 0.52).
+- **On the label, what a persona gains on its own group the other persona loses on its
+  own.** The closeness of the persona named after a group minus that of the other persona
+  is −0.000 and +0.000 for Qwen3-VL-8B, +0.008 and −0.008 for Gemma-4-E4B, −0.008 and
+  +0.008 for Gemma-4-31B and −0.009 and +0.009 for Qwen3.8-27B, for BR and non-BR
+  annotators: under a persona the models are 10 to 18 times farther from either group than
+  the two groups are from each other (0.006 in nEMD), so a persona that moves towards one
+  group moves towards the other.
 - **The personas do not reproduce what separates the groups.** The gap between the two
   personas on the label stays within 0.04 scale points of zero: the Qwen models reproduce
   the gap of the annotators (−0.025, with an interval that includes zero) and the Gemma
@@ -345,6 +352,8 @@ Four models under three conditions on the 3,296 images; every number is in
   personas of a model are nearly the same (cosine 0.91 to 0.95) and their justifications
   less so (0.52 to 0.76). Under the BR persona the two large models write 22% and 25% of
   their justifications in Portuguese, and no caption (`outputs/analysis/texts/report.md`).
+
+![Closeness of the personas on the label, and the gap between them](figures/fidelity/fig_fidelity_sentiment.png)
 
 ![The persona gap against the group gap](figures/fidelity/fig_fidelity_difference.png)
 
