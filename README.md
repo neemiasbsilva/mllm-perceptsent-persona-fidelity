@@ -10,44 +10,57 @@
 ![License](https://img.shields.io/badge/license-CC%20BY%204.0-lightgrey)
 
 Persona prompts change what multimodal LLMs say about urban scenes, but a change is not
-fidelity. This repository tests whether a persona answers like the people it stands for.
-PerceptSent's Brazilian (BR) and non-Brazilian (non-BR) annotators rated the same 3,270
-images, so each nationality persona can be set against its own group on the same images:
-**closeness** asks whether the persona answers like its group, **difference** whether
-the gap between two personas reproduces the gap between the two groups. The same runs
-extend the persona profiles of the earlier papers from 50 images to 300 and 1,000, with
-the probability of every sentiment label read from the model in place of repeated agents.
+fidelity. This repository holds the experiments of the journal extension of *Stable
+Behavior, Limited Variation: Persona Validity in LLM Agents for Urban Sentiment
+Perception* (the conference version), on the sentiment label, in three directions:
+
+1. **Scale.** Four open multimodal LLMs of two families and two sizes give the 24
+   personas of the conference version on 1,000 images, with the probability of every
+   sentiment label read from the model in place of repeated agents.
+2. **Serving setup.** One setting changed at a time on the 50 images of the conference
+   version shows where its extremity bias comes from.
+3. **Fidelity.** PerceptSent's Brazilian (BR) and non-Brazilian (non-BR) annotators rated
+   the same 3,270 images, so a Brazilian and an American persona can be set against the
+   two groups on the same images with two terms of Population Fidelity: **accuracy**,
+   whether each persona is close to the group it names, and **adaptability**, whether the
+   gap between the two personas is the gap between the two groups. **Sensitivity**, whether
+   a persona changes the answers of its model at all, needs no human reference and is
+   reported beside them.
+
+Every answer also carries perception tags, a caption and a justification; the paper
+analyses the sentiment label alone and leaves the rest for future work.
 
 ## Design
 
 | | |
 |---|---|
-| Human reference | PerceptSent: 25,000 ratings of 5,000 images; 9,920 by BR annotators, 15,080 by non-BR annotators; 3,270 images rated by both groups |
-| Personas | A BR persona ("Brazilian") and its counterpart ("American"), one attribute each, beside no persona; the 24 profiles of the workshop paper (gender × economic status × political leaning × personality) |
-| Images | Fidelity set: 3,296 images, the 3,270 shared ones and the 26 workshop images outside them. Profile sets: 50 ⊂ 300 ⊂ 1,000, stratified by scene and by mean human rating |
-| Models | Qwen3-VL-8B-Instruct, Gemma-4-E4B-it, Gemma-4-31B-it, Qwen3.8-27B (fallback Qwen3.6-27B), through transformers |
-| Answer | The workshop prompt, unchanged: one sentiment of five, one to five perception tags, a caption and a justification; temperature 0.1, no reasoning |
-| Label probabilities | The probability of each of the five labels, read by teacher forcing after the canonical start of the answer, under the model and under the sampler of the run |
-| Measures | Closeness: 1 − normalised earth mover's distance between label distributions, Jaccard overlap of tag use, beside the model with no persona and one rater against the others of the group on the same image. Difference: the persona gap against the group gap, and whether tags move in the direction the groups differ |
+| Human reference | PerceptSent: 25,000 ratings of 5,000 images; 9,920 by BR annotators (992 tasks), 15,080 by non-BR annotators (1,508 tasks); 3,270 images rated by both groups, with 8,720 BR and 7,630 non-BR ratings from 52 and 66 annotator IDs |
+| Personas | The 24 personas of the conference version (gender × economic status × political orientation × personality); a Brazilian persona and an American persona, whose prompts differ in one word, beside no persona |
+| Images | Persona set: 1,000 images, the 50 of the conference version and 950 with at least two ratings from each group, stratified by scene type and by the band of the mean human rating. Fidelity set: 3,296 images, the 3,270 shared ones and the 26 images of the conference version outside them |
+| Models | Qwen3-VL-8B-Instruct and Gemma-4-E4B-it in bf16, Gemma-4-31B-it and Qwen3.8-27B in 4-bit NF4 on a 32 GB GPU, through transformers, at temperature 0.1 without reasoning; beside the conference corpus (Qwen3-VL-8B under Ollama) and the Gemma-4-E4B corpus of the same design, both on 50 images |
+| Answer | The prompt of the conference version, unchanged byte for byte: one sentiment of five, one to five perception tags, a caption and a justification. The analyses read the sentiment label |
+| Label probabilities | The probability of each of the five labels, read by teacher forcing after the canonical start of the answer, under the model and under the sampler of the run; one request per persona and image stands for the repeated agents of the conference version |
+| Measures | Persona contrasts within image, with 95% intervals from 2,000 bootstrap resamples of the images, and the label variance split into image, persona, their interaction and repeats. Accuracy: 1 − normalised earth mover's distance (nEMD) between the label distribution of a condition and that of a group, pooled and image by image. Adaptability: the gap in mean rating between the two personas, within image, beside the gap between the two groups. Structure needs three groups, so no composite score is computed |
 
 ## Repository
 
 ```
 src/annotator/       annotation pipeline: prompts, transformers and Ollama backends,
                      label scoring, run manifest
-src/perceptsent/     human reference: groups, image sets, tag map, statistics, fidelity
-                     measures, plates
+src/perceptsent/     human reference: groups, image sets, statistics, fidelity measures,
+                     plates
 scripts/             run_annotation*.py, smoke_test_model.py, build_*.py, analyze_*.py,
                      hub_inputs.py (images), hub_outputs.py (annotations)
 run-all.sh           every run of the paper, in order, on one GPU
 run-extension.sh     the runs of one model
 run-serving-setup-check.sh
-                     one setting changed at a time on the 50 workshop images
-data/                PerceptSent ratings, prompt vocabulary, image lists, persona files,
-                     tag map
+                     one setting changed at a time on the 50 images of the conference
+                     version
+data/                PerceptSent ratings, prompt vocabulary, image lists, persona files
 outputs/analysis/    analysis tables; the annotations of the runs are in the Hugging Face
                      dataset and land in outputs/ when pulled
-notebooks/           one notebook per analysis, drawing the plates
+notebooks/           one notebook per analysis, drawing the plates; human_groups,
+                     per_image, fidelity and serving_setup hold those of the paper
 figures/             the plates, PDF and PNG
 tests/               175 tests that load no model and reach no network
 ```
@@ -76,11 +89,11 @@ plotting stack, `dev` pytest; the tests need `hf`.
 | What | Where |
 |---|---|
 | PerceptSent ratings | `data/perceptsent-raw/dataset.json`, the public release ([Lopes et al., 2023](https://doi.org/10.1109/TAFFC.2022.3225238)) |
-| Prompt vocabulary | `data/unique_perceptions.json`, the 593 labels of the workshop prompt |
+| Prompt vocabulary | `data/unique_perceptions.json`, the 593 labels of the prompt of the conference version |
 | Image lists | `data/image_sets/*.txt` and `manifest.json` with the seed, strata and SHA-256 of every list |
 | Persona files | `data/personas/nationality.jsonl`, `data/personas/profiles_24.jsonl` |
 | Images | private Hugging Face dataset [`neemiasbsilva/mllm-perceptsent-persona-fidelity`](https://huggingface.co/datasets/neemiasbsilva/mllm-perceptsent-persona-fidelity): `raw_images.tar`, exactly the 3,296 images of the lists, with their SHA-256 |
-| Annotations | the same dataset, under `outputs/` at the paths the runs write: the corpora of the earlier papers (`outputs/qwen-vl/`, `outputs/gemma-4-E4B-it_t01/`) and every run of this study (`outputs/extension/<arm>/`, `outputs/serving_setup/<arm>/`) |
+| Annotations | the same dataset, under `outputs/` at the paths the runs write: the conference corpus (`outputs/qwen-vl/`), the Gemma-4-E4B corpus (`outputs/gemma-4-E4B-it_t01/`) and every run of this study (`outputs/extension/<run>/`, `outputs/serving_setup/<run>/`) |
 | Per-task BR flags | `data/private/br_assignment_hashes.json`, derived from the raw Brazilian file; not in git, unreleased until the PerceptSent authors agree. Only the analyses need it |
 | Checkpoints | the public Hugging Face repositories of the four models |
 
@@ -104,7 +117,7 @@ to the dataset for `push`:
 uv run python scripts/hub_outputs.py check                 # the token can push
 uv run python scripts/hub_outputs.py push --dry-run        # what the Hub lacks, by file
 uv run python scripts/hub_outputs.py push                  # every run directory in outputs/
-uv run python scripts/hub_outputs.py push outputs/extension/<arm>
+uv run python scripts/hub_outputs.py push outputs/extension/<run>
 uv run python scripts/hub_outputs.py pull                  # every run, at main
 uv run python scripts/hub_outputs.py pull outputs/qwen-vl --revision <commit>
 ```
@@ -130,8 +143,8 @@ export HF_HUB_OFFLINE=1
 ## Reproducing the experiments
 
 **1. Smoke test** every model and setting before its first run: twenty requests through
-the real pipeline and eight checks, from the persona reaching the model to a second arm
-being refused. Do not start a full run on a FAIL.
+the real pipeline and eight checks, from the persona reaching the model to a second
+setting being refused in the same directory. Do not start a full run on a FAIL.
 
 ```bash
 uv run python scripts/smoke_test_model.py --model google/gemma-4-E4B-it
@@ -139,11 +152,12 @@ uv run python scripts/smoke_test_model.py --model google/gemma-4-31B-it --precis
 ```
 
 **2. Run** each model once. The fidelity stage puts the two nationality personas and no
-persona on the 3,296 images; the profile stage puts the 24 profiles on a profile set.
+persona on the 3,296 images; the profile stage puts the 24 personas on a persona set
+(1,000 images in the paper).
 Requests go image by image, so an interrupted run resumes where it stopped. A request
 that still fails after its retries goes to `annotation_failures.jsonl` and the stage goes
 on; running the same command again retries it, and a stage stops only when its file
-holds no annotation at all. The profile
+holds no annotation at all. The persona
 sets are nested and go in list order, so a run on 1,000 images holds the 300-image set
 complete once it passes its 300th image. After every stage the run pushes its directory
 to the Hugging Face dataset; a failed push leaves the files in place and says how to
@@ -175,16 +189,16 @@ MODEL=google/gemma-4-E4B-it STAGES=profiles PROFILE_SET=1000 bash run-extension.
 Each run writes to `outputs/extension/<model>__<precision>__t<temperature>__<reasoning>/`.
 Its `run_manifest.json` records the model, the checkpoint revision, the precision, the
 prompt hash, the persona and image files with their hashes and the package versions, and
-refuses a second arm in the same directory.
+refuses a second model or setting in the same directory.
 
 **The whole queue in one `screen` session.** `run-all.sh` runs every stage the paper
 needs on one GPU, in the order the results are wanted: the smoke tests of the four models,
 then of the two reasoning settings at the 4,096-token cap of the serving-setup check (a
 FAIL stops the queue), the fidelity stage of each model, the serving-setup check, then the
-24 profiles on 1,000 images. The small models
+24 personas on 1,000 images. The small models
 run in bf16, the large ones in 4-bit on a 32 GB card. At the rates of the paper's budget
 that is about 50 GPU-hours for the fidelity stage, 15 for the serving setup and 120 for
-the profiles.
+the 24 personas.
 
 ```bash
 screen -S persona -L -Logfile "$HOME/persona-queue.log"
@@ -220,58 +234,54 @@ LARGE_MODELS="google/gemma-4-31B-it Qwen/Qwen3.6-27B" bash run-all.sh
 On a cluster whose GPU nodes have no internet, set `PUSH=0` and push from the login node
 with `uv run python scripts/hub_outputs.py push`.
 
-**3. Serving setup.** The workshop reported 77% extreme labels for Qwen3-VL-8B under
-Ollama; transformers gives 41% on a slice of the same profiles and images. This check changes one
-setting at a time on the 50 workshop images with the two small models (about 15
-GPU-hours): reasoning, 4-bit weights, temperature 0 and 0.7, the prompt without its
-example, and a shuffled vocabulary.
+**3. Serving setup.** The conference corpus gives 77% extreme labels for Qwen3-VL-8B
+under Ollama. This check changes one setting at a time of the reference (transformers,
+bf16, temperature 0.1, no reasoning, the unchanged prompt) on the 50 images of the
+conference version with the 24 personas and with no persona, for the two small models
+(about 15 GPU-hours): reasoning, 4-bit weights, temperature 0 and 0.7, the prompt
+without its example, and a shuffled vocabulary.
 
 ```bash
 bash run-serving-setup-check.sh
 ```
 
 **4. Analyses** need no GPU and pick up every run under `outputs/extension/`. Pull the
-annotations first; the analyses refuse to run without the corpora of the earlier papers:
+annotations first; the analyses refuse to run without the conference corpus and the
+Gemma-4-E4B corpus:
 
 ```bash
 uv run python scripts/hub_outputs.py pull
 uv run python scripts/analyze_human_groups.py   # outputs/analysis/human_groups/
 uv run python scripts/analyze_per_image.py      # outputs/analysis/per_image/
-uv run python scripts/analyze_perceptions.py    # outputs/analysis/perceptions/
 uv run python scripts/analyze_fidelity.py       # outputs/analysis/fidelity/<run>/
 uv run python scripts/analyze_serving_setup.py  # outputs/analysis/serving_setup/
-uv run python scripts/analyze_texts.py          # outputs/analysis/texts/<run>/
 ```
 
 `analyze_human_groups.py` and `analyze_fidelity.py` need the per-task BR flags in
-`data/private/`. `analyze_fidelity.py` reads the three conditions of a run on the images
-they share and writes one folder per run and `outputs/analysis/fidelity/report.md`, the
-table of every model: closeness, the same closeness image by image beside one rater, the
-gap between the personas against the gap between the groups, the Population Fidelity
-Score of the personas, and how often the generated label is the most probable one under
-the label probabilities. The tags are compared by the Jaccard overlap of the form options
-ticked: between two answers, the options they share over the options either ticks;
-between two groups of answers, the sum of the smaller tick rates over the sum of the
-larger. Population fidelity is scored on the label over ten cells, each annotator group on
-the images to which one annotator of the other group gave each of the five labels:
-accuracy, adaptability and structure, and their geometric mean, for the two personas, the
-same personas swapped, no persona and the annotators of the other group. `analyze_texts.py`
-compares the captions and the justifications of the conditions of a run by the cosine of
-their sentence embeddings and reads the language of every justification; it downloads two
-sentence encoders (`all-MiniLM-L6-v2` and a multilingual one) the first time and keeps the
-embeddings in `outputs/analysis/texts/cache/`. `analyze_serving_setup.py`
-sets every arm of step 3 against the earlier corpus of its model on the 50 workshop
-images; an arm that is still running is named in the report and left out of the tables
-and of the plate. `analyze_per_image.py` and `analyze_perceptions.py` do the same with a
-condition whose stage has not ended, read from `run_manifest.json`: its file is on the Hub
-while the stage runs, and it enters the tables once the manifest records the stage as
-finished. The plates of the perceptions draw the two corpora of the earlier papers; the
-report holds every run and condition.
+`data/private/`. `analyze_human_groups.py` sets the BR and non-BR ratings of the 3,270
+shared images side by side: the share of each label, and the gap in mean rating within
+image, overall and by stratum, with intervals that resample images and annotators.
+`analyze_per_image.py` reads the 24 personas of every run on its persona set beside the
+two earlier corpora on 50 images: label mix, variance shares, agreement between two
+repeats of one request, persona contrasts within image, and the distance to the raters of
+each image, persona against no persona at a matched budget. `analyze_fidelity.py` reads
+the three conditions of a run on the images they share and writes one folder per run and
+`outputs/analysis/fidelity/report.md`, the table of every model: the label mix of every
+condition, the accuracy of each condition for each group, pooled and image by image
+beside one rater, the paired differences between a persona and the others on its own
+group, the gap between the two personas against the gap between the groups, and how
+often the generated label is the most probable one under the label probabilities.
+`analyze_serving_setup.py` sets every setting of step 3 against the earlier corpus of its
+model on the 50 images. `analyze_per_image.py` and `analyze_serving_setup.py` name in
+their report a condition or setting whose stage has not ended, read from
+`run_manifest.json`, and leave it out of the tables and of the plates until the manifest
+records the stage as finished; its file is on the Hub while the stage runs.
 
-**5. Plates.** Each notebook reads one analysis and draws its plates into `figures/`:
+**5. Plates.** Each notebook reads one analysis and draws the plates of the paper into
+`figures/`:
 
 ```bash
-for notebook in human_groups per_image perceptions fidelity serving_setup texts; do
+for notebook in human_groups per_image fidelity serving_setup; do
   uv run jupyter execute --inplace notebooks/$notebook.ipynb
 done
 uv run python -c "
@@ -293,9 +303,9 @@ plate, the printed lines, the execution counts and the timing of each cell into 
 metadata as they are, so run it every time after the notebooks, also after running one
 from Jupyter or an editor. The plates themselves are the files in `figures/`.
 
-`fidelity` sets the models side by side in `figures/fidelity/` and draws every run on its
-own in `figures/fidelity/<run>/`. The plates use Helvetica, or Nimbus Sans where
-Helvetica is not installed, so a plate redrawn on another machine can differ in its bytes.
+`fidelity` sets the models side by side in `figures/fidelity/`. The plates use Helvetica,
+or Nimbus Sans where Helvetica is not installed, so a plate redrawn on another machine can
+differ in its bytes.
 
 ## What every annotation records
 
@@ -306,100 +316,121 @@ Beside the four fields of the answer, every record holds `label_probs` and
 `generation`: model, backend, precision, reasoning flag, temperature, token counts,
 timings and reasoning text.
 
-## Results without a model
+## Results: four models and 1,000 images
 
-On the 3,270 images both groups rated, BR and non-BR annotators give the five labels in
-almost the same proportions (mean +0.35 against +0.37; within-image gap −0.025, from
-−0.148 to +0.104 resampling annotators), while 25 of the 37 form options differ in use,
-"Colors" most (21% of BR ratings against 9%). On the 50 workshop images the persona
-profile explains under 1% of the label variance of both earlier corpora.
+The 24 personas on 1,000 images, one request per persona and image, with the label
+probabilities in place of repeated agents (`outputs/analysis/per_image/report.md`).
+Qwen3-VL-8B returned 23,971 valid answers of 24,000 and Gemma-4-E4B 23,986; the 29 and 14
+requests without one (0.12% and 0.06%) could not be parsed after three attempts, below the
+0.49% of the conference corpus. Gemma-4-31B had answered 21,681 of its 24,000 requests on
+24 November 2026 and Qwen3.8-27B had not started; the numbers below are those of the two
+small models, and the other two are left out until their stage ends.
 
-![BR and non-BR annotators on the same images](figures/human_groups/fig_group_labels.png)
+- **The extremity bias depends on the serving setup.** The conference corpus gives 77%
+  extreme labels (Negative or Positive), against 40% among the human ratings of the same
+  50 images. The same model through transformers without reasoning gives 31% on 1,000
+  images, below the 36% of the people who rated them, and Gemma-4-E4B 14%, with 49% of
+  its labels on Neutral against 22% for people. Without reasoning Qwen3-VL-8B all but
+  abandons Neutral (3%) and concentrates on Slightly negative (40%).
+- **The image explains the label, the persona does not.** The image explains 89% and 94%
+  of the label variance in the two corpora on 50 images and 95% and 90% on 1,000; the
+  persona 0.9% and 0.8% on 50 images and 0.4% and 1.4% on 1,000. Among the human raters
+  the image explains 65% on the 50 images and 59% on the 1,000, and the rest is
+  disagreement between the raters of an image. Two repeats of one request agree on the
+  label in 82% of the pairs in the conference corpus, 99% in the Gemma-4-E4B corpus, and
+  99% and 98% under the label probabilities on 1,000 images.
+- **The persona contrasts keep their order.** Economic status has the largest effect in
+  every run: a low-income persona rates 0.275 scale points below a high-income one in the
+  conference corpus, 0.179 in the Gemma-4-E4B corpus, and 0.142 and 0.188 on 1,000 images.
+  The Empathetic persona rates 0.06 to 0.13 points above the Analytical one, and political
+  orientation is smaller still. Gender has no effect on 50 images; on 1,000 its contrast,
+  at most 0.016 points, excludes zero. None reaches a third of the distance between two
+  adjacent labels.
+- **At a matched budget, a persona brings no model closer to people.** With five answers
+  per image the persona and no-persona conditions cannot be told apart in either corpus.
+  With one answer per image on 1,000 images, the persona answers of Qwen3-VL-8B are
+  slightly farther from the raters of each image (+0.011 nEMD, from +0.007 to +0.015) and
+  those of Gemma-4-E4B at the same distance (−0.000, from −0.004 to +0.003).
 
 ![Label mix of the agents and of the human raters](figures/per_image/fig_label_mix.png)
 
-## Results of the fidelity stage
+![Persona contrasts, per image](figures/per_image/fig_persona_contrasts.png)
 
-Four models under three conditions on the 3,296 images; every number is in
-`outputs/analysis/fidelity/report.md`.
+## Results: nationality personas against BR and non-BR annotators
 
-- **Closeness does not single out the own group.** On the label, the two personas of a
-  model are between 0.89 and 0.94 from both groups (1 − nEMD), and the condition that is
-  closest to BR annotators is also the closest to non-BR annotators in all four models.
-  On the tags, every condition of every model is closer to non-BR annotators (Jaccard
-  overlap 0.51 to 0.59) than to BR annotators (0.45 to 0.52).
-- **On the label, what a persona gains on its own group the other persona loses on its
-  own.** The closeness of the persona named after a group minus that of the other persona
-  is −0.000 and +0.000 for Qwen3-VL-8B, +0.008 and −0.008 for Gemma-4-E4B, −0.008 and
-  +0.008 for Gemma-4-31B and −0.009 and +0.009 for Qwen3.8-27B, for BR and non-BR
-  annotators: under a persona the models are 10 to 18 times farther from either group than
-  the two groups are from each other (0.006 in nEMD), so a persona that moves towards one
-  group moves towards the other.
-- **The personas do not reproduce what separates the groups.** The gap between the two
-  personas on the label stays within 0.04 scale points of zero: the Qwen models reproduce
-  the gap of the annotators (−0.025, with an interval that includes zero) and the Gemma
-  models open a gap of the opposite sign. Of the 25 form options the two groups use at
-  different rates, the personas move one to four in the direction of the groups; "Colors",
-  11.6 points apart between the groups, moves by 0.3 to 1.9 points.
-- **Image by image, a model is about as close to the raters as a rater is.** One answer
-  against the other raters of a group on the same image scores 0.79 to 0.82 on the label,
-  beside 0.80 for one BR annotator and 0.79 for one non-BR annotator against the others.
-- **As a population, the personas stand in for the groups as well with their names
-  swapped.** On the label the Population Fidelity Score of the two personas is 0.90 to
-  0.97, beside 0.94 for the annotators of the other group. Swapping the two personas
-  changes the score by at most 0.02, inside its interval.
-- **The nationality shows in the wording, not in the answer.** The captions of the two
-  personas of a model are nearly the same (cosine 0.91 to 0.95) and their justifications
-  less so (0.52 to 0.76). Under the BR persona the two large models write 22% and 25% of
-  their justifications in Portuguese, and no caption (`outputs/analysis/texts/report.md`).
+Four models under three conditions, the Brazilian persona, the American persona and no
+persona, on the 3,296 images; every number is in `outputs/analysis/human_groups/report.md`
+and `outputs/analysis/fidelity/report.md`.
 
-![Closeness of the personas on the label, and the gap between them](figures/fidelity/fig_fidelity_sentiment.png)
-
-![The persona gap against the group gap](figures/fidelity/fig_fidelity_difference.png)
-
-![Population fidelity of the personas](figures/fidelity/fig_fidelity_pfs.png)
-
-![Similarity between the conditions of a model](figures/texts/fig_text_similarity.png)
-
-![Label mix of the three conditions of every model](figures/fidelity/fig_fidelity_labels.png)
+- **BR and non-BR annotators agree on sentiment.** On the 3,270 images both groups rated,
+  the mean rating is +0.35 for BR and +0.37 for non-BR annotators, with 36% and 37%
+  extreme labels; label by label the shares differ by at most 1.3 percentage points
+  (Positive). Within image the gap is −0.025 scale points, from −0.054 to +0.006
+  resampling images and from −0.148 to +0.104 resampling annotators, and it varies across
+  images no more than rating noise does (p = 0.255); only the negative images show a gap
+  whose interval over images excludes zero. As distributions the two groups are 0.006
+  apart in nEMD, so each stands in for the other with an accuracy of 0.994.
+- **Sensitivity: a nationality persona changes the label mix, whichever it names.** The
+  share of Neutral falls from 17% to 8% in Qwen3-VL-8B, from 55% to 47–48% in Gemma-4-E4B,
+  from 48% to 25–27% in Gemma-4-31B and from 51% to 45–47% in Qwen3.8-27B, and extreme
+  labels rise in three of the four models, most in Gemma-4-31B, from 46% to 56–57%. The
+  two personas differ on any label by at most 2.3 percentage points, while either differs
+  from no persona by up to 22.
+- **Accuracy: no persona is closer to its own group.** Every condition of every model has
+  an accuracy between 0.86 and 0.96 for both groups, below the 0.994 of the other
+  annotator group. In all four models the condition most accurate for BR annotators is
+  also the most accurate for non-BR annotators: no persona for Qwen3-VL-8B, the Brazilian
+  persona for Gemma-4-E4B and the American persona for Gemma-4-31B and Qwen3.8-27B. The
+  accuracy of a persona for its own group minus that of the other persona is −0.000 and
+  +0.000 for Qwen3-VL-8B, +0.008 and −0.008 for Gemma-4-E4B, −0.008 and +0.008 for
+  Gemma-4-31B and −0.009 and +0.009 for Qwen3.8-27B, for BR and non-BR annotators: under a
+  persona the models are 10 to 18 times farther from either group than the two groups are
+  from each other, so a persona that moves towards one group moves towards the other.
+  Against no persona both personas are more accurate in Gemma-4-E4B, Gemma-4-31B and
+  Qwen3.8-27B, by 0.006 to 0.032, and less accurate in Qwen3-VL-8B, by about 0.02. Image
+  by image, one answer against the other raters of a group scores 0.79 to 0.82, beside
+  0.80 for one BR annotator and 0.79 for one non-BR annotator against the others.
+- **Adaptability: the personas differ as little as the groups.** The gap in mean rating
+  between the Brazilian and the American persona is −0.002 for Qwen3-VL-8B, +0.021 for
+  Gemma-4-E4B, +0.033 for Gemma-4-31B and −0.039 for Qwen3.8-27B, beside −0.025 for the
+  annotators, and the two prompts give the same expected rating on 96%, 91%, 89% and 79%
+  of the images. With the annotators' interval over images the Qwen models reproduce
+  their gap and the Gemma models amplify it with the opposite sign; with the interval
+  that resamples annotators all four reproduce it. As distributions the two personas are
+  0.003 to 0.012 apart in nEMD against 0.006 between the groups, a ratio A between 0.42
+  and 1.95 that says little with a denominator this close to zero.
 
 For Qwen3.8-27B the generated label is the most probable one under the label
 probabilities in 88% to 93% of the answers, where the sampler expects 96% to 97%: the
-model mostly answers with indented JSON, and the probabilities are scored after the compact
-start. Its numbers are in the report from the generated labels as well; the outcomes are the
-same.
+model mostly answers with indented JSON, and the probabilities are scored after the
+compact start. Read from its generated labels, its persona gap is −0.037 (from −0.050 to
+−0.025) and every outcome is the same.
 
-## Results of the profile stage
+![BR and non-BR annotators on the same images](figures/human_groups/fig_group_labels.png)
 
-The 24 profiles on 1,000 images, one request per profile and image, with the label
-probabilities in place of repeated agents (`outputs/analysis/per_image/report.md`).
-Qwen3-VL-8B and Gemma-4-E4B have finished, with 29 and 14 of their 24,000 requests failed
-after three attempts to parse and still to retry; Gemma-4-31B is running and Qwen3.8-27B
-follows, and both are left out until their stage ends.
+![Label mix of the three conditions of every model](figures/fidelity/fig_fidelity_labels.png)
 
-- **The image explains the label, the profile does not.** The image accounts for 95% and
-  90% of the label variance and the profile for 0.4% and 1.4%, beside 0.9% and 0.8% in the
-  earlier corpora on 50 images.
-- **Economic status stays the largest persona effect.** Low against high income moves the
-  mean rating by −0.142 and −0.188 scale points, within image; with 1,000 images every
-  interval narrows, and the gender contrast, at most 0.016 points, now excludes zero.
-- **The two models differ in their label mix.** They give 31% and 14% extreme labels,
-  against 36% for the people who rated the same images.
+![Accuracy of the personas for each group, and the gap between them](figures/fidelity/fig_fidelity_sentiment.png)
 
-![Persona contrasts, per image](figures/per_image/fig_persona_contrasts.png)
+![Within-image gap between BR and non-BR annotators](figures/human_groups/fig_sentiment_gap.png)
 
-## Results of the serving-setup check
+## Results: serving setup
 
-On the 50 workshop images with the 24 profiles, Qwen3-VL-8B gives 72% extreme labels with
-reasoning, through transformers, against 77% in the earlier corpus under Ollama, and 40% to
-48% under every setting without reasoning, the reference setting among them at 42%
-(`outputs/analysis/serving_setup/report.md`). Gemma-4-E4B reproduces its earlier corpus
-under the reference setting (22%); 4-bit weights and the prompt without its example each
-remove more than ten points, and a shuffled vocabulary adds three with the profiles (26%,
-an interval that reaches zero) and ten with no persona (34% against 24%). All twelve runs
-and the two reference settings are in.
+On the 50 images of the conference version with the 24 personas
+(`outputs/analysis/serving_setup/report.md`), Qwen3-VL-8B gives 72% extreme labels with
+its reasoning checkpoint through transformers, five points below the 77% of the
+conference corpus under Ollama (from −8 to −2, paired within image), and 40% to 48% under
+every setting without reasoning; its reference, at 42%, is 36 points below the corpus
+(from −45 to −25). With no persona transformers gives 48% without reasoning and 66% with
+it, and the conference corpus 66% and 65% in its two no-persona runs. Of the settings
+changed, reasoning alone brings the model to the extremity of the conference corpus.
+Gemma-4-E4B reproduces its earlier corpus under the reference (22%, within one point);
+reasoning adds ten points (32%, from +3 to +18), 4-bit weights remove thirteen (10%, from
+−21 to −5) and the prompt without its example eleven (12%, from −18 to −4). The income
+contrast survives every setting of both models, from −0.07 to −0.33 scale points, and the
+persona never explains more than 2.4% of the label variance.
 
-![Label mix of every serving-setup arm](figures/serving_setup/fig_serving_setup.png)
+![Label mix of each model under every setting of the serving-setup check](figures/serving_setup/fig_serving_setup.png)
 
 ## Builds on
 
