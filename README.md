@@ -6,7 +6,7 @@
 ![Transformers](https://img.shields.io/badge/Transformers-5.14-FFD21E?logo=huggingface&logoColor=black)
 ![LangGraph](https://img.shields.io/badge/LangGraph-1.0-1C3C3C?logo=langchain&logoColor=white)
 ![Data](https://img.shields.io/badge/data-Hugging%20Face-FFD21E?logo=huggingface&logoColor=black)
-![tests](https://img.shields.io/badge/tests-177-4c1)
+![tests](https://img.shields.io/badge/tests-173-4c1)
 ![License](https://img.shields.io/badge/license-CC%20BY%204.0-lightgrey)
 
 Persona prompts change what multimodal LLMs say about urban scenes, but a change is not
@@ -56,13 +56,14 @@ run-extension.sh     the runs of one model
 run-serving-setup-check.sh
                      one setting changed at a time on the 50 images of the conference
                      version
-data/                PerceptSent ratings, prompt vocabulary, image lists, persona files
+data/                PerceptSent ratings, prompt vocabulary, image lists, persona files,
+                     the BR and non-BR annotator groups
 outputs/analysis/    analysis tables; the annotations of the runs are in the Hugging Face
                      dataset and land in outputs/ when pulled
 notebooks/           human_groups, per_image, fidelity, serving_setup: one per analysis,
                      drawing the plates
 figures/             the plates, PDF and PNG
-tests/               177 tests that load no model and reach no network
+tests/               173 tests that load no model and reach no network
 ```
 
 Git holds the code, the commands and the inputs the runs need. Images and annotations
@@ -94,7 +95,7 @@ plotting stack, `dev` pytest; the tests need `hf`.
 | Persona files | `data/personas/nationality.jsonl`, `data/personas/profiles_24.jsonl` |
 | Images | private Hugging Face dataset [`neemiasbsilva/mllm-perceptsent-persona-fidelity`](https://huggingface.co/datasets/neemiasbsilva/mllm-perceptsent-persona-fidelity): `raw_images.tar`, exactly the 3,296 images of the lists, with their SHA-256 |
 | Annotations | the same dataset, under `outputs/` at the paths the runs write: the conference corpus (`outputs/qwen-vl/`), the Gemma-4-E4B corpus (`outputs/gemma-4-E4B-it_t01/`) and every run of this study (`outputs/extension/<run>/`, `outputs/serving_setup/<run>/`) |
-| Per-task BR flags | `data/private/br_assignment_hashes.json`, derived from the raw Brazilian file; not in git, unreleased until the PerceptSent authors agree. Only the analyses need it |
+| Annotator groups | `data/annotator_groups/br_assignment_hashes.json`: the MD5 hashes of the 992 PerceptSent tasks answered by Brazilian (BR) annotators, as the public release hashes its task IDs; every other task, 1,508, is non-BR. Released with this study and written by `scripts/build_group_labels.py` from the raw Brazilian file of the PerceptSent authors. Only the analyses need it |
 | Checkpoints | the public Hugging Face repositories of the four models |
 
 Fetch the images at the revision the code pins, with a token that can read the dataset:
@@ -106,9 +107,7 @@ uv run python scripts/hub_inputs.py pull       # 296 MiB -> data/raw_images/, ch
 ```
 
 `pull` unpacks the archive into `data/raw_images/`, the default `IMAGE_DIR`, and checks
-every image of every list against its checksum; `--local-dir` unpacks it elsewhere. When
-the dataset holds the BR flags, `pull` puts them in `data/private/` as well; otherwise
-copy that file by hand where the analyses run.
+every image of every list against its checksum; `--local-dir` unpacks it elsewhere.
 
 The annotations move with `scripts/hub_outputs.py`, which needs a token that can write
 to the dataset for `push`:
@@ -257,8 +256,8 @@ uv run python scripts/analyze_fidelity.py       # outputs/analysis/fidelity/<run
 uv run python scripts/analyze_serving_setup.py  # outputs/analysis/serving_setup/
 ```
 
-`analyze_human_groups.py` and `analyze_fidelity.py` need the per-task BR flags in
-`data/private/`. `analyze_human_groups.py` sets the BR and non-BR ratings of the 3,270
+`analyze_human_groups.py` and `analyze_fidelity.py` split the ratings into BR and non-BR
+annotators with `data/annotator_groups/br_assignment_hashes.json`. `analyze_human_groups.py` sets the BR and non-BR ratings of the 3,270
 shared images side by side: the share of each label, and the gap in mean rating within
 image, overall and by stratum, with intervals that resample images and annotators.
 `analyze_per_image.py` reads the 24 personas of every run on its persona set beside the
