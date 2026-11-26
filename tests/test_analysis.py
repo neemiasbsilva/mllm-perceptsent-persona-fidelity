@@ -127,10 +127,8 @@ def test_wrong_split_is_detected():
 
 
 def test_real_split_reproduces_the_known_counts():
-    try:
-        ratings = groups.load_grouped_ratings(check=False)
-    except groups.GroupLabelError:
-        pytest.skip("the BR task list is not available on this machine")
+    assert groups.DEFAULT_HASHES_JSON.is_file()
+    ratings = groups.load_grouped_ratings(hashes_json=groups.DEFAULT_HASHES_JSON, check=False)
     assert groups.summarise(ratings) == groups.EXPECTED
 
 

@@ -40,9 +40,5 @@ Thumbs.db
 *.swp
 *.swo
 
-# Private derived data (per-task BR flags) — not for release until the
-# PerceptSent authors agree
-data/private/
-
 # Analysis scratch
 outputs/analysis/**/cache/

@@ -20,7 +20,7 @@ from perceptsent.groups import (
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Write the hashed IDs of the tasks of BR annotators to data/private/."
+        description="Write the hashed IDs of the tasks of BR annotators to data/annotator_groups/."
     )
     parser.add_argument("--br-json", type=Path, default=DEFAULT_BR_JSON,
                         help="Raw Brazilian PerceptSent file.")

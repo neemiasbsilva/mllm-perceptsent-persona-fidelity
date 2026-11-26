@@ -1,8 +1,6 @@
 import argparse
 import hashlib
 import io
-import json
-import shutil
 import sys
 import tarfile
 import tempfile
@@ -18,9 +16,8 @@ IMAGES_FOLDER = "raw_images"
 ARCHIVE_NAME = f"{IMAGES_FOLDER}.tar"
 SUMS_NAME = "SHA256SUMS"
 CARD_NAME = "README.md"
-BR_HASHES = "data/private/br_assignment_hashes.json"
 OUTPUTS_FOLDER = "outputs"
-KEPT_FILES = (".gitattributes", BR_HASHES)
+KEPT_FILES = (".gitattributes",)
 CODE_URL = "https://github.com/neemiasbsilva/mllm-perceptsent-persona-fidelity"
 
 
@@ -111,35 +108,8 @@ def extract_archive(archive: Path, local_dir: Path) -> Path:
     return Path(local_dir) / IMAGES_FOLDER
 
 
-def check_br_hashes(path: Path) -> int:
-    try:
-        content = json.loads(path.read_text(encoding="utf-8"))
-        hashes = content["assignment_hashes"]
-    except (OSError, ValueError, KeyError, TypeError) as exc:
-        raise SystemExit(f"{path} is not a BR task list: {exc}") from exc
-    if content.get("n") != len(hashes) or len(set(hashes)) != len(hashes):
-        raise SystemExit(f"{path} is damaged: n={content.get('n')} for {len(hashes)} hashes")
-    return len(hashes)
-
-
-def restore(downloaded: Path, target: Path, force: bool = False) -> str:
-    if target.is_file():
-        if sha256_of(target) == sha256_of(downloaded):
-            return "already in place"
-        if not force:
-            raise SystemExit(
-                f"{target} differs from the copy in the dataset and was kept; "
-                "pass --force to replace it"
-            )
-    target.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(downloaded, target)
-    return "written"
-
-
-def plan_upload(
-    remote_files: list[str], with_br_hashes: bool = False
-) -> tuple[list[str], list[str]]:
-    upload = [ARCHIVE_NAME, *([BR_HASHES] if with_br_hashes else []), CARD_NAME]
+def plan_upload(remote_files: list[str]) -> tuple[list[str], list[str]]:
+    upload = [ARCHIVE_NAME, CARD_NAME]
     delete = sorted(
         path for path in remote_files
         if path not in {*upload, *KEPT_FILES} and not path.startswith(f"{OUTPUTS_FOLDER}/")
@@ -147,24 +117,8 @@ def plan_upload(
     return upload, delete
 
 
-def dataset_card(
-    n_images: int, n_bytes: int, n_br: int | None = None, sets_dir: Path = IMAGE_SETS_DIR
-) -> str:
+def dataset_card(n_images: int, n_bytes: int, sets_dir: Path = IMAGE_SETS_DIR) -> str:
     lists = ", ".join(f"`{path.name}`" for path in sorted(sets_dir.glob("*.txt")))
-    holds = "the images its GPU runs annotate"
-    br_section = br_fetch = br_by_hand = ""
-    if n_br is not None:
-        holds += ", and the list of the tasks answered by Brazilian annotators"
-        br_section = f"""
-`{BR_HASHES}` holds the MD5 hashes of the {n_br:,} PerceptSent tasks answered by
-Brazilian (BR) annotators, written by `scripts/build_group_labels.py` from the raw
-Brazilian file; every other task is non-BR. The analyses of the two annotator groups
-need it, the GPU runs do not. Whether this per-task flag may be released is open with
-the PerceptSent authors, so it is not in git, and this dataset stays private while it
-holds it.
-"""
-        br_fetch = f", and puts `{BR_HASHES}` at the same path in the clone"
-        br_by_hand = f"\nmkdir -p data/private && cp /tmp/perceptsent-hub/{BR_HASHES} data/private/"
     return f"""---
 pretty_name: PerceptSent images of the persona-fidelity runs
 size_categories:
@@ -174,8 +128,9 @@ size_categories:
 # PerceptSent images of the persona-fidelity runs
 
 What [mllm-perceptsent-persona-fidelity]({CODE_URL}) needs and git does not hold:
-{holds}, and the annotations of the runs. The code, the image-ID lists, the persona
-files, the ratings and the analysis tables are in that repository.
+the images its GPU runs annotate, and the annotations of the runs. The code, the
+image-ID lists, the persona files, the ratings, the list of the tasks answered by
+Brazilian annotators and the analysis tables are in that repository.
 
 `{ARCHIVE_NAME}` holds {n_images:,} PerceptSent JPEGs ({n_bytes / 2**20:.0f} MiB) as
 `{IMAGES_FOLDER}/<image_id>.jpg`, and `{IMAGES_FOLDER}/{SUMS_NAME}` with the SHA-256 of
@@ -183,7 +138,7 @@ every image in the format `sha256sum -c` reads. The images are exactly the union
 lists in `data/image_sets/` ({lists}). That union is `fidelity.txt`: the 3,270
 images rated by both annotator groups and the 26 workshop images outside them. Every
 persona-profile set is inside it.
-{br_section}
+
 `{OUTPUTS_FOLDER}/` holds the annotations, one directory per arm, as the runs write them:
 `annotations_*.jsonl`, `annotation_failures*.jsonl` and `run_manifest.json`.
 `{OUTPUTS_FOLDER}/qwen-vl/` and `{OUTPUTS_FOLDER}/gemma-4-E4B-it_t01/` are the corpora of the
@@ -202,7 +157,7 @@ uv run python scripts/hub_inputs.py pull
 
 It downloads `{ARCHIVE_NAME}` at the revision the code pins, unpacks it into
 `data/raw_images/`, the `IMAGE_DIR` of `.env.example`, checks every image against
-`{SUMS_NAME}`{br_fetch}. The annotations land at the same paths in the clone:
+`{SUMS_NAME}`. The annotations land at the same paths in the clone:
 
 ```bash
 uv run python scripts/hub_outputs.py pull
@@ -213,7 +168,7 @@ By hand, from the root of a clone:
 ```bash
 hf download {DATASET_REPO} --repo-type dataset --local-dir /tmp/perceptsent-hub
 tar -xf /tmp/perceptsent-hub/{ARCHIVE_NAME} -C data
-(cd data/{IMAGES_FOLDER} && sha256sum -c --quiet {SUMS_NAME}){br_by_hand}
+(cd data/{IMAGES_FOLDER} && sha256sum -c --quiet {SUMS_NAME})
 cp -r /tmp/perceptsent-hub/{OUTPUTS_FOLDER} .
 ```
 
@@ -233,25 +188,17 @@ def push(args: argparse.Namespace) -> None:
     n_bytes = sum((args.image_dir / f"{image_id}.jpg").stat().st_size for image_id in ids)
     api = HfApi()
     remote = api.list_repo_files(args.repo, repo_type="dataset")
-    upload, delete = plan_upload(remote, args.with_br_hashes)
-    br_hashes, n_br = ROOT / BR_HASHES, None
-    if args.with_br_hashes or BR_HASHES in remote:
-        if not br_hashes.is_file():
-            raise SystemExit(f"{br_hashes} not found: run scripts/build_group_labels.py first")
-        n_br = check_br_hashes(br_hashes)
-    br_note = f"; {n_br:,} BR tasks" if args.with_br_hashes else ""
+    upload, delete = plan_upload(remote)
     print(f"{args.repo}: upload {', '.join(upload)} ({len(ids):,} images, "
-          f"{n_bytes / 2**20:.0f} MiB{br_note}), delete {len(delete)} files")
+          f"{n_bytes / 2**20:.0f} MiB), delete {len(delete)} files")
     if args.dry_run:
         return
 
     with tempfile.TemporaryDirectory() as staging:
         archive = build_archive(args.image_dir, ids, Path(staging) / ARCHIVE_NAME)
-        card = dataset_card(len(ids), n_bytes, n_br, args.sets_dir).encode()
+        card = dataset_card(len(ids), n_bytes, args.sets_dir).encode()
         operations = [
             CommitOperationAdd(path_in_repo=ARCHIVE_NAME, path_or_fileobj=str(archive)),
-            *([CommitOperationAdd(path_in_repo=BR_HASHES, path_or_fileobj=str(br_hashes))]
-              if args.with_br_hashes else []),
             CommitOperationAdd(path_in_repo=CARD_NAME, path_or_fileobj=card),
             *(CommitOperationDelete(path_in_repo=path) for path in delete),
         ]
@@ -265,7 +212,7 @@ def push(args: argparse.Namespace) -> None:
     print(f"pin it in scripts/hub_inputs.py: DATASET_REVISION = \"{info.oid}\"")
 
 
-def download(args: argparse.Namespace, filename: str, optional: bool = False) -> Path | None:
+def download(args: argparse.Namespace, filename: str) -> Path:
     from huggingface_hub import hf_hub_download
     from huggingface_hub.errors import EntryNotFoundError, HfHubHTTPError
 
@@ -277,8 +224,6 @@ def download(args: argparse.Namespace, filename: str, optional: bool = False) ->
             revision=args.revision,
         ))
     except (EntryNotFoundError, HfHubHTTPError) as exc:
-        if optional and isinstance(exc, EntryNotFoundError):
-            return None
         raise SystemExit(
             f"cannot download {filename} of {args.repo} at {args.revision}: {exc}\n"
             "Log in with a token that can read the dataset: uv run hf auth login"
@@ -298,19 +243,10 @@ def pull(args: argparse.Namespace) -> None:
             print(f"  {problem}", file=sys.stderr)
         raise SystemExit(1)
 
-    hashes = download(args, BR_HASHES, optional=True)
-    if hashes is None:
-        br_line = (f"{BR_HASHES}: not in the dataset at {args.revision[:12]}; "
-                   "copy it by hand where the analyses run")
-    else:
-        n_br = check_br_hashes(hashes)
-        br_line = f"{BR_HASHES}: {n_br:,} BR tasks, {restore(hashes, ROOT / BR_HASHES, args.force)}"
-
     shown = image_dir.resolve()
     if shown.is_relative_to(ROOT):
         shown = shown.relative_to(ROOT)
     print(f"{len(ids):,} images match {SUMS_NAME} at {args.revision[:12]}")
-    print(br_line)
     print(f"IMAGE_DIR={shown}")
 
 
@@ -324,19 +260,15 @@ def main() -> None:
     actions = parser.add_subparsers(dest="action", required=True)
 
     pull_parser = actions.add_parser(
-        "pull", help="Download and check the images, and the BR task list if the dataset has it."
+        "pull", help="Download and check the images."
     )
     pull_parser.add_argument("--revision", default=DATASET_REVISION,
                              help="Dataset commit (default: the pinned one).")
     pull_parser.add_argument("--local-dir", type=Path, default=ROOT / "data",
                              help=f"The images land in <local-dir>/{IMAGES_FOLDER}/.")
-    pull_parser.add_argument("--force", action="store_true",
-                             help=f"Replace a {BR_HASHES} that differs from the dataset's.")
     pull_parser.set_defaults(handler=pull)
 
     push_parser = actions.add_parser("push", help="Pack and upload the images of the lists.")
-    push_parser.add_argument("--with-br-hashes", action="store_true",
-                             help=f"Also upload {BR_HASHES}; the dataset must stay private.")
     push_parser.add_argument("--image-dir", type=Path, required=True,
                              help="Folder with the PerceptSent JPEGs, {image_id}.jpg.")
     push_parser.add_argument("--dry-run", action="store_true",

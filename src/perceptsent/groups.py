@@ -14,7 +14,7 @@ NON_BR = "non-BR"
 GROUPS = (BR, NON_BR)
 
 DEFAULT_BR_JSON = ROOT.parent / "perceptsent-br" / "brasileiros_isolados.json"
-DEFAULT_HASHES_JSON = ROOT / "data" / "private" / "br_assignment_hashes.json"
+DEFAULT_HASHES_JSON = ROOT / "data" / "annotator_groups" / "br_assignment_hashes.json"
 
 EXPECTED = {
     "br_tasks": 992,
@@ -43,9 +43,9 @@ def save_br_hashes(hashes: set[str], path: Path | str | None = None) -> Path:
     target.parent.mkdir(parents=True, exist_ok=True)
     payload = {
         "description": (
-            "MD5 hashes of the PerceptSent task IDs answered by BR annotators. "
-            "Derived from perceptsent-br/brasileiros_isolados.json. Not for release "
-            "until the PerceptSent authors agree."
+            "MD5 hashes of the PerceptSent task IDs answered by BR annotators, "
+            "derived from perceptsent-br/brasileiros_isolados.json and released with "
+            "this study. Every other PerceptSent task is non-BR."
         ),
         "n": len(hashes),
         "assignment_hashes": sorted(hashes),

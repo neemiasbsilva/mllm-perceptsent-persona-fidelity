@@ -1,6 +1,5 @@
 import importlib.util
 import io
-import json
 import sys
 import tarfile
 from pathlib import Path
@@ -110,71 +109,30 @@ REMOTE = [".gitattributes", "README.md", "raw_images/a1.jpg", f"raw_images/{hub.
           "outputs/qwen-vl/annotations_baseline.jsonl", "outputs/extension/arm/run_manifest.json"]
 
 
-def test_a_push_leaves_the_archive_and_the_card_and_keeps_a_br_list_and_the_runs():
+def test_a_push_leaves_the_archive_and_the_card_and_keeps_the_runs():
     upload, delete = hub.plan_upload(REMOTE)
     assert upload == ["raw_images.tar", "README.md"]
-    assert delete == ["notes.txt", "raw_images/SHA256SUMS", "raw_images/a1.jpg"]
+    assert delete == ["data/private/br_assignment_hashes.json", "notes.txt",
+                      "raw_images/SHA256SUMS", "raw_images/a1.jpg"]
 
 
-def test_the_br_list_goes_up_only_when_asked():
-    upload, delete = hub.plan_upload(REMOTE, with_br_hashes=True)
-    assert upload == ["raw_images.tar", "data/private/br_assignment_hashes.json", "README.md"]
-    assert delete == ["notes.txt", "raw_images/SHA256SUMS", "raw_images/a1.jpg"]
-
-
-def test_the_card_counts_the_images_and_the_br_tasks_it_holds(tmp_path):
+def test_the_card_counts_the_images_and_points_to_the_br_list_in_git(tmp_path):
     sets = write_sets(tmp_path / "sets", {"fidelity": ["a1"], "profiles_0050": ["a1"]})
-    card = hub.dataset_card(3296, 310_093_201, None, sets)
+    card = hub.dataset_card(3296, 310_093_201, sets)
     assert "3,296 PerceptSent JPEGs (296 MiB)" in card
     assert "`fidelity.txt`, `profiles_0050.txt`" in card
-    assert "br_assignment_hashes" not in card and "Brazilian" not in card
+    assert "the list of the tasks answered by\nBrazilian annotators" in card
+    assert "br_assignment_hashes" not in card and "private" not in card
     assert "`outputs/extension/<arm>/`" in card
     assert "uv run python scripts/hub_outputs.py pull" in card
-    card = hub.dataset_card(3296, 310_093_201, 992, sets)
-    assert "hashes of the 992 PerceptSent tasks" in card
-    assert "stays private" in card
-    assert "cp /tmp/perceptsent-hub/data/private/br_assignment_hashes.json" in card
 
 
-def write_br_list(path: Path, hashes: list[str], n: int | None = None) -> Path:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({"description": "BR tasks", "n": len(hashes) if n is None else n,
-                                "assignment_hashes": hashes}))
-    return path
-
-
-def test_the_br_list_is_checked_before_it_is_used(tmp_path):
-    assert hub.check_br_hashes(write_br_list(tmp_path / "ok.json", ["a", "b"])) == 2
-    with pytest.raises(SystemExit, match="damaged"):
-        hub.check_br_hashes(write_br_list(tmp_path / "short.json", ["a"], n=992))
-    with pytest.raises(SystemExit, match="damaged"):
-        hub.check_br_hashes(write_br_list(tmp_path / "twice.json", ["a", "a"]))
-    (tmp_path / "bad.json").write_text("{")
-    with pytest.raises(SystemExit, match="not a BR task list"):
-        hub.check_br_hashes(tmp_path / "bad.json")
-
-
-def test_a_different_local_br_list_is_kept_unless_forced(tmp_path):
-    downloaded = write_br_list(tmp_path / "hub.json", ["a", "b"])
-    target = tmp_path / "data" / "private" / "br.json"
-    assert hub.restore(downloaded, target) == "written"
-    assert hub.restore(downloaded, target) == "already in place"
-    write_br_list(target, ["c"])
-    with pytest.raises(SystemExit, match="--force"):
-        hub.restore(downloaded, target)
-    assert json.loads(target.read_text())["assignment_hashes"] == ["c"]
-    assert hub.restore(downloaded, target, force=True) == "written"
-    assert target.read_bytes() == downloaded.read_bytes()
-
-
-def fake_download(tmp_path, ids, sums=None, with_br=True):
+def fake_download(tmp_path, ids, sums=None):
     from huggingface_hub.errors import EntryNotFoundError
 
     source = tmp_path / "source"
     write_images(source, ids)
     files = {"raw_images.tar": hub.build_archive(source, ids, tmp_path / "cached.tar")}
-    if with_br:
-        files[hub.BR_HASHES] = write_br_list(tmp_path / "cached.json", ["h1", "h2", "h3"])
     if sums is not None:
         with tarfile.open(files["raw_images.tar"], "a") as tar:
             info = tarfile.TarInfo(f"raw_images/{hub.SUMS_NAME}")
@@ -207,27 +165,13 @@ def test_pull_fetches_the_pinned_files_and_checks_them(tmp_path, monkeypatch, ca
     download, calls = fake_download(tmp_path, ids)
     run_pull(monkeypatch, tmp_path, sets, download, "0123456789abcdef")
 
-    assert [call["filename"] for call in calls] == ["raw_images.tar", hub.BR_HASHES]
+    assert [call["filename"] for call in calls] == ["raw_images.tar"]
     assert {call["revision"] for call in calls} == {"0123456789abcdef"}
     assert {call["repo_type"] for call in calls} == {"dataset"}
-    restored = tmp_path / "clone" / "data" / "private" / "br_assignment_hashes.json"
-    assert json.loads(restored.read_text())["n"] == 3
+    assert not (tmp_path / "clone").exists()
     out = capsys.readouterr().out
     assert "2 images match SHA256SUMS at 0123456789ab" in out
-    assert f"{hub.BR_HASHES}: 3 BR tasks, written" in out
     assert f"IMAGE_DIR={(tmp_path / 'data' / 'raw_images').resolve()}" in out
-
-
-def test_pull_goes_on_without_a_br_list_the_dataset_lacks(tmp_path, monkeypatch, capsys):
-    sets = write_sets(tmp_path / "sets", {"fidelity": ["a1"]})
-    download, calls = fake_download(tmp_path, ["a1"], with_br=False)
-    run_pull(monkeypatch, tmp_path, sets, download, "0123456789abcdef")
-
-    assert [call["filename"] for call in calls] == ["raw_images.tar", hub.BR_HASHES]
-    assert not (tmp_path / "clone" / "data" / "private").exists()
-    out = capsys.readouterr().out
-    assert "1 images match SHA256SUMS" in out
-    assert f"{hub.BR_HASHES}: not in the dataset at 0123456789ab" in out
 
 
 def test_pull_fails_on_a_damaged_image(tmp_path, monkeypatch):
