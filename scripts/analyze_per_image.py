@@ -11,12 +11,14 @@ from perceptsent.corpus import (
     discover_runs,
     finished_files,
     load_annotations,
+    model_order,
     require_known_runs,
     run_settings,
     run_timing,
     running_files,
 )
 from perceptsent.data import ROOT, load_ratings, repo_path
+from perceptsent.fidelity import has_sampled_probabilities, label_check
 from perceptsent.per_image import (
     attribute_contrasts,
     distance_to_humans,
@@ -27,6 +29,7 @@ from perceptsent.per_image import (
     tied_majority,
     variance_components,
 )
+from perceptsent.serving_setup import generated
 from perceptsent.stats import DEFAULT_BOOT, DEFAULT_SEED
 
 OUT_DIR = ROOT / "outputs" / "analysis" / "per_image"
@@ -62,12 +65,25 @@ def analyse_run(run_dir: Path, ratings: pd.DataFrame, n_boot: int, seed: int) ->
         "contrasts": attribute_contrasts(frame, n_boot, seed).to_dict(orient="records"),
         "matched_budget": {},
     }
+    if has_sampled_probabilities(frame):
+        drawn = generated(frame)
+        result["label_check"] = label_check(frame)
+        result["generated"] = {
+            "labels": label_shares(drawn),
+            "variance": variance_components(drawn),
+            "contrasts": attribute_contrasts(drawn, n_boot, seed).to_dict(orient="records"),
+        }
     for condition in ("no_persona_no_think", "no_persona_think"):
         if condition in files:
             reference = load_annotations(files[condition])
             result["matched_budget"][condition] = matched_budget(frame, reference, human, seed=seed)
             result["matched_budget"][condition]["no_persona_labels"] = label_shares(reference)
     return result
+
+
+def ordered(results: dict) -> dict:
+    return dict(sorted(results.items(), key=lambda item: (item[1]["model"] is not None,
+                                                          model_order(item[1]["model"]))))
 
 
 def _report(results: dict, all_ratings: pd.DataFrame, running: list[str]) -> str:
@@ -160,6 +176,36 @@ def _report(results: dict, all_ratings: pd.DataFrame, running: list[str]) -> str
                 f"{value['difference']:+.3f} | [{value['ci_images'][0]:+.3f}, {value['ci_images'][1]:+.3f}] |"
             )
 
+    scored = [name for name in names if "label_check" in results[name]]
+    if scored:
+        lines += [
+            "",
+            "## Label probabilities against the generated labels",
+            "",
+            "The statistics above read each answer through its label probabilities under the "
+            "sampler. The generated label should be the most probable one as often as those "
+            "probabilities expect; the last columns repeat the statistics on the generated "
+            "labels alone, where the repeats of one request cannot be told from the "
+            "interaction of image and profile.",
+            "",
+            "| Run | Most probable, observed | Expected | Extreme, scored | Extreme, generated | "
+            "Neutral, generated | Image, generated | Profile, generated | "
+            "Low income minus High income, generated |",
+            "|---|---|---|---|---|---|---|---|---|",
+        ]
+        for name in scored:
+            check, drawn = results[name]["label_check"], results[name]["generated"]
+            income = next(c for c in drawn["contrasts"]
+                          if c["contrast"] == "Low income minus High income")
+            lines.append(
+                f"| {name} | {check['generated_is_most_probable']:.1%} | "
+                f"{check['expected_under_sampler']:.1%} | {check['extreme_scored']:.1%} | "
+                f"{check['extreme_generated']:.1%} | {drawn['labels']['neutral']:.1%} | "
+                f"{drawn['variance']['share']['image']:.1%} | "
+                f"{drawn['variance']['share']['profile']:.1%} | "
+                f"{income['estimate']:+.3f} [{income['lo']:+.3f}, {income['hi']:+.3f}] |"
+            )
+
     ties_all = tied_majority(all_ratings)
     ties = results[names[0]]["human"]["tied_majority"]
     lines += [
@@ -205,6 +251,7 @@ def main() -> None:
                   f"{analysed['n_images']} images")
     if not results:
         sys.exit("error: no run with persona-profile annotations found")
+    results = ordered(results)
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
     (args.out_dir / "summary.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")

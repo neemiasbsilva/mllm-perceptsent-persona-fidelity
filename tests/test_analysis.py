@@ -930,25 +930,35 @@ def test_a_condition_still_running_is_left_out_of_the_finished_files(tmp_path):
     assert set(corpus.running_files(tmp_path / "open")) == {"baseline", "no_persona_no_think"}
 
 
+def write_profile_run(run_dir: Path, frame: pd.DataFrame, finished: bool = True,
+                      sampled: dict | None = None) -> None:
+    write_manifest(run_dir, finished=finished)
+    with open(run_dir / corpus.FILES["baseline"], "w", encoding="utf-8") as fh:
+        for position, (_, row) in enumerate(frame.iterrows()):
+            fields = dict(zip(corpus.PROFILE_FIELDS, row["profile"].split("|")))
+            record = {
+                "annotation_id": f"a{position}", "persona_id": row["persona_id"],
+                "image_id": row["image_id"], "condition": "baseline",
+                "raw_demographics": fields, "predicted_sentiment": row["sentiment"],
+                "predicted_perceptions": ["Nature"],
+            }
+            if sampled is not None:
+                record["label_probs_sampled"] = sampled
+            fh.write(json.dumps(record) + "\n")
+
+
+def profile_ratings() -> pd.DataFrame:
+    ratings = make_ratings(n_images=30)
+    ratings["image_id"] = [f"img{int(name[3:]):02d}" for name in ratings["image_id"]]
+    return ratings
+
+
 def test_the_per_image_script_leaves_out_profiles_that_are_still_running(tmp_path):
     script = load_script("analyze_per_image")
     frame = profile_frame(repeats=2)
-    frame["annotation_id"] = [f"a{i}" for i in range(len(frame))]
-    frame["condition"] = "baseline"
-    ratings = make_ratings(n_images=30)
-    ratings["image_id"] = [f"img{int(name[3:]):02d}" for name in ratings["image_id"]]
+    ratings = profile_ratings()
     for name, finished in (("done", True), ("open", False)):
-        run_dir = tmp_path / name
-        write_manifest(run_dir, finished=finished)
-        with open(run_dir / corpus.FILES["baseline"], "w", encoding="utf-8") as fh:
-            for _, row in frame.iterrows():
-                fields = dict(zip(corpus.PROFILE_FIELDS, row["profile"].split("|")))
-                fh.write(json.dumps({
-                    "annotation_id": row["annotation_id"], "persona_id": row["persona_id"],
-                    "image_id": row["image_id"], "condition": row["condition"],
-                    "raw_demographics": fields, "predicted_sentiment": row["sentiment"],
-                    "predicted_perceptions": ["Nature"],
-                }) + "\n")
+        write_profile_run(tmp_path / name, frame, finished=finished)
     result = script.analyse_run(tmp_path / "done", ratings, 50, 1)
     assert result["n_images"] == 30 and result["n_personas"] == frame["persona_id"].nunique()
     assert result["model"] == "Qwen/Qwen3-VL-8B-Instruct" and result["timing"] is None
@@ -956,6 +966,37 @@ def test_the_per_image_script_leaves_out_profiles_that_are_still_running(tmp_pat
     report = script._report({"done": result}, ratings, ["open"])
     assert "Still running, and left out: the persona profiles of `open`." in report
     assert "Still running" not in script._report({"done": result}, ratings, [])
+    assert "label_check" not in result and "generated labels" not in report
+
+
+def test_the_per_image_script_sets_the_generated_labels_beside_their_probabilities(tmp_path):
+    script = load_script("analyze_per_image")
+    frame = profile_frame(repeats=1)
+    neutral = {label: float(label == "Neutral") for label in SENTIMENT_ORDER}
+    write_profile_run(tmp_path / "scored", frame, sampled=neutral)
+    ratings = profile_ratings()
+    result = script.analyse_run(tmp_path / "scored", ratings, 50, 1)
+    assert result["labels"]["neutral"] == pytest.approx(1.0)
+    assert result["label_check"]["expected_under_sampler"] == pytest.approx(1.0)
+    observed = float((frame["sentiment"] == "Neutral").mean())
+    assert result["label_check"]["generated_is_most_probable"] == pytest.approx(observed)
+    assert result["generated"]["labels"]["neutral"] == pytest.approx(observed)
+    assert result["generated"]["variance"]["source"] == "samples"
+    income = next(c for c in result["generated"]["contrasts"]
+                  if c["contrast"] == "Low income minus High income")
+    assert income["hi"] < 0
+    report = script._report({"scored": result}, ratings, [])
+    assert "## Label probabilities against the generated labels" in report
+    assert f"| scored | {observed:.1%} | 100.0% |" in report
+
+
+def test_the_per_image_script_orders_the_runs_as_the_other_analyses_do():
+    script = load_script("analyze_per_image")
+    results = {"earlier": {"model": None}, "second": {"model": None},
+               "large": {"model": "google/gemma-4-31B-it"},
+               "small": {"model": "google/gemma-4-E4B-it"},
+               "first": {"model": "Qwen/Qwen3-VL-8B-Instruct"}}
+    assert list(script.ordered(results)) == ["earlier", "second", "first", "small", "large"]
 
 
 @pytest.mark.parametrize("changed, name", [
