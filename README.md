@@ -6,7 +6,7 @@
 ![Transformers](https://img.shields.io/badge/Transformers-5.14-FFD21E?logo=huggingface&logoColor=black)
 ![LangGraph](https://img.shields.io/badge/LangGraph-1.0-1C3C3C?logo=langchain&logoColor=white)
 ![Data](https://img.shields.io/badge/data-Hugging%20Face-FFD21E?logo=huggingface&logoColor=black)
-![tests](https://img.shields.io/badge/tests-175-4c1)
+![tests](https://img.shields.io/badge/tests-177-4c1)
 ![License](https://img.shields.io/badge/license-CC%20BY%204.0-lightgrey)
 
 Persona prompts change what multimodal LLMs say about urban scenes, but a change is not
@@ -62,7 +62,7 @@ outputs/analysis/    analysis tables; the annotations of the runs are in the Hug
 notebooks/           human_groups, per_image, fidelity, serving_setup: one per analysis,
                      drawing the plates
 figures/             the plates, PDF and PNG
-tests/               175 tests that load no model and reach no network
+tests/               177 tests that load no model and reach no network
 ```
 
 Git holds the code, the commands and the inputs the runs need. Images and annotations
@@ -322,35 +322,63 @@ The 24 personas on 1,000 images, one request per persona and image, with the lab
 probabilities in place of repeated agents (`outputs/analysis/per_image/report.md`).
 Qwen3-VL-8B returned 23,971 valid answers of 24,000 and Gemma-4-E4B 23,986; the 29 and 14
 requests without one (0.12% and 0.06%) could not be parsed after three attempts, below the
-0.49% of the conference corpus. Gemma-4-31B had answered 21,681 of its 24,000 requests on
-24 November 2026 and Qwen3.8-27B had not started; the numbers below are those of the two
-small models, and the other two are left out until their stage ends.
+0.49% of the conference corpus. Gemma-4-31B and Qwen3.8-27B returned a valid answer to
+all 24,000.
+
+The numbers are read from the label probabilities of each answer. For three models the
+generated label is the most probable one as often as those probabilities expect, within
+half a point; Qwen3.8-27B falls short, at 91% against 96%, as it does with the nationality
+personas. Read from its generated labels it gives 17% extreme labels in place of 13%, the
+image explains 89% of its label variance in place of 91% and the persona 0.7% either way,
+and its low-income persona rates 0.154 points below the high-income one in place of 0.137:
+no finding below depends on the reading. The report sets both readings side by side.
 
 - **The extremity bias depends on the serving setup.** The conference corpus gives 77%
   extreme labels (Negative or Positive), against 40% among the human ratings of the same
   50 images. The same model through transformers without reasoning gives 31% on 1,000
   images, below the 36% of the people who rated them, and Gemma-4-E4B 14%, with 49% of
-  its labels on Neutral against 22% for people. Without reasoning Qwen3-VL-8B all but
-  abandons Neutral (3%) and concentrates on Slightly negative (40%).
+  its labels on Neutral against 22% for people. Gemma-4-31B gives 53%, but not as a
+  collapse towards both ends: 43% of its labels are Positive, against 25% for people,
+  while its Negative and Neutral shares (9% and 20%) stay near theirs (11% and 22%).
+  Qwen3.8-27B gives 13%, with 44% of its labels on Neutral, as Gemma-4-E4B does. Without
+  reasoning Qwen3-VL-8B all but abandons Neutral (3%) and concentrates on Slightly
+  negative (40%). The two models that hedge are the small Gemma and the large Qwen: how a
+  model uses the scale follows neither its family nor its size.
 - **The image explains the label, the persona does not.** The image explains 89% and 94%
-  of the label variance in the two corpora on 50 images and 95% and 90% on 1,000; the
-  persona 0.9% and 0.8% on 50 images and 0.4% and 1.4% on 1,000. Among the human raters
+  of the label variance in the two corpora on 50 images and 95%, 90%, 84% and 91% for
+  Qwen3-VL-8B, Gemma-4-E4B, Gemma-4-31B and Qwen3.8-27B on 1,000; the persona 0.9% and
+  0.8% on 50 images and 0.4%, 1.4%, 1.3% and 0.7% on 1,000. What the image loses in
+  Gemma-4-31B goes to the interaction of image and persona, 14.6% of its variance against
+  3.5% to 7.3% in the other runs: its personas disagree on particular images more than
+  those of the other three models do, without one persona rating higher or lower
+  throughout. Among the human raters
   the image explains 65% on the 50 images and 59% on the 1,000, and the rest is
   disagreement between the raters of an image. Two repeats of one request agree on the
   label in 82% of the pairs in the conference corpus, 99% in the Gemma-4-E4B corpus, and
-  99% and 98% under the label probabilities on 1,000 images.
-- **The persona contrasts keep their order.** Economic status has the largest effect in
-  every run: a low-income persona rates 0.275 scale points below a high-income one in the
-  conference corpus, 0.179 in the Gemma-4-E4B corpus, and 0.142 and 0.188 on 1,000 images.
-  The Empathetic persona rates 0.06 to 0.13 points above the Analytical one, and political
-  orientation is smaller still. Gender has no effect on 50 images; on 1,000 its contrast,
-  at most 0.016 points, excludes zero. None reaches a third of the distance between two
-  adjacent labels.
+  95% to 99% under the label probabilities on 1,000 images.
+- **The persona contrasts stay small, and one model does not keep their direction.**
+  Economic status has the largest effect in every run: a low-income persona rates 0.275
+  scale points below a high-income one in the conference corpus, 0.179 in the Gemma-4-E4B
+  corpus, and 0.142, 0.188, 0.204 and 0.137 for Qwen3-VL-8B, Gemma-4-E4B, Gemma-4-31B and
+  Qwen3.8-27B on 1,000 images. The Empathetic persona rates 0.06 to 0.20 points above the
+  Analytical one; in Gemma-4-31B that contrast is as large as economic status (0.198).
+  Political orientation is smaller still in five of the six runs, where the Progressive
+  persona rates 0.04 to 0.10 points above the Conservative one, and Gemma-4-31B reverses
+  it (−0.119, from −0.163 to −0.075). Gender has no effect on 50 images; on 1,000 its
+  contrast stays within 0.016 points of zero in three of the four models, excluding zero
+  in the two small ones and not in Qwen3.8-27B (−0.002, from −0.007 to +0.004), and
+  reaches 0.070 in Gemma-4-31B, whose female persona rates lower. Gemma-4-31B separates
+  its personas more than the other three models on every contrast, while Qwen3.8-27B, of
+  similar size, has no contrast larger than those of the two small models: the difference
+  is not one of size. None reaches a third of the distance between two adjacent labels.
 - **At a matched budget, a persona brings no model closer to people.** With five answers
   per image the persona and no-persona conditions cannot be told apart in either corpus.
   With one answer per image on 1,000 images, the persona answers of Qwen3-VL-8B are
-  slightly farther from the raters of each image (+0.011 nEMD, from +0.007 to +0.015) and
-  those of Gemma-4-E4B at the same distance (−0.000, from −0.004 to +0.003).
+  slightly farther from the raters of each image (+0.011 nEMD, from +0.007 to +0.015),
+  those of Gemma-4-31B farther by the widest margin (+0.021, from +0.016 to +0.027), and
+  those of Gemma-4-E4B and Qwen3.8-27B at a distance that cannot be told apart from that
+  of their no-persona answers (−0.000, from −0.004 to +0.003, and +0.004, from −0.000 to
+  +0.008).
 
 ![Label mix of the agents and of the human raters](figures/per_image/fig_label_mix.png)
 
