@@ -20,12 +20,22 @@ from perceptsent.corpus import (
 from perceptsent.data import ROOT, load_ratings, repo_path
 from perceptsent.fidelity import has_sampled_probabilities, label_check
 from perceptsent.per_image import (
+    CONSENSUS_THRESHOLDS,
+    EXTREME_SHARE,
+    F1,
+    KAPPA,
+    PERSONAS,
+    POOLED,
+    TASKS,
     attribute_contrasts,
     distance_to_humans,
     human_variance_components,
     label_shares,
     matched_budget,
+    one_rater_reference,
+    persona_shift,
     repeat_agreement,
+    task_agreement,
     tied_majority,
     variance_components,
 )
@@ -33,6 +43,7 @@ from perceptsent.serving_setup import generated
 from perceptsent.stats import DEFAULT_BOOT, DEFAULT_SEED
 
 OUT_DIR = ROOT / "outputs" / "analysis" / "per_image"
+NO_PERSONA = ("no_persona_no_think", "no_persona_think")
 
 
 def analyse_run(run_dir: Path, ratings: pd.DataFrame, n_boot: int, seed: int) -> dict | None:
@@ -45,6 +56,8 @@ def analyse_run(run_dir: Path, ratings: pd.DataFrame, n_boot: int, seed: int) ->
         return None
     images = set(frame["image_id"])
     human = ratings[ratings["image_id"].isin(images)]
+    references = {condition: load_annotations(files[condition])
+                  for condition in NO_PERSONA if condition in files}
 
     result = {
         "run_dir": repo_path(run_dir),
@@ -63,7 +76,13 @@ def analyse_run(run_dir: Path, ratings: pd.DataFrame, n_boot: int, seed: int) ->
             "tied_majority": tied_majority(human),
         },
         "contrasts": attribute_contrasts(frame, n_boot, seed).to_dict(orient="records"),
+        "extreme_contrasts": attribute_contrasts(
+            frame, n_boot, seed, EXTREME_SHARE).to_dict(orient="records"),
         "matched_budget": {},
+        "persona_shift": {condition: persona_shift(frame, reference, n_boot, seed)
+                          for condition, reference in references.items()},
+        "one_rater": one_rater_reference({PERSONAS: frame, **references}, human, n_boot, seed),
+        "task_agreement": task_agreement(frame, references, human, n_boot, seed),
     }
     if has_sampled_probabilities(frame):
         drawn = generated(frame)
@@ -72,18 +91,139 @@ def analyse_run(run_dir: Path, ratings: pd.DataFrame, n_boot: int, seed: int) ->
             "labels": label_shares(drawn),
             "variance": variance_components(drawn),
             "contrasts": attribute_contrasts(drawn, n_boot, seed).to_dict(orient="records"),
+            "extreme_contrasts": attribute_contrasts(
+                drawn, n_boot, seed, EXTREME_SHARE).to_dict(orient="records"),
+            "persona_shift": {condition: persona_shift(drawn, generated(reference), n_boot, seed)
+                              for condition, reference in references.items()},
         }
-    for condition in ("no_persona_no_think", "no_persona_think"):
-        if condition in files:
-            reference = load_annotations(files[condition])
-            result["matched_budget"][condition] = matched_budget(frame, reference, human, seed=seed)
-            result["matched_budget"][condition]["no_persona_labels"] = label_shares(reference)
+    for condition, reference in references.items():
+        result["matched_budget"][condition] = matched_budget(frame, reference, human, seed=seed)
+        result["matched_budget"][condition]["no_persona_labels"] = label_shares(reference)
     return result
 
 
 def ordered(results: dict) -> dict:
     return dict(sorted(results.items(), key=lambda item: (item[1]["model"] is not None,
                                                           model_order(item[1]["model"]))))
+
+
+def _bracket(interval, form: str = "+.3f", scale: float = 1.0) -> str:
+    if not isinstance(interval, (list, tuple)) or pd.isna(interval[0]):
+        return "n/a"
+    return f"[{scale * interval[0]:{form}}, {scale * interval[1]:{form}}]"
+
+
+def _value(value, form: str = ".3f") -> str:
+    return "n/a" if pd.isna(value) else f"{value:{form}}"
+
+
+def _profile(profile) -> str:
+    return "n/a" if pd.isna(profile) else str(profile).replace("|", ", ")
+
+
+def _shift_section(results: dict) -> list[str]:
+    lines = [
+        "",
+        "## The labels with the personas and without a persona",
+        "",
+        "Share of the labels Negative and Positive, and of Neutral, on the images that the "
+        "persona profiles and the no-persona file both cover, averaged over images; the "
+        "difference is the personas minus no persona, paired within image, in percentage "
+        "points.",
+        "",
+        "| Run | No-persona file | Read from | Images | Extreme, personas | Extreme, no persona | "
+        "Difference | Neutral, personas | Neutral, no persona | Difference |",
+        "|---|---|---|---|---|---|---|---|---|---|",
+    ]
+    for name, result in results.items():
+        readings = [("label probabilities" if any(
+            shift.get("source") == "label_probs" for shift in result["persona_shift"].values())
+            else "generated labels", result["persona_shift"])]
+        if "generated" in result:
+            readings.append(("generated labels", result["generated"]["persona_shift"]))
+        for source, shifts in readings:
+            for condition, shift in shifts.items():
+                if not shift.get("n_images"):
+                    continue
+                cells = [name, condition, source, f"{shift['n_images']:,}"]
+                for measure in ("extreme", "neutral"):
+                    entry = shift[measure]
+                    cells += [f"{entry['persona']:.1%}", f"{entry['no_persona']:.1%}",
+                              f"{100 * entry['difference']:+.1f} "
+                              f"{_bracket(entry['ci_images'], '+.1f', 100)}"]
+                lines.append("| " + " | ".join(cells) + " |")
+    return lines
+
+
+def _rater_section(results: dict) -> list[str]:
+    lines = [
+        "",
+        "## One answer beside one rater",
+        "",
+        "Distance (nEMD) of one rater to the other raters of the same image, and of one answer "
+        "to those same raters with each rater held out in turn; the difference is the answer "
+        "minus the rater on the same images.",
+        "",
+        "| Run | Answers | Images | One rater | One answer | Answer minus rater |",
+        "|---|---|---|---|---|---|",
+    ]
+    for name, result in results.items():
+        rater = result["one_rater"]["rater"]
+        for condition, entry in result["one_rater"]["answers"].items():
+            lines.append(
+                f"| {name} | {condition} | {entry['n_images']:,} | {rater['nemd']:.3f} "
+                f"[{rater['lo']:.3f}, {rater['hi']:.3f}] | {entry['nemd']:.3f} "
+                f"[{entry['lo']:.3f}, {entry['hi']:.3f}] | {entry['minus_rater']:+.3f} "
+                f"{_bracket(entry['ci_images'])} |"
+            )
+    return lines
+
+
+def _task_section(results: dict) -> list[str]:
+    tasks = ", ".join(
+        f"{task} ({'/'.join(str(code) for code in spec['classes'])})" for task, spec in TASKS.items())
+    lines = [
+        "",
+        "## Agreement with the consensus of the raters, by task",
+        "",
+        "An image enters a task when at least that many of its five raters give it the same "
+        f"class, which is its reference. Classes of the five labels in order: {tasks}. One "
+        "persona is every profile scored alone on its generated labels and averaged over the "
+        "profiles; pooled is the most frequent class among the profiles of an image. Every "
+        "condition is scored on the images it answered. Kappa is unweighted for the two binary "
+        "tasks, linear for P3 and quadratic for P5. Brackets are 95% bootstrap intervals over "
+        "images.",
+        "",
+        "| Run | Task | Raters agreeing | Images | Measure | One persona | Lowest to highest | "
+        "Pooled | No-persona file | No persona | Personas minus no persona |",
+        "|---|---|---|---|---|---|---|---|---|---|---|",
+    ]
+    names = {F1: "Macro F1", KAPPA: "Kappa"}
+    for name, result in results.items():
+        rows = pd.DataFrame(result["task_agreement"])
+        if rows.empty:
+            continue
+        for (task, threshold, measure), group in rows.groupby(
+                ["task", "threshold", "measure"], sort=False):
+            by_condition = group.set_index("condition")
+            own, pooled = by_condition.loc[PERSONAS], by_condition.loc[POOLED]
+            bare = [condition for condition in by_condition.index if condition not in (PERSONAS, POOLED)]
+            for condition in bare or [None]:
+                cells = [name, task, str(threshold), f"{int(own['n_images']):,}", names[measure],
+                         f"{_value(own['estimate'])} {_bracket(own['ci_images'], '.3f')}",
+                         f"{_value(own.get('lowest'))} ({_profile(own.get('lowest_profile'))}) to "
+                         f"{_value(own.get('highest'))} ({_profile(own.get('highest_profile'))})",
+                         _value(pooled["estimate"])]
+                if condition is None:
+                    cells += ["n/a", "n/a", "n/a"]
+                else:
+                    entry = by_condition.loc[condition]
+                    cells += [condition,
+                              f"{_value(entry['estimate'])} {_bracket(entry['ci_images'], '.3f')}",
+                              f"{_value(entry['personas_minus'], '+.3f')} "
+                              f"{_bracket(entry['minus_ci_images'])}"]
+                lines.append("| " + " | ".join(cells) + " |")
+    return lines
 
 
 def _report(results: dict, all_ratings: pd.DataFrame, running: list[str]) -> str:
@@ -158,6 +298,27 @@ def _report(results: dict, all_ratings: pd.DataFrame, running: list[str]) -> str
 
     lines += [
         "",
+        "## Persona contrasts in the share of extreme labels, per image",
+        "",
+        "The same contrasts on the share of the labels Negative and Positive, in percentage "
+        "points.",
+        "",
+        "| Contrast | " + " | ".join(names) + " |",
+        "|---|" + "---|" * len(names),
+    ]
+    for contrast in contrasts:
+        cells = []
+        for name in names:
+            found = next((c for c in results[name]["extreme_contrasts"]
+                          if c["contrast"] == contrast), None)
+            cells.append(
+                f"{100 * found['estimate']:+.1f} [{100 * found['lo']:+.1f}, {100 * found['hi']:+.1f}]"
+                if found else "n/a"
+            )
+        lines.append(f"| {contrast} | " + " | ".join(cells) + " |")
+
+    lines += [
+        "",
         "## Persona against no persona at the same budget",
         "",
         "Distance to the five human ratings (nEMD, lower is closer) when the persona "
@@ -175,6 +336,8 @@ def _report(results: dict, all_ratings: pd.DataFrame, running: list[str]) -> str
                 f"{value['nemd_persona']:.3f} | {value['nemd_no_persona']:.3f} | "
                 f"{value['difference']:+.3f} | [{value['ci_images'][0]:+.3f}, {value['ci_images'][1]:+.3f}] |"
             )
+
+    lines += _shift_section(results) + _rater_section(results) + _task_section(results)
 
     scored = [name for name in names if "label_check" in results[name]]
     if scored:
@@ -215,7 +378,8 @@ def _report(results: dict, all_ratings: pd.DataFrame, running: list[str]) -> str
         f"{ties_all['n_tied']:,} of the {ties_all['n_images']:,} PerceptSent images have no single most "
         f"frequent human label ({ties['n_tied']} of the {ties['n_images']} images of the first run above). "
         "A majority label breaks those ties arbitrarily, so agreement with people is measured "
-        "against the five ratings as a distribution.",
+        "against the five ratings as a distribution, and the agreement by task keeps only the "
+        "images on which enough raters give the same class.",
         "",
     ]
     return "\n".join(lines)
@@ -260,6 +424,22 @@ def main() -> None:
         ignore_index=True,
     )
     contrasts.to_csv(args.out_dir / "contrasts.csv", index=False)
+    extreme = pd.concat(
+        [pd.DataFrame(r["extreme_contrasts"]).assign(run=name) for name, r in results.items()],
+        ignore_index=True,
+    )
+    extreme.to_csv(args.out_dir / "extreme_contrasts.csv", index=False)
+    agreement = pd.concat(
+        [pd.DataFrame(r["task_agreement"]).assign(run=name) for name, r in results.items()],
+        ignore_index=True,
+    )
+    for column in ("ci_images", "minus_ci_images"):
+        bounds = agreement[column].apply(lambda pair: pair if isinstance(pair, list) else [None, None])
+        stem = "" if column == "ci_images" else "minus_"
+        agreement[f"{stem}lo"] = [pair[0] for pair in bounds]
+        agreement[f"{stem}hi"] = [pair[1] for pair in bounds]
+    agreement.drop(columns=["ci_images", "minus_ci_images"]).to_csv(
+        args.out_dir / "task_agreement.csv", index=False)
     report = _report(results, ratings, running)
     (args.out_dir / "report.md").write_text(report, encoding="utf-8")
     print(report)

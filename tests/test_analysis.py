@@ -242,6 +242,29 @@ def test_no_shift_gives_no_gap_and_no_heterogeneity():
     assert analysis["heterogeneity"]["p_value"] > 0.05
 
 
+def test_every_stratum_carries_the_interval_over_annotators():
+    shifted = human_groups.sentiment_analysis(make_ratings(br_shift=1), n_boot=200)["by_stratum"]
+    assert set(shifted) >= {"scene=Indoor", "scene=Outdoor"}
+    for entry in shifted.values():
+        low, high = entry["ci_annotators"]
+        assert 0 < low <= entry["estimate"] <= high
+    flat = human_groups.sentiment_analysis(make_ratings(br_shift=0), n_boot=200)["by_stratum"]
+    assert all(entry["ci_annotators"] == pytest.approx([0.0, 0.0]) for entry in flat.values())
+
+
+def test_shared_images_split_into_two_ratings_from_each_group_and_a_single_rating():
+    ratings = make_ratings(n_images=20)
+    lone = ratings["image_id"].isin([f"img{i:03d}" for i in (1, 3, 5)])
+    second_br = lone & (ratings["group"] == BR) & ratings["assignment_id"].str.endswith("_1")
+    ratings.loc[second_br, "group"] = NON_BR
+    single = human_groups.single_rating_shared(ratings)
+    two_each = human_groups.shared_ratings(ratings, 2)
+    assert sorted(single["image_id"].unique()) == ["img001", "img003", "img005"]
+    assert single.groupby("image_id")["group"].apply(lambda g: (g == BR).sum()).eq(1).all()
+    assert set(single["image_id"]).isdisjoint(two_each["image_id"])
+    assert len(single) + len(two_each) == len(human_groups.shared_ratings(ratings, 1))
+
+
 def test_label_shares_carry_intervals_and_the_gap_between_the_groups():
     labels = human_groups.label_gaps(make_ratings(br_shift=1), n_boot=200)
     assert list(labels) == list(SENTIMENT_ORDER)
@@ -300,6 +323,23 @@ def test_contrasts_recover_a_planted_effect_and_nothing_else():
     assert abs(female["estimate"]) < 0.08 and female["lo"] < 0 < female["hi"]
 
 
+def test_contrasts_are_also_read_on_the_share_of_extreme_labels():
+    frame = profile_frame(effect=0.0, repeats=2)
+    frame["score"] = np.where(frame["profile"].str.contains("Low income"), 2, 1)
+    frame["sentiment"] = frame["score"].map(LABEL_OF)
+    table = per_image.attribute_contrasts(
+        frame, n_boot=100, measure=per_image.EXTREME_SHARE).set_index("contrast")
+    assert table.loc["Low income minus High income", "estimate"] == pytest.approx(1.0)
+    assert table.loc["Female minus Male", "estimate"] == pytest.approx(0.0)
+    rating = per_image.attribute_contrasts(frame, n_boot=100).set_index("contrast")
+    assert rating.loc["Low income minus High income", "estimate"] == pytest.approx(1.0)
+    for label, share in zip(SENTIMENT_ORDER, (0.25, 0.0, 0.0, 0.5, 0.25)):
+        frame[f"ps_{label}"] = share
+    assert per_image.cell_table(frame)["extreme"].to_numpy() == pytest.approx(0.5)
+    scored = per_image.attribute_contrasts(frame, n_boot=100, measure=per_image.EXTREME_SHARE)
+    assert scored["estimate"].to_numpy() == pytest.approx(0.0)
+
+
 def test_variance_components_add_up():
     frame = profile_frame()
     parts = per_image.variance_components(frame)
@@ -348,6 +388,90 @@ def test_matched_budget_prefers_the_side_closer_to_people():
     assert result["annotations_per_image"] == 3
     assert result["nemd_persona"] == pytest.approx(0.0)
     assert result["difference"] < 0
+
+
+def test_the_personas_are_set_beside_no_persona_on_the_images_both_cover():
+    persona = pd.concat([
+        make_annotations({"a": 0, "b": 0, "c": 2}, "p1"),
+        make_annotations({"a": 2, "b": 0, "c": 2}, "p2"),
+    ])
+    no_persona = make_annotations({"a": 0, "b": 0, "z": -2}, "bare")
+    shift = per_image.persona_shift(persona, no_persona, n_boot=100)
+    assert shift["n_images"] == 2 and shift["source"] == "samples"
+    assert shift["extreme"]["persona"] == pytest.approx(0.25)
+    assert shift["extreme"]["no_persona"] == pytest.approx(0.0)
+    assert shift["extreme"]["difference"] == pytest.approx(0.25)
+    assert shift["neutral"]["difference"] == pytest.approx(-0.25)
+    assert shift["extreme"]["ci_images"][0] <= 0.25 <= shift["extreme"]["ci_images"][1]
+    scored = per_image.persona_shift(
+        make_annotations({"a": 2, "b": 0}, "p1", probs=True),
+        make_annotations({"a": 0, "b": 0}, "bare", probs=True), n_boot=100)
+    assert scored["source"] == "label_probs"
+    assert scored["extreme"]["difference"] == pytest.approx(0.5)
+    assert per_image.persona_shift(persona, make_annotations({"z": 0}, "bare")) == {"n_images": 0}
+
+
+def test_one_answer_faces_the_raters_that_a_held_out_rater_faces():
+    ratings = pd.DataFrame({"image_id": ["a"] * 5, "score": [0, 0, 0, 0, 2]})
+    answers = {"near": make_annotations({"a": 0}), "far": make_annotations({"a": -2}),
+               "elsewhere": make_annotations({"z": 0})}
+    reference = per_image.one_rater_reference(answers, ratings, n_boot=50)
+    assert reference["n_images"] == 1 and reference["rater"]["nemd"] == pytest.approx(0.2)
+    assert reference["answers"]["near"]["nemd"] == pytest.approx(0.1)
+    assert reference["answers"]["near"]["minus_rater"] == pytest.approx(-0.1)
+    assert reference["answers"]["far"]["nemd"] == pytest.approx(0.6)
+    assert "elsewhere" not in reference["answers"]
+
+
+def test_an_image_enters_a_task_when_enough_raters_give_it_one_class():
+    ratings = pd.DataFrame({
+        "image_id": ["agreed"] * 5 + ["split"] * 5,
+        "score": [2, 2, 2, 1, 0, -2, -1, 0, 1, 2],
+    })
+    classes = {task: spec["classes"] for task, spec in per_image.TASKS.items()}
+    assert per_image.consensus_classes(ratings, classes["P5"], 3).to_dict() == {"agreed": 4}
+    assert per_image.consensus_classes(ratings, classes["P5"], 4).empty
+    assert per_image.consensus_classes(ratings, classes["P3"], 4).to_dict() == {"agreed": 2}
+    assert per_image.consensus_classes(ratings, classes["P2-"], 3).to_dict() \
+        == {"agreed": 1, "split": 0}
+    assert per_image.consensus_classes(ratings, classes["P2+"], 5).to_dict() == {"agreed": 0}
+
+
+def test_macro_f1_and_kappa_follow_a_worked_example():
+    truth = np.array([0, 0, 1, 1, 2, 2, 0, 1])
+    predicted = np.array([[0, 1, 1, 1, 2, 0, 0, 2], [0, 0, 1, 1, 2, 2, 0, 1],
+                          [-1, 0, 1, 1, 2, 2, 0, 1]])
+    tables = per_image.confusion_tables(truth, predicted, 3)
+    assert tables[0].tolist() == [[2, 1, 0], [0, 2, 1], [1, 0, 1]] and tables[2].sum() == 7
+    assert per_image.macro_f1(tables) == pytest.approx([11 / 18, 1.0, 1.0])
+    assert per_image.cohen_kappa(tables, None) == pytest.approx([3 / 7, 1.0, 1.0])
+    assert per_image.cohen_kappa(tables, "linear")[0] == pytest.approx(11 / 27)
+    assert per_image.cohen_kappa(tables, "quadratic")[0] == pytest.approx(5 / 13)
+    one_class = per_image.confusion_tables(np.zeros(4, dtype=int), np.zeros((1, 4), dtype=int), 2)
+    assert np.isnan(per_image.macro_f1(one_class)).all()
+    assert np.isnan(per_image.cohen_kappa(one_class, None)).all()
+
+
+def test_agreement_by_task_scores_every_persona_alone_beside_no_persona():
+    ratings = make_ratings(n_images=40)
+    truth = ratings.groupby("image_id")["score"].first().to_dict()
+    low = {image: score - 1 for image, score in truth.items()}
+    persona = pd.concat([make_annotations(truth, "exact").assign(profile="exact"),
+                         make_annotations(low, "low").assign(profile="low")])
+    records = per_image.task_agreement(
+        persona, {"bare": make_annotations(truth, "bare")}, ratings, n_boot=50)
+    table = pd.DataFrame(records).set_index(["task", "threshold", "measure", "condition"])
+    assert set(table.index.get_level_values("threshold")) == set(per_image.CONSENSUS_THRESHOLDS)
+    own = table.loc[("P5", 5, per_image.F1, per_image.PERSONAS)]
+    assert own["n_images"] == 40 and own["estimate"] == pytest.approx(0.5)
+    assert (own["lowest"], own["lowest_profile"]) == (0.0, "low")
+    assert (own["highest"], own["highest_profile"]) == (1.0, "exact")
+    assert table.loc[("P5", 5, per_image.F1, per_image.POOLED), "estimate"] == pytest.approx(0.0)
+    bare = table.loc[("P5", 5, per_image.F1, "bare")]
+    assert bare["estimate"] == pytest.approx(1.0) and bare["personas_minus"] == pytest.approx(-0.5)
+    assert bare["minus_ci_images"][1] < 0
+    assert table.loc[("P3", 3, per_image.KAPPA, "bare"), "estimate"] == pytest.approx(1.0)
+    assert 0 < table.loc[("P3", 3, per_image.F1, per_image.PERSONAS), "estimate"] < 1
 
 
 def test_perception_measures_on_identical_and_disjoint_tags():
@@ -964,7 +1088,8 @@ def test_the_per_image_script_leaves_out_profiles_that_are_still_running(tmp_pat
     report = script._report({"done": result}, ratings, ["open"])
     assert "Still running, and left out: the persona profiles of `open`." in report
     assert "Still running" not in script._report({"done": result}, ratings, [])
-    assert "label_check" not in result and "generated labels" not in report
+    assert "label_check" not in result
+    assert "## Label probabilities against the generated labels" not in report
 
 
 def test_the_per_image_script_sets_the_generated_labels_beside_their_probabilities(tmp_path):
@@ -983,9 +1108,43 @@ def test_the_per_image_script_sets_the_generated_labels_beside_their_probabiliti
     income = next(c for c in result["generated"]["contrasts"]
                   if c["contrast"] == "Low income minus High income")
     assert income["hi"] < 0
+    assert [c["estimate"] for c in result["extreme_contrasts"]] == pytest.approx([0.0] * 6)
+    assert [c["contrast"] for c in result["generated"]["extreme_contrasts"]] \
+        == [c["contrast"] for c in result["contrasts"]]
     report = script._report({"scored": result}, ratings, [])
+    assert "## Persona contrasts in the share of extreme labels, per image" in report
+    assert "| Low income minus High income | +0.0 [+0.0, +0.0] |" in report
     assert "## Label probabilities against the generated labels" in report
     assert f"| scored | {observed:.1%} | 100.0% |" in report
+
+
+def test_the_per_image_script_sets_the_personas_beside_no_persona_and_one_rater(tmp_path):
+    script = load_script("analyze_per_image")
+    frame = profile_frame(repeats=1)
+    run_dir = tmp_path / "run"
+    write_profile_run(run_dir, frame)
+    bare = make_annotations({image: 0 for image in frame["image_id"].unique()}, "bare")
+    with open(run_dir / corpus.FILES["no_persona_no_think"], "w", encoding="utf-8") as fh:
+        for _, row in bare.iterrows():
+            fh.write(json.dumps({
+                "annotation_id": row["annotation_id"], "image_id": row["image_id"],
+                "condition": "no_persona", "predicted_sentiment": row["sentiment"],
+            }) + "\n")
+    ratings = profile_ratings()
+    result = script.analyse_run(run_dir, ratings, 50, 1)
+    shift = result["persona_shift"]["no_persona_no_think"]
+    assert shift["n_images"] == 30 and shift["neutral"]["no_persona"] == pytest.approx(1.0)
+    assert set(result["one_rater"]["answers"]) == {per_image.PERSONAS, "no_persona_no_think"}
+    assert {record["condition"] for record in result["task_agreement"]} \
+        == {per_image.PERSONAS, per_image.POOLED, "no_persona_no_think"}
+    assert result["matched_budget"]["no_persona_no_think"]["annotations_per_image"] == 1
+    report = script._report({"run": result}, ratings, [])
+    for heading in ("## The labels with the personas and without a persona",
+                    "## One answer beside one rater",
+                    "## Agreement with the consensus of the raters, by task"):
+        assert heading in report
+    assert "| run | no_persona_no_think | generated labels | 30 |" in report
+    assert "| run | P5 | 5 | 30 | Macro F1 |" in report
 
 
 def test_the_per_image_script_orders_the_runs_as_the_other_analyses_do():

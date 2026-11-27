@@ -5,7 +5,19 @@ import pandas as pd
 
 from perceptsent.corpus import PROFILE_FIELDS
 from perceptsent.data import N_LABELS, SENTIMENT_ORDER
-from perceptsent.stats import DEFAULT_BOOT, DEFAULT_SEED, bootstrap_mean, nemd
+from perceptsent.stats import DEFAULT_BOOT, DEFAULT_SEED, bootstrap_mean, nemd, nemd_rows
+
+TASKS = {
+    "P2-": {"classes": (0, 0, 0, 1, 1), "weights": None},
+    "P2+": {"classes": (1, 1, 0, 0, 0), "weights": None},
+    "P3": {"classes": (0, 0, 1, 2, 2), "weights": "linear"},
+    "P5": {"classes": (0, 1, 2, 3, 4), "weights": "quadratic"},
+}
+CONSENSUS_THRESHOLDS = (3, 4, 5)
+PERSONAS = "personas"
+POOLED = "pooled personas"
+F1 = "f1"
+KAPPA = "kappa"
 
 CONTRASTS = (
     ("gender", "Female", "Male"),
@@ -15,6 +27,9 @@ CONTRASTS = (
     ("personality", "Pragmatic", "Analytical"),
     ("personality", "Empathetic", "Pragmatic"),
 )
+
+MEAN_RATING = "mean"
+EXTREME_SHARE = "extreme"
 
 _SAMPLED = [f"ps_{label}" for label in SENTIMENT_ORDER]
 _MODEL = [f"p_{label}" for label in SENTIMENT_ORDER]
@@ -29,16 +44,20 @@ def cell_table(frame: pd.DataFrame, by: tuple[str, ...] = ("image_id", "profile"
         variance = probs @ (_SCALE**2) - mean**2
         cells = frame[keys].copy()
         cells["mean"], cells["var"], cells["n"] = mean, variance, 1
+        cells["extreme"] = probs[:, 0] + probs[:, -1]
         grouped = cells.groupby(keys, as_index=False).agg(
-            mean=("mean", "mean"), var=("var", "mean"), n=("n", "sum")
+            mean=("mean", "mean"), var=("var", "mean"), n=("n", "sum"),
+            extreme=("extreme", "mean"),
         )
         grouped["source"] = "label_probs"
         return grouped
     work = frame[keys].copy()
     work["score"] = frame["score"].astype(float)
     work["square"] = work["score"] ** 2
+    work["extreme"] = work["score"].abs().eq(2).astype(float)
     grouped = work.groupby(keys, as_index=False).agg(
-        mean=("score", "mean"), square=("square", "mean"), n=("score", "size")
+        mean=("score", "mean"), square=("square", "mean"), n=("score", "size"),
+        extreme=("extreme", "mean"),
     )
     grouped["var"] = (grouped["square"] - grouped["mean"] ** 2).clip(lower=0.0)
     grouped = grouped.drop(columns="square")
@@ -47,7 +66,8 @@ def cell_table(frame: pd.DataFrame, by: tuple[str, ...] = ("image_id", "profile"
 
 
 def attribute_contrasts(
-    frame: pd.DataFrame, n_boot: int = DEFAULT_BOOT, seed: int = DEFAULT_SEED
+    frame: pd.DataFrame, n_boot: int = DEFAULT_BOOT, seed: int = DEFAULT_SEED,
+    measure: str = MEAN_RATING,
 ) -> pd.DataFrame:
     cells = cell_table(frame)
     parts = cells["profile"].str.split("|", expand=True)
@@ -55,7 +75,7 @@ def attribute_contrasts(
     cells = pd.concat([cells, parts], axis=1)
     rows = []
     for attribute, first, second in CONTRASTS:
-        means = cells.groupby(["image_id", attribute])["mean"].mean().unstack()
+        means = cells.groupby(["image_id", attribute])[measure].mean().unstack()
         if first not in means.columns or second not in means.columns:
             continue
         per_image = (means[first] - means[second]).dropna()
@@ -210,3 +230,200 @@ def matched_budget(
         "difference": diff["estimate"],
         "ci_images": [diff["lo"], diff["hi"]],
     }
+
+
+def has_sampled(frame: pd.DataFrame) -> bool:
+    return all(column in frame.columns for column in _SAMPLED) and bool(frame[_SAMPLED[0]].notna().all())
+
+
+def image_shares(frame: pd.DataFrame, scored: bool) -> pd.DataFrame:
+    if scored:
+        shares = frame[_SAMPLED].to_numpy(dtype=float)
+    else:
+        shares = np.eye(N_LABELS)[frame["score"].to_numpy() + 2]
+    table = pd.DataFrame(shares, columns=list(SENTIMENT_ORDER), index=frame["image_id"].to_numpy())
+    return table.groupby(level=0).mean()
+
+
+def persona_shift(
+    persona: pd.DataFrame, no_persona: pd.DataFrame, n_boot: int = DEFAULT_BOOT,
+    seed: int = DEFAULT_SEED,
+) -> dict:
+    scored = has_sampled(persona) and has_sampled(no_persona)
+    with_persona, without = image_shares(persona, scored), image_shares(no_persona, scored)
+    images = with_persona.index.intersection(without.index)
+    if images.empty:
+        return {"n_images": 0}
+    with_persona, without = with_persona.loc[images], without.loc[images]
+    result = {"n_images": int(len(images)), "source": "label_probs" if scored else "samples"}
+    measures = {"extreme": [SENTIMENT_ORDER[0], SENTIMENT_ORDER[-1]],
+                "neutral": [SENTIMENT_ORDER[N_LABELS // 2]]}
+    for measure, labels in measures.items():
+        own = with_persona[labels].sum(axis=1).to_numpy()
+        bare = without[labels].sum(axis=1).to_numpy()
+        difference = bootstrap_mean(own - bare, n_boot, seed)
+        result[measure] = {
+            "persona": float(own.mean()), "no_persona": float(bare.mean()),
+            "difference": difference["estimate"],
+            "ci_images": [difference["lo"], difference["hi"]],
+        }
+    return result
+
+
+def one_rater_reference(
+    answers: dict[str, pd.DataFrame], ratings: pd.DataFrame, n_boot: int = DEFAULT_BOOT,
+    seed: int = DEFAULT_SEED,
+) -> dict:
+    labels = np.eye(N_LABELS)
+    rater, by_label = {}, {}
+    for image_id, scores in ratings.groupby("image_id")["score"]:
+        if len(scores) < 2:
+            continue
+        given = labels[scores.to_numpy() + 2]
+        others = (given.sum(axis=0) - given) / (len(scores) - 1)
+        rater[image_id] = float(nemd_rows(given, others).mean())
+        by_label[image_id] = [float(nemd_rows(np.tile(label, (len(scores), 1)), others).mean())
+                              for label in labels]
+    held_out = pd.Series(rater, dtype=float)
+    costs = pd.DataFrame.from_dict(by_label, orient="index", columns=range(N_LABELS))
+    reference = bootstrap_mean(held_out.to_numpy(), n_boot, seed)
+    result = {
+        "n_images": reference["n"],
+        "rater": {"nemd": reference["estimate"], "lo": reference["lo"], "hi": reference["hi"]},
+        "answers": {},
+    }
+    for name, frame in answers.items():
+        given = image_distributions(frame["score"], frame["image_id"])
+        images = given.index.intersection(held_out.index)
+        if images.empty:
+            continue
+        distance = (given.loc[images].to_numpy() * costs.loc[images].to_numpy()).sum(axis=1)
+        own = bootstrap_mean(distance, n_boot, seed)
+        beside = bootstrap_mean(distance - held_out.loc[images].to_numpy(), n_boot, seed)
+        result["answers"][name] = {
+            "n_images": own["n"], "nemd": own["estimate"], "lo": own["lo"], "hi": own["hi"],
+            "minus_rater": beside["estimate"], "ci_images": [beside["lo"], beside["hi"]],
+        }
+    return result
+
+
+def consensus_classes(ratings: pd.DataFrame, classes: tuple[int, ...], threshold: int) -> pd.Series:
+    codes = np.asarray(classes)[ratings["score"].to_numpy() + 2]
+    votes = pd.crosstab(ratings["image_id"].to_numpy(), codes)
+    top = votes.max(axis=1)
+    kept = (top >= threshold) & (votes.eq(top, axis=0).sum(axis=1) == 1)
+    return votes[kept].idxmax(axis=1)
+
+
+def predicted_classes(frame: pd.DataFrame, classes: tuple[int, ...], by: tuple[str, ...]) -> pd.Series:
+    codes = np.asarray(classes)[frame["score"].to_numpy() + 2]
+    votes = pd.crosstab([frame[key].to_numpy() for key in by], codes)
+    return votes.idxmax(axis=1)
+
+
+def confusion_tables(truth: np.ndarray, predicted: np.ndarray, n_classes: int) -> np.ndarray:
+    rows = np.arange(predicted.shape[0])[:, None]
+    answered = predicted >= 0
+    cells = (rows * n_classes + truth[None, :]) * n_classes + np.where(answered, predicted, 0)
+    counts = np.bincount(cells[answered], minlength=predicted.shape[0] * n_classes**2)
+    return counts.reshape(predicted.shape[0], n_classes, n_classes).astype(float)
+
+
+def macro_f1(tables: np.ndarray) -> np.ndarray:
+    hits = np.diagonal(tables, axis1=1, axis2=2)
+    support, called = tables.sum(axis=2), tables.sum(axis=1)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        scores = np.where(support + called > 0, 2 * hits / (support + called), 0.0)
+    present = support > 0
+    n_present = present.sum(axis=1)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        return np.where(n_present >= 2, (scores * present).sum(axis=1) / n_present, np.nan)
+
+
+def cohen_kappa(tables: np.ndarray, weights: str | None) -> np.ndarray:
+    first, second = np.indices(tables.shape[1:])
+    cost = {None: first != second, "linear": np.abs(first - second),
+            "quadratic": (first - second) ** 2}[weights].astype(float)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        observed = tables / tables.sum(axis=(1, 2), keepdims=True)
+        expected = observed.sum(axis=2)[:, :, None] * observed.sum(axis=1)[:, None, :]
+        chance = (cost * expected).sum(axis=(1, 2))
+        return np.where(chance > 0, 1 - (cost * observed).sum(axis=(1, 2)) / chance, np.nan)
+
+
+def _interval(samples: np.ndarray) -> list[float | None]:
+    kept = samples[~np.isnan(samples)]
+    if kept.size == 0:
+        return [None, None]
+    lo, hi = np.quantile(kept, [0.025, 0.975])
+    return [float(lo), float(hi)]
+
+
+def _number(value: float) -> float | None:
+    return None if np.isnan(value) else float(value)
+
+
+def task_agreement(
+    persona: pd.DataFrame, no_persona: dict[str, pd.DataFrame], ratings: pd.DataFrame,
+    n_boot: int = DEFAULT_BOOT, seed: int = DEFAULT_SEED,
+) -> list[dict]:
+    records = []
+    for task, spec in TASKS.items():
+        classes, n_classes = spec["classes"], max(spec["classes"]) + 1
+        by_profile = predicted_classes(persona, classes, ("profile", "image_id")).unstack()
+        conditions = {POOLED: predicted_classes(persona, classes, ("image_id",))}
+        for name, frame in no_persona.items():
+            conditions[name] = predicted_classes(frame, classes, ("image_id",))
+        for threshold in CONSENSUS_THRESHOLDS:
+            truth = consensus_classes(ratings, classes, threshold)
+            images = truth.index.intersection(by_profile.columns)
+            reference = truth.loc[images].to_numpy()
+            if len(images) < 2 or len(set(reference)) < 2:
+                continue
+            answers = [by_profile.reindex(columns=images)]
+            answers += [predictions.reindex(images).to_frame().T for predictions in conditions.values()]
+            predicted = pd.concat(answers).fillna(-1).to_numpy().astype(int)
+            n_profiles = len(by_profile)
+
+            def scores(sample: np.ndarray) -> dict[str, np.ndarray]:
+                tables = confusion_tables(reference[sample], predicted[:, sample], n_classes)
+                return {F1: macro_f1(tables), KAPPA: cohen_kappa(tables, spec["weights"])}
+
+            def summary(values: np.ndarray) -> np.ndarray:
+                with np.errstate(invalid="ignore"):
+                    own = np.nanmean(values[:n_profiles]) if not np.isnan(values[:n_profiles]).all() \
+                        else np.nan
+                rest = values[n_profiles:]
+                return np.concatenate([[own], rest, own - rest[1:]])
+
+            point = scores(np.arange(len(images)))
+            rng = np.random.default_rng(seed)
+            draws = {measure: [] for measure in point}
+            for _ in range(n_boot):
+                resampled = scores(rng.integers(0, len(images), size=len(images)))
+                for measure, values in resampled.items():
+                    draws[measure].append(summary(values))
+            for measure, values in point.items():
+                estimates = summary(values)
+                samples = np.asarray(draws[measure]) if n_boot else np.full((1, len(estimates)), np.nan)
+                names = [PERSONAS, *conditions]
+                profiles = values[:n_profiles]
+                for position, name in enumerate(names):
+                    record = {
+                        "task": task, "threshold": threshold, "n_images": int(len(images)),
+                        "measure": measure, "condition": name,
+                        "estimate": _number(estimates[position]),
+                        "ci_images": _interval(samples[:, position]),
+                    }
+                    if name == PERSONAS and not np.isnan(profiles).all():
+                        lowest, highest = int(np.nanargmin(profiles)), int(np.nanargmax(profiles))
+                        record["lowest"] = float(profiles[lowest])
+                        record["highest"] = float(profiles[highest])
+                        record["lowest_profile"] = str(by_profile.index[lowest])
+                        record["highest_profile"] = str(by_profile.index[highest])
+                    if name in no_persona:
+                        shifted = len(names) + position - 2
+                        record["personas_minus"] = _number(estimates[shifted])
+                        record["minus_ci_images"] = _interval(samples[:, shifted])
+                    records.append(record)
+    return records
