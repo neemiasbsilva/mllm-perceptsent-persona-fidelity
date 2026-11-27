@@ -259,11 +259,20 @@ uv run python scripts/analyze_serving_setup.py  # outputs/analysis/serving_setup
 `analyze_human_groups.py` and `analyze_fidelity.py` split the ratings into BR and non-BR
 annotators with `data/annotator_groups/br_assignment_hashes.json`. `analyze_human_groups.py` sets the BR and non-BR ratings of the 3,270
 shared images side by side: the share of each label, and the gap in mean rating within
-image, overall and by stratum, with intervals that resample images and annotators.
+image, overall, by the number of ratings each group gave to an image and by stratum, each
+with an interval that resamples images and one that resamples annotators.
 `analyze_per_image.py` reads the 24 personas of every run on its persona set beside the
 two earlier corpora on 50 images: label mix, variance shares, agreement between two
-repeats of one request, persona contrasts within image, and the distance to the raters of
-each image, persona against no persona at a matched budget. `analyze_fidelity.py` reads
+repeats of one request, persona contrasts within image, in mean rating and in the share
+of extreme labels, and the distance to the raters of each image, persona against no
+persona at a matched budget. It also sets the labels with the personas beside those
+without a persona on the images both cover (the shares of extreme labels and of Neutral,
+paired within image), one answer beside one rater held out against the other raters of
+the image, and the agreement with the consensus of the raters by task
+(`task_agreement.csv`): Macro F1 and Cohen's kappa on the two binary tasks, the
+three-class task and the five-class task of PerceptSent, on the images to which at least
+three, four or five of the five raters give the same class, with every persona scored
+alone beside the no-persona answers. `analyze_fidelity.py` reads
 the three conditions of a run on the images they share and writes one folder per run and
 `outputs/analysis/fidelity/report.md`, the table of every model: the label mix of every
 condition, the accuracy of each condition for each group, pooled and image by image
@@ -361,15 +370,21 @@ no finding below depends on the reading. The report sets both readings side by s
   corpus, and 0.142, 0.188, 0.204 and 0.137 for Qwen3-VL-8B, Gemma-4-E4B, Gemma-4-31B and
   Qwen3.8-27B on 1,000 images. The Empathetic persona rates 0.06 to 0.20 points above the
   Analytical one; in Gemma-4-31B that contrast is as large as economic status (0.198).
-  Political orientation is smaller still in five of the six runs, where the Progressive
-  persona rates 0.04 to 0.10 points above the Conservative one, and Gemma-4-31B reverses
-  it (−0.119, from −0.163 to −0.075). Gender has no effect on 50 images; on 1,000 its
+  Political orientation comes after personality in every run but one: for Qwen3-VL-8B on
+  1,000 images the two contrasts are as large as each other (0.061 and 0.058, with
+  overlapping intervals). The Progressive persona rates 0.04 to 0.10 points above the
+  Conservative one in five of the six runs, and Gemma-4-31B reverses it (−0.119, from
+  −0.163 to −0.075). Gender has no effect on 50 images; on 1,000 its
   contrast stays within 0.016 points of zero in three of the four models, excluding zero
   in the two small ones and not in Qwen3.8-27B (−0.002, from −0.007 to +0.004), and
   reaches 0.070 in Gemma-4-31B, whose female persona rates lower. Gemma-4-31B separates
   its personas more than the other three models on every contrast, while Qwen3.8-27B, of
   similar size, has no contrast larger than those of the two small models: the difference
   is not one of size. None reaches a third of the distance between two adjacent labels.
+  Read on the share of extreme labels, the same contrasts reach 10 percentage points in
+  Gemma-4-31B, where the low-income and the Progressive persona each give extreme labels
+  that much less often than their counterparts, and stay at about 7 points or below in
+  the other five runs.
 - **At a matched budget, a persona brings no model closer to people.** With five answers
   per image the persona and no-persona conditions cannot be told apart in either corpus.
   With one answer per image on 1,000 images, the persona answers of Qwen3-VL-8B are
@@ -377,7 +392,31 @@ no finding below depends on the reading. The report sets both readings side by s
   those of Gemma-4-31B farther by the widest margin (+0.021, from +0.016 to +0.027), and
   those of Gemma-4-E4B and Qwen3.8-27B at a distance that cannot be told apart from that
   of their no-persona answers (−0.000, from −0.004 to +0.003, and +0.004, from −0.000 to
-  +0.008).
+  +0.008). These distances are those of one rater: on the 1,000 images one rater is 0.207
+  nEMD from the other four raters of the same image (from 0.200 to 0.215), and one answer
+  scored against those same four raters is 0.196 to 0.214 away with a persona and 0.192
+  to 0.203 without one.
+- **A persona takes labels away from Neutral, and adds extreme labels in one model.** On
+  the same images, the 24 personas lower the share of Neutral labels of every model: from
+  17% to 3% in Qwen3-VL-8B, from 56% to 49% in Gemma-4-E4B, from 47% to 20% in
+  Gemma-4-31B and from 49% to 44% in Qwen3.8-27B. The share of extreme labels rises in
+  Gemma-4-31B (+8.2 points, from +6.3 to +10.2), falls in Gemma-4-E4B (−5.7, from −7.0 to
+  −4.4) and in Qwen3-VL-8B (−1.9, from −2.8 to −0.9), and does not move in Qwen3.8-27B
+  read from its label probabilities (−0.6, from −1.7 to +0.4; −3.5 read from its
+  generated labels). In the conference corpus the personas add 11 to 12 points to it.
+- **Agreement with the raters' consensus depends on the resolution of the task, with or
+  without a persona.** On the images to which at least three of the five raters give the
+  same class (1,000 for the two binary tasks, 903 for three classes, 730 for the five
+  labels), Macro F1 with one persona is 0.73 to 0.82 on the binary tasks, 0.56 to 0.68 on
+  three classes and 0.45 to 0.48 on the five labels; without a persona it is 0.74 to
+  0.83, 0.59 to 0.69 and 0.45 to 0.52. The quadratic kappa on the five labels stays
+  between 0.68 and 0.79. A persona lowers Macro F1 on all four tasks in Qwen3-VL-8B (by
+  0.016 to 0.130), raises it on the binary and three-class tasks in Gemma-4-E4B and
+  Qwen3.8-27B (by 0.013 to 0.045), and raises it on the five labels in no model. Across
+  the 24 personas of one model, Macro F1 on the task that sets the positive labels
+  against the rest runs from 0.654 to 0.825 in Gemma-4-E4B and from 0.679 to 0.838 in
+  Qwen3.8-27B: the persona that agrees best is the one whose shift offsets the tendency
+  of its model, which assigns Neutral to about half of the images.
 
 ![Label mix of the agents and of the human raters](figures/per_image/fig_label_mix.png)
 
@@ -393,14 +432,22 @@ and `outputs/analysis/fidelity/report.md`.
   the mean rating is +0.35 for BR and +0.37 for non-BR annotators, with 36% and 37%
   extreme labels; label by label the shares differ by at most 1.3 percentage points
   (Positive). Within image the gap is −0.025 scale points, from −0.054 to +0.006
-  resampling images and from −0.148 to +0.104 resampling annotators, and it varies across
-  images no more than rating noise does (p = 0.255); only the negative images show a gap
-  whose interval over images excludes zero. As distributions the two groups are 0.006
-  apart in nEMD, so each stands in for the other with an accuracy of 0.994.
+  resampling images and from −0.148 to +0.104 resampling annotators, and a permutation
+  test finds no more variation across images than rating noise produces (p = 0.255).
+  Three subsets show a gap whose interval over images excludes zero: the 2,180 images
+  with at least two ratings from each group (−0.075), the other 1,090 shared images, with
+  one rating from one of the groups (+0.075), and the images of the negative band, with a
+  mean rating of −0.6 or below (−0.079). The interval
+  that resamples annotators includes zero for each of them, as it does for every
+  stratum, and the sign changes between the two kinds of shared image, so these gaps are
+  not read as differences between the two populations. As distributions the two groups
+  are 0.006 apart in nEMD, so each stands in for the other with an accuracy of 0.994.
 - **Sensitivity: a nationality persona changes the label mix, whichever it names.** The
   share of Neutral falls from 17% to 8% in Qwen3-VL-8B, from 55% to 47–48% in Gemma-4-E4B,
-  from 48% to 25–27% in Gemma-4-31B and from 51% to 45–47% in Qwen3.8-27B, and extreme
-  labels rise in three of the four models, most in Gemma-4-31B, from 46% to 56–57%. The
+  from 48% to 25–27% in Gemma-4-31B and from 51% to 45–47% in Qwen3.8-27B. Extreme labels
+  rise in all four models under the Brazilian persona and in three under the American
+  one, which leaves Gemma-4-E4B at 20%; they rise most in Gemma-4-31B, from 46% to
+  56–57%. The
   two personas differ on any label by at most 2.3 percentage points, while either differs
   from no persona by up to 22.
 - **Accuracy: no persona is closer to its own group.** Every condition of every model has
@@ -455,7 +502,11 @@ Gemma-4-E4B reproduces its earlier corpus under the reference (22%, within one p
 reasoning adds ten points (32%, from +3 to +18), 4-bit weights remove thirteen (10%, from
 −21 to −5) and the prompt without its example eleven (12%, from −18 to −4). The income
 contrast survives every setting of both models, from −0.07 to −0.33 scale points, and the
-persona never explains more than 2.4% of the label variance.
+persona never explains more than 2.4% of the label variance. On the share of extreme
+labels, the settings move each model more than its personas do: reasoning moves
+Qwen3-VL-8B by 30 points where its persona contrasts stay at about 7 or below, and
+reasoning, 4-bit weights and the prompt without its example move Gemma-4-E4B by 10 to 13
+points where its persona contrasts stay at about 5 or below.
 
 ![Label mix of each model under every setting of the serving-setup check](figures/serving_setup/fig_serving_setup.png)
 
