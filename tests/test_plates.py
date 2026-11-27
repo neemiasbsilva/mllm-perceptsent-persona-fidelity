@@ -69,6 +69,17 @@ def test_every_plate_of_the_committed_analyses_is_drawn(tmp_path, analyses):
         assert drawn(tmp_path / name), name
 
 
+def test_the_sentiment_gap_plate_draws_both_intervals_on_every_row(tmp_path, analyses):
+    fig = plates.sentiment_gap(analyses["human_groups"], tmp_path / "gap")
+    axis = fig.axes[0]
+    labels = [text.get_text() for text in axis.texts]
+    assert "At least two ratings per group" in labels and "One rating from one group" in labels
+    rows = [label for label in labels if label.split("   ")[0].startswith(("+", "−"))]
+    bands = [line for line in axis.lines if line.get_color() == plates.GREEN]
+    assert len(rows) == len(bands) == 8
+    assert drawn(tmp_path / "gap")
+
+
 def test_a_redrawn_plate_has_the_same_bytes(tmp_path, analyses):
     plates.group_labels(analyses["human_groups"], tmp_path / "first")
     plates.group_labels(analyses["human_groups"], tmp_path / "second")

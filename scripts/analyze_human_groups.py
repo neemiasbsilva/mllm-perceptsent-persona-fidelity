@@ -5,12 +5,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
-from perceptsent.data import ROOT
+from perceptsent.data import BAND_CUTOFF, ROOT
 from perceptsent.groups import BR, NON_BR, load_grouped_ratings, summarise
 from perceptsent.human_groups import (
+    gap_summary,
     pair_agreement,
     sentiment_analysis,
     shared_ratings,
+    single_rating_shared,
     tag_usage_by_group,
 )
 from perceptsent.stats import DEFAULT_BOOT, DEFAULT_SEED
@@ -40,7 +42,7 @@ def _report(summary: dict, tags: dict) -> str:
         f"non-BR ratings in PerceptSent.",
         f"- {summary['split']['shared_images']:,} images rated by both groups "
         f"({groups[BR]['n_ratings']:,} BR and {groups[NON_BR]['n_ratings']:,} non-BR ratings); "
-        f"{summary['split']['shared_images_two_each']:,} with two ratings from each.",
+        f"{summary['split']['shared_images_two_each']:,} with at least two ratings from each.",
         f"- {groups[BR]['n_annotator_ids']} BR and {groups[NON_BR]['n_annotator_ids']} non-BR "
         "annotator IDs on those images.",
         "",
@@ -59,16 +61,25 @@ def _report(summary: dict, tags: dict) -> str:
         f"- **Does the gap depend on the image?** Variance of the per-image gap "
         f"{het['variance_of_gap']:.3f}, against {het['expected_from_rating_noise']:.3f} expected "
         f"from rating noise alone (p = {het['p_value']:.3f}).",
-        f"- **Images with two ratings from each group:** gap "
+        f"- **Images with at least two ratings from each group:** gap "
         f"{summary['sentiment_two_each']['gap']:+.3f}, "
-        f"{_ci(summary['sentiment_two_each']['ci_images'])} over images.",
+        f"{_ci(summary['sentiment_two_each']['ci_images'])} over images, "
+        f"{_ci(summary['sentiment_two_each']['ci_annotators'])} over annotators.",
+        f"- **The other {summary['sentiment_single_rating']['n_images']:,} shared images, with one "
+        f"rating from one of the groups:** gap {summary['sentiment_single_rating']['gap']:+.3f}, "
+        f"{_ci(summary['sentiment_single_rating']['ci_images'])} over images, "
+        f"{_ci(summary['sentiment_single_rating']['ci_annotators'])} over annotators.",
         "",
-        "| Stratum | Images | Gap | 95% interval over images |",
-        "|---|---|---|---|",
+        "Strata: the scene type, and the band of the mean rating of an image over its five "
+        f"raters (negative at −{BAND_CUTOFF} or below, positive at +{BAND_CUTOFF} or above, "
+        "middle between).",
+        "",
+        "| Stratum | Images | Gap | 95% interval over images | Over annotators |",
+        "|---|---|---|---|---|",
     ]
     for name, value in s["by_stratum"].items():
         lines.append(f"| {name} | {value['n']:,} | {value['estimate']:+.3f} | "
-                     f"[{value['lo']:+.3f}, {value['hi']:+.3f}] |")
+                     f"[{value['lo']:+.3f}, {value['hi']:+.3f}] | {_ci(value['ci_annotators'])} |")
     lines += [
         "",
         "Share of the ratings of each group that give each label, averaged over images, and "
@@ -143,6 +154,7 @@ def main() -> None:
     ratings = load_grouped_ratings()
     shared = shared_ratings(ratings, 1)
     shared_two = shared_ratings(ratings, 2)
+    shared_single = single_rating_shared(ratings)
 
     summary = {
         "split": summarise(ratings),
@@ -154,6 +166,9 @@ def main() -> None:
             for key, value in sentiment_analysis(shared_two, args.n_boot, args.seed).items()
             if key in ("gap", "ci_images", "ci_annotators", "n_images")
         },
+        "sentiment_single_rating": gap_summary(
+            shared_single, shared_single["score"].to_numpy(dtype=float), args.n_boot, args.seed
+        ),
         "pair_agreement": {
             level: pair_agreement(shared, level, args.n_boot, args.seed)
             for level in ("raw", "form")

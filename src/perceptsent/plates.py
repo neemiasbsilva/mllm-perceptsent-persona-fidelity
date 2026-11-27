@@ -246,13 +246,13 @@ def group_labels(summary: dict, path: Path | None = None):
 
 def sentiment_gap(summary: dict, path: Path | None = None):
     plt.rcParams.update(STYLE)
-    sentiment, two_each = summary["sentiment"], summary["sentiment_two_each"]
-    strata = sentiment["by_stratum"]
+    sentiment, strata = summary["sentiment"], summary["sentiment"]["by_stratum"]
     rows = [
-        ("All shared images", sentiment["gap"], sentiment["ci_images"],
-         sentiment["ci_annotators"], sentiment["n_images"], None),
-        ("Two ratings from each group", two_each["gap"], two_each["ci_images"],
-         two_each["ci_annotators"], two_each["n_images"], None),
+        (label, subset["gap"], subset["ci_images"], subset["ci_annotators"], subset["n_images"],
+         None)
+        for label, subset in (("All shared images", sentiment),
+                              ("At least two ratings per group", summary["sentiment_two_each"]),
+                              ("One rating from one group", summary["sentiment_single_rating"]))
     ]
     sections = [("Scene", ("scene=Outdoor", "scene=Indoor")),
                 ("Mean human rating", ("band=negative", "band=middle", "band=positive"))]
@@ -261,17 +261,17 @@ def sentiment_gap(summary: dict, path: Path | None = None):
         for key in keys:
             entry = strata[key]
             label = key.split("=", 1)[1].capitalize()
-            rows.append((label, entry["estimate"], (entry["lo"], entry["hi"]), None, entry["n"], None))
-    fig, ax = plt.subplots(figsize=(WIDTH * 0.72, 2.3))
+            rows.append((label, entry["estimate"], (entry["lo"], entry["hi"]),
+                         entry["ci_annotators"], entry["n"], None))
+    fig, ax = plt.subplots(figsize=(WIDTH * 0.72, 2.55))
     ys = np.arange(len(rows))[::-1]
     for y, (label, gap, images, annotators, n, kind) in zip(ys, rows, strict=True):
         if kind == "header":
             ax.text(-0.03, y - 0.05, label, ha="right", va="center", fontsize=6.3,
                     fontweight="bold", color=INK, transform=ax.get_yaxis_transform())
             continue
-        if annotators is not None:
-            ax.plot(annotators, [y, y], color=GREEN, linewidth=2.2 * LINE,
-                    solid_capstyle="round", zorder=1)
+        ax.plot(annotators, [y, y], color=GREEN, linewidth=2.2 * LINE,
+                solid_capstyle="round", zorder=1)
         ax.plot(images, [y, y], color=INK, linewidth=0.55 * LINE, zorder=2)
         ax.plot([gap], [y], "o", markersize=3.2, color=INK, zorder=3)
         ax.text(-0.03, y, label, ha="right", va="center", fontsize=6.2, color=INK,
@@ -280,8 +280,9 @@ def sentiment_gap(summary: dict, path: Path | None = None):
                 fontsize=5.8, color=INK_MUTED, transform=ax.get_yaxis_transform())
     zero_line(ax)
     ax.set_yticks([])
-    ax.set_xlim(-0.24, 0.16)
-    ax.set_xticks([-0.2, -0.1, 0, 0.1], ["−0.2", "−0.1", "0", "+0.1"])
+    ax.set_xlim(-0.34, 0.25)
+    ax.set_xticks([-0.3, -0.2, -0.1, 0, 0.1, 0.2],
+                  ["−0.3", "−0.2", "−0.1", "0", "+0.1", "+0.2"])
     ax.set_xlabel("BR minus non-BR, within image, 5-point scale", fontsize=6.2, labelpad=3)
     bare(ax, keep_bottom=True)
     handles = [Line2D([], [], color=INK, linewidth=0.55 * LINE, marker="o", markersize=3,

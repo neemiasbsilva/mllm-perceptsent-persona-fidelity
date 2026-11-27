@@ -24,6 +24,12 @@ def shared_ratings(ratings: pd.DataFrame, min_per_group: int = 1) -> pd.DataFram
     return ratings[ratings["image_id"].isin(keep)].reset_index(drop=True)
 
 
+def single_rating_shared(ratings: pd.DataFrame) -> pd.DataFrame:
+    counts = image_group_counts(ratings)
+    keep = set(shared_image_ids(counts, 1)) - set(shared_image_ids(counts, 2))
+    return ratings[ratings["image_id"].isin(keep)].reset_index(drop=True)
+
+
 def per_image_gap(ratings: pd.DataFrame, values: np.ndarray) -> pd.Series:
     frame = pd.DataFrame(
         {"image_id": ratings["image_id"].to_numpy(), "group": ratings["group"].to_numpy(),
@@ -169,7 +175,12 @@ def sentiment_analysis(
     for column in ("scene", "band"):
         for level, ids in table.groupby(column).groups.items():
             sub = gaps.reindex(ids).dropna()
-            by_stratum[f"{column}={level}"] = bootstrap_mean(sub.to_numpy(), n_boot, seed)
+            inside = ratings["image_id"].isin(sub.index).to_numpy()
+            entry = bootstrap_mean(sub.to_numpy(), n_boot, seed)
+            entry["ci_annotators"] = list(
+                gap_over_annotators(ratings[inside], scores[inside], n_boot, seed)
+            )
+            by_stratum[f"{column}={level}"] = entry
     result["by_stratum"] = by_stratum
     result["by_label"] = label_gaps(ratings, n_boot, seed)
     return result
