@@ -1,0 +1,37 @@
+attribute,contrast,estimate,lo,hi,n_images,share_of_images_positive,run
+gender,Female minus Male,0.004746577005961514,-0.006666965007475081,0.01609492390661939,50,0.48,qwen3-vl-8b_ollama
+economic_status,Low income minus High income,-0.06860795235806634,-0.12907788878938098,-0.012991889021566078,50,0.38,qwen3-vl-8b_ollama
+political_spectrum,Progressive minus Conservative,0.0267388174937187,-0.00372281036139225,0.05665029345780862,50,0.64,qwen3-vl-8b_ollama
+personality,Empathetic minus Analytical,0.026188003454245858,-0.005494687352129876,0.05916263455136554,50,0.52,qwen3-vl-8b_ollama
+personality,Pragmatic minus Analytical,-0.04500024116165834,-0.06712600269100412,-0.024028930868924256,50,0.18,qwen3-vl-8b_ollama
+personality,Empathetic minus Pragmatic,0.07118824461590419,0.038518861389686805,0.10698048792788391,50,0.66,qwen3-vl-8b_ollama
+gender,Female minus Male,0.0025333333333333354,-0.002366666666666661,0.009833333333333338,50,0.04,gemma-4-E4B_transformers
+economic_status,Low income minus High income,-0.0292,-0.09683333333333334,0.032499999999999994,50,0.06,gemma-4-E4B_transformers
+political_spectrum,Progressive minus Conservative,0.011733333333333333,-0.008003333333333326,0.03306666666666667,50,0.1,gemma-4-E4B_transformers
+personality,Empathetic minus Analytical,0.012549999999999999,-0.011301249999999997,0.04155125,50,0.08,gemma-4-E4B_transformers
+personality,Pragmatic minus Analytical,0.0068000000000000005,-0.00019999999999999906,0.017302499999999988,50,0.12,gemma-4-E4B_transformers
+personality,Empathetic minus Pragmatic,0.00575,-0.013900000000000001,0.02625,50,0.06,gemma-4-E4B_transformers
+gender,Female minus Male,0.005416666666706346,0.0035000000000396797,0.00762500000011904,1000,0.095,Qwen3-VL-8B-Instruct__bf16__t01__nothink
+economic_status,Low income minus High income,-0.05141666666670635,-0.06520937500003968,-0.03887291666666767,1000,0.045,Qwen3-VL-8B-Instruct__bf16__t01__nothink
+political_spectrum,Progressive minus Conservative,-0.01525000000003968,-0.02316666666670734,-0.007541666666782731,1000,0.061,Qwen3-VL-8B-Instruct__bf16__t01__nothink
+personality,Empathetic minus Analytical,0.007625,0.002625,0.0129375,1000,0.085,Qwen3-VL-8B-Instruct__bf16__t01__nothink
+personality,Pragmatic minus Analytical,-0.0009374999999404797,-0.0031249999999404796,0.0013125000001190407,1000,0.046,Qwen3-VL-8B-Instruct__bf16__t01__nothink
+personality,Empathetic minus Pragmatic,0.008562499999940479,0.004248437499940482,0.013,1000,0.086,Qwen3-VL-8B-Instruct__bf16__t01__nothink
+gender,Female minus Male,-0.0011888486049288088,-0.002581523307732333,0.0003045643808521034,1000,0.044,gemma-4-E4B-it__bf16__t01__nothink
+economic_status,Low income minus High income,-0.05205148597875097,-0.06556402901456296,-0.03887009286615862,1000,0.035,gemma-4-E4B-it__bf16__t01__nothink
+political_spectrum,Progressive minus Conservative,0.015422178832006908,0.010607227236089103,0.02022737245475311,1000,0.125,gemma-4-E4B-it__bf16__t01__nothink
+personality,Empathetic minus Analytical,0.03238538191242303,0.0248465533833603,0.039711599170547104,1000,0.137,gemma-4-E4B-it__bf16__t01__nothink
+personality,Pragmatic minus Analytical,0.007316544611282825,0.00488072617846008,0.009832050695160745,1000,0.097,gemma-4-E4B-it__bf16__t01__nothink
+personality,Empathetic minus Pragmatic,0.025068837301140203,0.01886580980703505,0.031028796757295037,1000,0.13,gemma-4-E4B-it__bf16__t01__nothink
+gender,Female minus Male,-0.0095858733720912,-0.01483227714431972,-0.004291485851651007,1000,0.141,gemma-4-31B-it__4bit__t01__nothink
+economic_status,Low income minus High income,-0.10053813034173541,-0.1141438912247852,-0.08776564117528884,1000,0.078,gemma-4-31B-it__4bit__t01__nothink
+political_spectrum,Progressive minus Conservative,-0.1015692855688506,-0.11984994204669616,-0.08380024112070147,1000,0.106,gemma-4-31B-it__4bit__t01__nothink
+personality,Empathetic minus Analytical,0.048986689710199635,0.03770996929638637,0.06078609327046899,1000,0.287,gemma-4-31B-it__4bit__t01__nothink
+personality,Pragmatic minus Analytical,0.007718629969900182,0.0013827323504422408,0.014045680602055426,1000,0.202,gemma-4-31B-it__4bit__t01__nothink
+personality,Empathetic minus Pragmatic,0.04126805974029945,0.0317651036119228,0.05205255181757486,1000,0.245,gemma-4-31B-it__4bit__t01__nothink
+gender,Female minus Male,0.007289022395461551,0.005029383432628851,0.009701153966404833,1000,0.143,Qwen3_8-27B__4bit__t01__nothink
+economic_status,Low income minus High income,-0.033469856390418946,-0.042381240863090655,-0.02535129214742309,1000,0.048,Qwen3_8-27B__4bit__t01__nothink
+political_spectrum,Progressive minus Conservative,0.00714546410299435,0.002987491139299034,0.01142823144262127,1000,0.129,Qwen3_8-27B__4bit__t01__nothink
+personality,Empathetic minus Analytical,0.025005869186996797,0.019729758312963058,0.03090341416413657,1000,0.153,Qwen3_8-27B__4bit__t01__nothink
+personality,Pragmatic minus Analytical,-0.011106027444345749,-0.01408860484696756,-0.00827990078514988,1000,0.023,Qwen3_8-27B__4bit__t01__nothink
+personality,Empathetic minus Pragmatic,0.036111896631342545,0.02971585504394441,0.04320631546069485,1000,0.176,Qwen3_8-27B__4bit__t01__nothink
