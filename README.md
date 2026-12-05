@@ -265,7 +265,12 @@ with an interval that resamples images and one that resamples annotators.
 two earlier corpora on 50 images: label mix, variance shares, agreement between two
 repeats of one request, persona contrasts within image, in mean rating and in the share
 of extreme labels, and the distance to the raters of each image, persona against no
-persona at a matched budget. It also sets the labels with the personas beside those
+persona at a matched budget. For every run it gives the statistics the conference paper
+printed: the modal ratio and the sentiment variance within a persona and image (over
+the agents of a persona where a run has them, over the label probabilities of one
+request otherwise) and the Kruskal-Wallis test over the generated labels grouped by the
+24 personas, with its effect size (H - k + 1) / (n - k); on the conference corpus they
+reproduce the published 0.871, 0.211 and 0.0078. It also sets the labels with the personas beside those
 without a persona on the images both cover (the shares of extreme labels and of Neutral,
 paired within image), one answer beside one rater held out against the other raters of
 the image, and the agreement with the consensus of the raters by task
