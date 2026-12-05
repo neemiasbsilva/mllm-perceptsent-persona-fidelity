@@ -153,6 +153,43 @@ def repeat_agreement(frame: pd.DataFrame) -> dict:
     return {"agreement": float(pairs.mean()), "source": "samples"}
 
 
+def within_persona_convergence(frame: pd.DataFrame) -> dict:
+    if all(column in frame.columns for column in _SAMPLED) and frame[_SAMPLED[0]].notna().all():
+        probs = frame[_SAMPLED].to_numpy(dtype=float)
+        mean = probs @ _SCALE
+        modal = probs.max(axis=1)
+        variance = probs @ (_SCALE**2) - mean**2
+        source = "label_probs"
+    else:
+        keys = ["image_id", "profile"]
+        counts = frame.groupby(keys + ["sentiment"]).size().unstack(fill_value=0)
+        modal = (counts.max(axis=1) / counts.sum(axis=1)).to_numpy(dtype=float)
+        variance = frame.groupby(keys)["score"].var(ddof=1).dropna().to_numpy(dtype=float)
+        source = "samples"
+    return {
+        "modal_ratio": float(modal.mean()),
+        "modal_ratio_median": float(np.median(modal)),
+        "sentiment_variance": float(variance.mean()) if variance.size else float("nan"),
+        "n_groups": int(modal.size),
+        "source": source,
+    }
+
+
+def kruskal_wallis_personas(frame: pd.DataFrame) -> dict:
+    from scipy.stats import kruskal
+
+    groups = [scores.to_numpy() for _, scores in frame.groupby("profile")["score"]]
+    n, k = int(len(frame)), len(groups)
+    if k < 2 or frame["score"].nunique() < 2:
+        return {"h": float("nan"), "df": k - 1, "p": float("nan"), "n": n,
+                "effect_size": float("nan")}
+    statistic, p_value = kruskal(*groups)
+    return {
+        "h": float(statistic), "df": k - 1, "p": float(p_value), "n": n,
+        "effect_size": float((statistic - k + 1) / (n - k)),
+    }
+
+
 def label_shares(frame: pd.DataFrame) -> dict:
     if all(column in frame.columns for column in _SAMPLED) and frame[_SAMPLED[0]].notna().all():
         dist = frame[_SAMPLED].to_numpy(dtype=float).mean(axis=0)

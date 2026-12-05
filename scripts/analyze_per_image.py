@@ -30,6 +30,7 @@ from perceptsent.per_image import (
     attribute_contrasts,
     distance_to_humans,
     human_variance_components,
+    kruskal_wallis_personas,
     label_shares,
     matched_budget,
     one_rater_reference,
@@ -38,6 +39,7 @@ from perceptsent.per_image import (
     task_agreement,
     tied_majority,
     variance_components,
+    within_persona_convergence,
 )
 from perceptsent.serving_setup import generated
 from perceptsent.stats import DEFAULT_BOOT, DEFAULT_SEED
@@ -69,6 +71,8 @@ def analyse_run(run_dir: Path, ratings: pd.DataFrame, n_boot: int, seed: int) ->
         "labels": label_shares(frame),
         "variance": variance_components(frame),
         "repeat_agreement": repeat_agreement(frame),
+        "convergence": within_persona_convergence(frame),
+        "kruskal_wallis": kruskal_wallis_personas(frame),
         "distance_to_humans": distance_to_humans(frame, human, n_boot, seed),
         "human": {
             "labels": label_shares(human),
@@ -274,12 +278,21 @@ def _report(results: dict, all_ratings: pd.DataFrame, running: list[str]) -> str
     row("Variance among repeats", lambda r: r["variance"]["variance"]["within_cell"],
         lambda r: r["human"]["variance"]["variance"]["within_image"], "{:.3f}")
     row("Repeats of one request that agree", lambda r: r["repeat_agreement"]["agreement"], None, "{:.2f}")
+    row("Modal ratio within a persona and image", lambda r: r["convergence"]["modal_ratio"], None, "{:.3f}")
+    row("Sentiment variance within a persona and image",
+        lambda r: r["convergence"]["sentiment_variance"], None, "{:.3f}")
+    row("Kruskal-Wallis H over the 24 personas", lambda r: r["kruskal_wallis"]["h"], None, "{:.2f}")
+    row("  effect size, (H - k + 1) / (n - k)", lambda r: r["kruskal_wallis"]["effect_size"], None, "{:.4f}")
     row("Distance to the five human ratings (nEMD)", lambda r: r["distance_to_humans"]["nemd"], None, "{:.3f}")
 
     lines += [
         "",
         "For humans, \"variance among repeats\" is the variance among the raters of one image, "
-        "and each human column holds the raters of the images of the runs with that many images.",
+        "and each human column holds the raters of the images of the runs with that many images. "
+        "The modal ratio and the sentiment variance are those of the workshop paper: over the "
+        "agents of one persona on one image where a run has them, and over the label "
+        "probabilities of one request otherwise. The Kruskal-Wallis test is over the generated "
+        "labels grouped by persona, with the effect size that paper printed.",
         "",
         "## Persona contrasts, per image",
         "",

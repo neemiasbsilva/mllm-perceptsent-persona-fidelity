@@ -369,6 +369,37 @@ def test_repeat_agreement_from_samples():
     assert per_image.repeat_agreement(frame)["agreement"] == pytest.approx(0.5)
 
 
+def test_convergence_within_a_persona_reads_the_modal_label_and_the_variance():
+    frame = pd.DataFrame({
+        "image_id": ["a"] * 4 + ["b"] * 2, "profile": ["p"] * 6,
+        "sentiment": ["Neutral", "Neutral", "Neutral", "Positive", "Negative", "Negative"],
+        "score": [0, 0, 0, 2, -2, -2],
+    })
+    sampled = per_image.within_persona_convergence(frame)
+    assert sampled["modal_ratio"] == pytest.approx((0.75 + 1.0) / 2)
+    assert sampled["modal_ratio_median"] == pytest.approx(0.875)
+    assert sampled["sentiment_variance"] == pytest.approx((1.0 + 0.0) / 2)
+    assert sampled["n_groups"] == 2 and sampled["source"] == "samples"
+    for label, share in zip(SENTIMENT_ORDER, (0.0, 0.0, 0.75, 0.0, 0.25)):
+        frame[f"ps_{label}"] = share
+    scored = per_image.within_persona_convergence(frame)
+    assert scored["modal_ratio"] == pytest.approx(0.75)
+    assert scored["sentiment_variance"] == pytest.approx(0.25 * 4 - 0.5**2)
+    assert scored["n_groups"] == 6 and scored["source"] == "label_probs"
+
+
+def test_kruskal_wallis_over_the_personas_grows_with_a_planted_effect():
+    flat = per_image.kruskal_wallis_personas(profile_frame(effect=0.0))
+    planted = per_image.kruskal_wallis_personas(profile_frame(effect=-0.5))
+    assert flat["df"] == planted["df"] == 23 and flat["n"] == 30 * 24 * 6
+    assert planted["h"] > flat["h"] and planted["p"] < 1e-6 < flat["p"]
+    assert planted["effect_size"] == pytest.approx(
+        (planted["h"] - 23) / (planted["n"] - 24))
+    assert planted["effect_size"] > 0.02 > abs(flat["effect_size"])
+    constant = profile_frame(effect=0.0, repeats=1).assign(score=0)
+    assert np.isnan(per_image.kruskal_wallis_personas(constant)["effect_size"])
+
+
 def test_human_variance_split_is_unbiased_for_pure_noise():
     rng = np.random.default_rng(3)
     ratings = pd.DataFrame({
