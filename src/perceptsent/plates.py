@@ -124,6 +124,56 @@ def percent(value: float) -> str:
     return f"{100 * value:.0f}%"
 
 
+def share_text(share: float) -> str:
+    return "<1%" if 0 < share < 0.005 else percent(share)
+
+
+SEGMENT_FONT = 5.6
+CALLOUT_FONT = 4.4
+SEGMENT_PAD = 1.6
+
+
+def segment_labels(ax, rows: list[tuple[float, float, list[tuple[float, float]]]]) -> list:
+    renderer = ax.figure.canvas.get_renderer()
+    pixels = ax.figure.dpi / 72
+    for _ in range(4):
+        low, high = ax.get_xlim()
+        frame = ax.get_window_extent(renderer)
+        scale = frame.width / (high - low)
+        texts = []
+        for y, height, parts in rows:
+            drawn = [(left, share) for left, share in parts if share > 0]
+            for index, (left, share) in enumerate(drawn):
+                text = ax.text(left + share / 2, y, share_text(share), ha="center", va="center",
+                               fontsize=SEGMENT_FONT, color=INK)
+                if text.get_window_extent(renderer).width + 2 * SEGMENT_PAD * pixels <= share * scale:
+                    texts.append(text)
+                    continue
+                text.remove()
+                if index == 0:
+                    text = ax.annotate(share_text(share), (left, y), xytext=(-SEGMENT_PAD, 0),
+                                       textcoords="offset points", ha="right", va="center",
+                                       fontsize=SEGMENT_FONT, color=INK)
+                elif index == len(drawn) - 1:
+                    text = ax.annotate(share_text(share), (left + share, y), xytext=(SEGMENT_PAD, 0),
+                                       textcoords="offset points", ha="left", va="center",
+                                       fontsize=SEGMENT_FONT, color=INK)
+                else:
+                    text = ax.annotate(share_text(share), (left + share / 2, y + height / 2),
+                                       xytext=(0, 0.9), textcoords="offset points", ha="center",
+                                       va="baseline", fontsize=CALLOUT_FONT, color=INK)
+                texts.append(text)
+        boxes = [text.get_window_extent(renderer) for text in texts]
+        spill = max([0.0] + [frame.x0 - box.x0 for box in boxes] + [box.x1 - frame.x1 for box in boxes])
+        if spill <= 0:
+            return texts
+        for text in texts:
+            text.remove()
+        reach = max(abs(low), abs(high)) + (spill + SEGMENT_PAD * pixels) / scale
+        ax.set_xlim(-reach, reach)
+    return texts
+
+
 def run_name(run: str, n_images: int | None = None) -> str:
     if run in RUN_NAMES:
         return RUN_NAMES[run]
@@ -352,17 +402,17 @@ def label_mix(per_image: dict, path: Path | None = None):
         rows.append((f"Human raters, same {n_images:,} images", distribution, n_images, True))
     fig, ax = plt.subplots(figsize=(WIDTH, 0.34 * len(rows) + 0.75))
     ys = np.arange(len(rows))[::-1]
-    reach = 0.0
+    reach, segments = 0.0, []
     for y, (label, distribution, _, is_human) in zip(ys, rows, strict=True):
         shares = [distribution[name] for name in SENTIMENT_ORDER]
         left = -(shares[0] + shares[1] + shares[2] / 2)
         reach = max(reach, -left, left + sum(shares))
+        parts = []
         for name, share in zip(SENTIMENT_ORDER, shares, strict=True):
             ax.barh(y, share, left=left, height=0.62, color=colors[name], linewidth=0)
-            if share >= 0.07:
-                ax.text(left + share / 2, y, percent(share), ha="center", va="center",
-                        fontsize=5.6, color=INK)
+            parts.append((left, share))
             left += share
+        segments.append((y, 0.62, parts))
         ax.text(-0.02, y, label, ha="right", va="center", fontsize=6.3, color=INK,
                 fontweight="bold" if is_human else "normal", transform=ax.get_yaxis_transform())
         extreme = shares[0] + shares[-1]
@@ -377,6 +427,7 @@ def label_mix(per_image: dict, path: Path | None = None):
     ax.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, 0.0), ncol=5,
               frameon=False, fontsize=5.8, handlelength=1.1, columnspacing=1.2)
     fig.subplots_adjust(left=0.27, right=0.87)
+    segment_labels(ax, segments)
     if path is not None:
         save(fig, path)
     return fig
@@ -1110,10 +1161,10 @@ def label_colors() -> dict[str, str]:
     }
 
 
-def stacked_labels(ax, rows: list[tuple]) -> None:
+def stacked_labels(ax, rows: list[tuple], right: float) -> None:
     colors = label_colors()
     ys = np.arange(len(rows))[::-1]
-    reach = 0.0
+    reach, segments = 0.0, []
     for y, (label, distribution, bold, *note) in zip(ys, rows, strict=True):
         if distribution is None:
             ax.text(-0.02, y - 0.12, label, ha="right", va="center", fontsize=6.3,
@@ -1122,13 +1173,13 @@ def stacked_labels(ax, rows: list[tuple]) -> None:
         shares = [distribution[name] for name in SENTIMENT_ORDER]
         left = -(shares[0] + shares[1] + shares[2] / 2)
         reach = max(reach, -left, left + sum(shares))
+        parts = []
         for name, share in zip(SENTIMENT_ORDER, shares, strict=True):
-            ax.barh(y, share, left=left, height=0.66, color=colors[name],
+            ax.barh(y, share, left=left, height=0.58, color=colors[name],
                     edgecolor=PAPER, linewidth=0.5 * LINE)
-            if share >= 0.07:
-                ax.text(left + share / 2, y, percent(share), ha="center", va="center",
-                        fontsize=5.6, color=INK)
+            parts.append((left, share))
             left += share
+        segments.append((y, 0.58, parts))
         ax.text(-0.02, y, label, ha="right", va="center", fontsize=6.3, color=INK,
                 fontweight="bold" if bold else "normal", transform=ax.get_yaxis_transform())
         text = f"{percent(shares[0] + shares[-1])} extreme" + "".join(note)
@@ -1142,6 +1193,8 @@ def stacked_labels(ax, rows: list[tuple]) -> None:
     handles = [Patch(color=colors[name], label=LABEL_NAMES[name]) for name in SENTIMENT_ORDER]
     ax.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, 0.0), ncol=5,
               frameon=False, fontsize=5.8, handlelength=1.1, columnspacing=1.2)
+    ax.figure.subplots_adjust(left=0.27, right=right)
+    segment_labels(ax, segments)
 
 
 def fidelity_models_labels(runs: list[Path], path: Path | None = None, source: str = "scored"):
@@ -1162,8 +1215,7 @@ def fidelity_models_labels(runs: list[Path], path: Path | None = None, source: s
     head += [(GROUP_NAMES[group], people.loc[f"{group} annotators"], True) for group in (BR, NON_BR)]
     rows = head + rows
     fig, ax = plt.subplots(figsize=(WIDTH, 0.2 * len(rows) + 0.6))
-    stacked_labels(ax, rows)
-    fig.subplots_adjust(left=0.27, right=0.87)
+    stacked_labels(ax, rows, right=0.87)
     if path is not None:
         save(fig, path)
     return fig
@@ -1181,8 +1233,7 @@ def serving_setup(arms: pd.DataFrame, summary: dict, path: Path | None = None,
             note = f", {percent(without[row.run])} with no persona" if row.run in without else ""
             rows.append((row.arm[0].upper() + row.arm[1:], row._asdict(), False, note))
     fig, ax = plt.subplots(figsize=(WIDTH, 0.2 * len(rows) + 0.6))
-    stacked_labels(ax, rows)
-    fig.subplots_adjust(left=0.27, right=0.74)
+    stacked_labels(ax, rows, right=0.74)
     if path is not None:
         save(fig, path)
     return fig
