@@ -40,6 +40,20 @@
       "agreement": 0.8201498667268147,
       "source": "samples"
     },
+    "convergence": {
+      "modal_ratio": 0.8707081469976606,
+      "modal_ratio_median": 0.98,
+      "sentiment_variance": 0.211387558292423,
+      "n_groups": 1200,
+      "source": "samples"
+    },
+    "kruskal_wallis": {
+      "h": 489.52220718937764,
+      "df": 23,
+      "p": 5.331292475798752e-89,
+      "n": 59708,
+      "effect_size": 0.007816537215826312
+    },
     "distance_to_humans": {
       "nemd": 0.18991933935888125,
       "lo": 0.1514289360082616,
@@ -1856,6 +1870,20 @@
     "repeat_agreement": {
       "agreement": 0.9850843537414967,
       "source": "samples"
+    },
+    "convergence": {
+      "modal_ratio": 0.9899166666666668,
+      "modal_ratio_median": 1.0,
+      "sentiment_variance": 0.007669047619047619,
+      "n_groups": 1200,
+      "source": "samples"
+    },
+    "kruskal_wallis": {
+      "h": 410.6098735586172,
+      "df": 23,
+      "p": 1.160238120393353e-72,
+      "n": 59999,
+      "effect_size": 0.006462857416567189
     },
     "distance_to_humans": {
       "nemd": 0.18056184667778707,
@@ -3678,6 +3706,20 @@
       "agreement": 0.9900869801009653,
       "source": "label_probs"
     },
+    "convergence": {
+      "modal_ratio": 0.9900921947353251,
+      "modal_ratio_median": 1.0,
+      "sentiment_variance": 0.0076968003003430735,
+      "n_groups": 23971,
+      "source": "label_probs"
+    },
+    "kruskal_wallis": {
+      "h": 96.51681745351011,
+      "df": 23,
+      "p": 5.587221774470186e-11,
+      "n": 23971,
+      "effect_size": 0.0030699802669858487
+    },
     "distance_to_humans": {
       "nemd": 0.19044882246376812,
       "lo": 0.18258004302536232,
@@ -5209,6 +5251,20 @@
     "repeat_agreement": {
       "agreement": 0.9844482665873967,
       "source": "label_probs"
+    },
+    "convergence": {
+      "modal_ratio": 0.9883447232653124,
+      "modal_ratio_median": 1.0,
+      "sentiment_variance": 0.009033743712686683,
+      "n_groups": 23986,
+      "source": "label_probs"
+    },
+    "kruskal_wallis": {
+      "h": 313.7864243608321,
+      "df": 23,
+      "p": 7.418821996594557e-53,
+      "n": 23986,
+      "effect_size": 0.012135315264202992
     },
     "distance_to_humans": {
       "nemd": 0.18655236801242234,
@@ -6742,6 +6798,20 @@
       "agreement": 0.9901713422991725,
       "source": "label_probs"
     },
+    "convergence": {
+      "modal_ratio": 0.9925908949333115,
+      "modal_ratio_median": 1.0,
+      "sentiment_variance": 0.007234924102613327,
+      "n_groups": 24000,
+      "source": "label_probs"
+    },
+    "kruskal_wallis": {
+      "h": 368.46490460258354,
+      "df": 23,
+      "p": 5.309052323879034e-64,
+      "n": 24000,
+      "effect_size": 0.01440877980491256
+    },
     "distance_to_humans": {
       "nemd": 0.17353541666666666,
       "lo": 0.165718125,
@@ -8273,6 +8343,20 @@
     "repeat_agreement": {
       "agreement": 0.9498895049638659,
       "source": "label_probs"
+    },
+    "convergence": {
+      "modal_ratio": 0.962851249970221,
+      "modal_ratio_median": 1.0,
+      "sentiment_variance": 0.02674943064075346,
+      "n_groups": 24000,
+      "source": "label_probs"
+    },
+    "kruskal_wallis": {
+      "h": 184.36462915336304,
+      "df": 23,
+      "p": 3.722700867032123e-27,
+      "n": 24000,
+      "effect_size": 0.006730256471194655
     },
     "distance_to_humans": {
       "nemd": 0.17563958333333335,
