@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import logging
+from itertools import cycle
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -38,6 +39,7 @@ INK_MUTED = "#6f6e69"
 PAPER = "#ffffff"
 LINE = 72.27 / 25.4 * 0.75
 WIDTH = 5.5
+COLUMN = 3.35
 RULE = "#c9c8c4"
 FRAME = "#a3a29e"
 FRAME_PAD = 4.0
@@ -55,7 +57,11 @@ RUN_COLORS = {"qwen3-vl-8b_ollama": ORANGE, "gemma-4-E4B_transformers": PURPLE}
 EARLIER_RUNS = tuple(RUN_NAMES)
 EARLIER_TITLE = "Earlier annotations"
 NEW_TITLE = "New annotations"
-EXTRA_COLORS = (TEAL, AMBER, ROSE, BLUE, GREEN)
+MODEL_COLORS = ("#0072b2", "#d55e00", "#009e73", "#cc79a7")
+EXTRA_COLORS = (*MODEL_COLORS, TEAL, AMBER, ROSE)
+MARKERS = "osD^v"
+LEGEND_SIZE = 7.0
+MARKER_SIZES = {"o": 2.9, "s": 2.7, "D": 2.5, "^": 3.1, "v": 3.1}
 LIKERT_COLORS = {
     "Negative": "#c0362c",
     "SlightlyNegative": "#ee9a8a",
@@ -366,20 +372,109 @@ def tag_gaps(tags: pd.DataFrame, path: Path | None = None, n: int = 14):
     return fig
 
 
-def label_mix(per_image: dict, path: Path | None = None):
-    plt.rcParams.update(STYLE)
+def image_sets(per_image: dict) -> list[tuple[str, list[str]]]:
     sets = {}
     for run, result in per_image.items():
         sets.setdefault(result["n_images"], []).append(run)
-    rows = []
+    titled = []
     for n_images, runs in sets.items():
         earlier = [run in EARLIER_RUNS for run in runs]
         origin = EARLIER_TITLE if all(earlier) else "" if any(earlier) else NEW_TITLE
-        rows.append((", ".join(filter(None, (origin, f"{n_images:,} images"))), None, False))
-        rows.append(("Human raters", per_image[runs[0]]["human"]["labels"]["distribution"], True))
-        rows += [(run_name(run), per_image[run]["labels"]["distribution"], False) for run in runs]
-    fig, ax = plt.subplots(figsize=(WIDTH, 0.29 * len(rows) + 0.6))
-    stacked_labels(ax, rows, right=0.87)
+        titled.append((", ".join(filter(None, (origin, f"{n_images:,} images"))), runs))
+    return titled
+
+
+def column_canvas(height: float):
+    fig = plt.figure(figsize=(COLUMN, height))
+    ax = fig.add_axes((0, 0, 1, 1))
+    ax.set_xlim(0, COLUMN)
+    ax.set_ylim(height, 0)
+    ax.axis("off")
+    return fig, ax
+
+
+def column_blocks(groups: list[tuple], top: float, pitch: float) -> tuple[list[tuple], float]:
+    blocks, y = [], top
+    for title, rows in groups:
+        start = y
+        y += 0.55 * pitch
+        placed = []
+        for row in rows:
+            height = pitch * (1.45 if row[1] else 1.0)
+            placed.append((y + height / 2, *row))
+            y += height
+        y += 0.3 * pitch
+        blocks.append((title, start, y, placed))
+        y += 0.8 * pitch
+    return blocks, y - 0.8 * pitch
+
+
+def column_frame(ax, title: str, top: float, bottom: float) -> None:
+    inset = FRAME_PAD / 72 * 0.6
+    ax.add_patch(FancyBboxPatch(
+        (inset, top), COLUMN - 2 * inset, bottom - top,
+        boxstyle=f"round,pad=0,rounding_size={FRAME_CORNER / 72}", mutation_aspect=1,
+        facecolor="none", edgecolor=FRAME, linewidth=0.25 * LINE, clip_on=False, zorder=0.5))
+    ax.text(inset + 0.09, top, title, ha="left", va="center", fontsize=5.3, fontweight="bold",
+            color=INK, zorder=3,
+            bbox=dict(boxstyle="square,pad=0.25", facecolor=PAPER, edgecolor="none"))
+
+
+def row_name(ax, x: float, y: float, name: str, study: str | None, bold: bool) -> None:
+    if study:
+        ax.text(x, y - 0.045, name, ha="right", va="center", fontsize=5.6, color=INK)
+        ax.text(x, y + 0.05, study, ha="right", va="center", fontsize=4.4, color=INK_MUTED)
+    else:
+        ax.text(x, y, name, ha="right", va="center", fontsize=5.6, color=INK,
+                fontweight="bold" if bold else "normal")
+
+
+def column_legend(ax, handles: list, y: float) -> None:
+    ax.legend(handles=handles, loc="upper center", bbox_to_anchor=(COLUMN / 2, y),
+              bbox_transform=ax.transData, ncol=len(handles), frameon=False, fontsize=5.0,
+              handlelength=0.8, handleheight=0.7, columnspacing=0.8, handletextpad=0.4,
+              borderaxespad=0)
+
+
+def run_rows(per_image: dict, runs: list[str], human, value) -> list[tuple]:
+    rows = [("Human raters", None, human(per_image[runs[0]]["human"]), None)]
+    for run in runs:
+        study = f"({RUN_STUDIES[run]})" if run in RUN_STUDIES else None
+        rows.append((RUN_MODELS.get(run) or run_name(run), study, value(per_image[run]),
+                     per_image[run]))
+    return rows
+
+
+def label_mix(per_image: dict, path: Path | None = None):
+    plt.rcParams.update(STYLE)
+    colors = label_colors()
+    groups = [(title, run_rows(per_image, runs, lambda human: human["labels"]["distribution"],
+                               lambda result: result["labels"]["distribution"]))
+              for title, runs in image_sets(per_image)]
+    pitch, name_x, bar_left, bar_right = 0.152, 0.80, 0.86, 2.80
+    blocks, low = column_blocks(groups, 0.06, pitch)
+    fig, ax = column_canvas(low + 0.17)
+    spans = [[row[2][name] for name in SENTIMENT_ORDER] for _, rows in groups for row in rows]
+    reach = max(shares[0] + shares[1] + shares[2] / 2 for shares in spans)
+    unit = (bar_right - bar_left) / (reach + max(shares[2] / 2 + shares[3] + shares[4]
+                                                 for shares in spans))
+    for title, top, bottom, placed in blocks:
+        column_frame(ax, title, top, bottom)
+        for y, name, study, distribution, result in placed:
+            row_name(ax, name_x, y, name, study, bold=result is None)
+            shares = [distribution[label] for label in SENTIMENT_ORDER]
+            left = bar_left + (reach - shares[0] - shares[1] - shares[2] / 2) * unit
+            for label, share in zip(SENTIMENT_ORDER, shares, strict=True):
+                ax.barh(y, share * unit, left=left, height=0.62 * pitch, color=colors[label],
+                        edgecolor=PAPER, linewidth=0.35)
+                if share >= 0.07:
+                    ax.text(left + share * unit / 2, y, percent(share), ha="center",
+                            va="center", fontsize=5.0, color=LIKERT_TEXT[label])
+                left += share * unit
+            ax.text(bar_right + 0.06, y, f"{percent(shares[0] + shares[-1])} extreme", ha="left",
+                    va="center", fontsize=5.2, color=INK_MUTED)
+    column_legend(ax, [Patch(facecolor=colors[name], edgecolor="none", label=LABEL_NAMES[name])
+                       for name in SENTIMENT_ORDER], low + 0.05)
     if path is not None:
         save(fig, path)
     return fig
@@ -387,40 +482,59 @@ def label_mix(per_image: dict, path: Path | None = None):
 
 def variance_shares(per_image: dict, path: Path | None = None):
     plt.rcParams.update(STYLE)
-    parts = (("image", "Image", BLUE), ("profile", "Persona profile", ORANGE),
-             ("interaction", "Image × profile", PURPLE), ("within_cell", "Repeats", FILL))
+    parts = (("image", "Image", BLUE), ("within_cell", "Repeats of one request", FILL),
+             ("interaction", "Image × persona", tint(ORANGE, 0.55)),
+             ("profile", "Persona", deepen(ORANGE, 0.12)))
     human_parts = (("image", "Image", BLUE), ("within_image", "Between raters", GREEN))
-    rows, humans = [], {}
-    for run, result in per_image.items():
-        rows.append((run_name(run, result["n_images"]), result["variance"]["share"], parts,
-                     result["variance"]))
-        humans.setdefault(result["n_images"], result["human"]["variance"])
-    for n_images, human in humans.items():
-        rows.append((f"Human raters, {n_images:,} images", human["share"], human_parts, human))
-    fig, ax = plt.subplots(figsize=(WIDTH, 0.36 * len(rows) + 0.8))
-    ys = np.arange(len(rows))[::-1]
-    for y, (label, shares, layout, variance) in zip(ys, rows, strict=True):
-        left = 0.0
-        for key, _, color in layout:
-            share = shares.get(key, 0.0)
-            ax.barh(y, share, left=left, height=0.6, color=color, linewidth=0)
-            if share >= 0.06:
-                ax.text(left + share / 2, y, percent(share), ha="center", va="center",
-                        fontsize=5.6, color=INK)
-            left += share
-        ax.text(-0.02, y, label, ha="right", va="center", fontsize=6.3, color=INK)
-        note = f"total {variance['total_variance']:.2f}"
-        if "profile" in shares:
-            note = f"profile {100 * shares['profile']:.1f}%   " + note
-        ax.text(1.02, y, note, ha="left", va="center", fontsize=5.8, color=INK_MUTED)
-    ax.set_xlim(0, 1)
-    ax.set_xticks([])
-    ax.set_yticks([])
-    bare(ax)
+    measures = (
+        ("Persona", lambda result: f"{100 * result['variance']['share']['profile']:.1f}%"),
+        ("ε²", lambda result: f"{result['kruskal_wallis']['effect_size']:.4f}"),
+        ("Modal\nratio", lambda result: f"{result['convergence']['modal_ratio']:.3f}"),
+        ("Sentiment\nvariance",
+         lambda result: f"{result['convergence']['sentiment_variance']:.3f}"),
+    )
+    spans = (("Across personas", (0, 1)), ("Within a persona", (2, 3)))
+    pitch, head, name_x, bar_left, bar_right = 0.152, 0.34, 0.80, 0.86, 1.94
+    centers = (2.16, 2.47, 2.79, 3.12)
+    groups = [(title, run_rows(per_image, runs, lambda human: human["variance"]["share"],
+                               lambda result: result["variance"]["share"]))
+              for title, runs in image_sets(per_image)]
+    blocks, low = column_blocks(groups, head, pitch)
+    fig, ax = column_canvas(low + 0.17)
+    ax.text((bar_left + bar_right) / 2, head - 0.13, "Share of the label variance", ha="center",
+            va="center", fontsize=5.3, color=INK_MUTED)
+    for center, (name, _) in zip(centers, measures, strict=True):
+        ax.text(center, head - 0.13, name, ha="center", va="center", fontsize=5.3,
+                linespacing=0.95, color=INK if name == "Persona" else INK_MUTED,
+                fontweight="bold" if name == "Persona" else "normal")
+    for label, (first, last) in spans:
+        ax.text((centers[first] + centers[last]) / 2, 0.04, label, ha="center", va="center",
+                fontsize=4.8, style="italic", color=INK_MUTED)
+        ax.plot([centers[first] - 0.13, centers[last] + 0.15], [0.092, 0.092], color=RULE,
+                linewidth=0.3 * LINE)
+    for title, top, bottom, placed in blocks:
+        column_frame(ax, title, top, bottom)
+        for y, name, study, shares, result in placed:
+            row_name(ax, name_x, y, name, study, bold=result is None)
+            left = bar_left
+            for key, _, color in parts if result else human_parts:
+                share = shares.get(key, 0.0)
+                width = share * (bar_right - bar_left)
+                last = key == "profile"
+                ax.barh(y, width, left=left, height=0.6 * pitch, color=color,
+                        edgecolor="none" if last else PAPER, linewidth=0 if last else 0.35,
+                        zorder=2.5 if last else 2)
+                if share >= 0.10:
+                    ax.text(left + width / 2, y, percent(share), ha="center", va="center",
+                            fontsize=5.0, color=INK, zorder=3)
+                left += width
+            for center, (name, shown) in zip(centers, measures, strict=True):
+                ax.text(center, y, shown(result) if result else "–", ha="center", va="center",
+                        fontsize=5.4, color=INK if result else INK_MUTED,
+                        fontweight="bold" if result and name == "Persona" else "normal")
     legend = {label: color for layout in (parts, human_parts) for _, label, color in layout}
-    handles = [Patch(color=color, label=label) for label, color in legend.items()]
-    ax.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, 0.0), ncol=len(handles),
-              frameon=False, fontsize=5.8, handlelength=1.1, columnspacing=1.2)
+    column_legend(ax, [Patch(facecolor=color, edgecolor="none", label=label)
+                       for label, color in legend.items()], low + 0.05)
     if path is not None:
         save(fig, path)
     return fig
@@ -436,17 +550,28 @@ def persona_contrasts(contrasts: pd.DataFrame, path: Path | None = None):
     references = [run for run in runs if run in EARLIER_RUNS] if drawn else []
     drawn = drawn or runs
     spread = min(0.3, 0.1 * (len(runs) - 1))
-    fig, ax = plt.subplots(figsize=(WIDTH * 0.7, (0.2 + 0.5 * spread) * len(labels) + 0.75))
+    row, margin = 0.26, 1.15
+    legend_rows = -(-len(drawn) // 2) + (1 if references else 0)
+    foot = 0.28 + 0.115 * legend_rows
+    height = row * len(labels) + foot + 0.04
+    fig = plt.figure(figsize=(COLUMN, height))
+    ax = fig.add_axes((margin / COLUMN, foot / height, (COLUMN - margin - 0.02) / COLUMN,
+                       row * len(labels) / height))
     slots = len(runs) - 1 + (0.5 if references else 0.0)
     step = 2 * spread / slots if slots else 0.0
     offsets = {run: spread - index * step for index, run in enumerate(drawn)}
     offsets |= {run: -spread + (len(references) - 1 - index) * step
                 for index, run in enumerate(references)}
-    shapes = dict(zip(references, "osD^v", strict=False))
+    shapes = dict(zip(drawn, cycle(MARKERS)))
+    models = {run_name(run): shape for run, shape in shapes.items()}
+    spare = cycle([shape for shape in MARKERS if shape not in models.values()] or MARKERS)
+    shapes |= {run: models.get(RUN_MODELS[run]) or next(spare) for run in references}
     styles = {run: dict(line=deepen(colors[run], 0.15), face=colors[run],
-                        edge=deepen(colors[run]), shape="o", size=3.6) for run in drawn}
+                        edge=deepen(colors[run]), shape=shapes[run],
+                        size=MARKER_SIZES[shapes[run]]) for run in drawn}
     styles |= {run: dict(line=tint(INK_MUTED, 0.4), face=PAPER, edge=INK_MUTED,
-                         shape=shapes[run], size=3.2) for run in references}
+                         shape=shapes[run], size=MARKER_SIZES[shapes[run]] - 0.3)
+               for run in references}
     for run in drawn + references:
         frame = contrasts[contrasts["run"] == run].set_index("contrast")
         style = styles[run]
@@ -455,36 +580,37 @@ def persona_contrasts(contrasts: pd.DataFrame, path: Path | None = None):
                 continue
             row = frame.loc[label]
             ax.plot([row["lo"], row["hi"]], [y + offsets[run]] * 2, color=style["line"],
-                    linewidth=0.7 * LINE, solid_capstyle="round")
+                    linewidth=0.5 * LINE, solid_capstyle="round")
             ax.plot([row["estimate"]], [y + offsets[run]], style["shape"],
                     markersize=style["size"], markerfacecolor=style["face"],
-                    markeredgecolor=style["edge"], markeredgewidth=0.4 * LINE)
+                    markeredgecolor=style["edge"], markeredgewidth=0.3 * LINE)
     zero_line(ax)
     row_rules(ax, len(labels))
     ax.set_ylim(-0.5, len(labels) - 0.5)
     ax.set_yticks(range(len(labels)), labels[::-1])
-    ax.set_xlabel("Difference in mean rating, per image, 5-point scale", fontsize=6.2, labelpad=3)
+    ax.set_xlabel("Difference in mean rating, per image, 5-point scale", fontsize=5.3, labelpad=2)
     ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda value, _: axis_number(value)))
     bare(ax, keep_bottom=True)
+    ax.tick_params(axis="y", labelsize=5.6)
+    ax.tick_params(axis="x", labelsize=5.2)
 
     def handle(run: str) -> Line2D:
         style = styles[run]
         return Line2D([], [], color=style["line"], marker=style["shape"],
-                      markersize=style["size"] - 0.2, markerfacecolor=style["face"],
-                      markeredgecolor=style["edge"], linewidth=0.7 * LINE,
-                      label=run_name(run, int(images[run])))
+                      markersize=style["size"], markerfacecolor=style["face"],
+                      markeredgecolor=style["edge"], markeredgewidth=0.3 * LINE,
+                      linewidth=0.5 * LINE, label=run_name(run, int(images[run])))
 
-    first = ax.legend(handles=[handle(run) for run in drawn], loc="upper center",
-                      bbox_to_anchor=(0.5, -0.15), ncol=2, frameon=False, fontsize=5.8,
-                      columnspacing=1.4)
+    keys = dict(loc="upper center", bbox_transform=fig.transFigure, ncol=2, frameon=False,
+                fontsize=5.0, columnspacing=1.2, handlelength=1.8, handletextpad=0.5,
+                labelspacing=0.3, borderaxespad=0)
+    top = (foot - 0.25) / height
+    first = ax.legend(handles=[handle(run) for run in drawn], bbox_to_anchor=(0.5, top), **keys)
     if references:
         ax.add_artist(first)
-        sizes = sorted({int(images[run]) for run in references})
-        title = f"{EARLIER_TITLE}, " + " and ".join(f"{size:,}" for size in sizes) + " images, as references"
-        ax.legend(handles=[handle(run) for run in references], loc="upper center",
-                  bbox_to_anchor=(0.5, -0.15 - 0.055 * -(-len(drawn) // 2)), ncol=2,
-                  frameon=False, fontsize=5.8, columnspacing=1.4, title=title,
-                  title_fontsize=5.8)
+        below = top - 0.115 * -(-len(drawn) // 2) / height
+        ax.legend(handles=[handle(run) for run in references], bbox_to_anchor=(0.5, below),
+                  **keys)
     if path is not None:
         save(fig, path)
     return fig
@@ -911,10 +1037,10 @@ def fidelity_models_sentiment(runs: list[Path], path: Path | None = None):
         Line2D([], [], color=FILL, linewidth=2.6 * LINE, label="interval over annotators"),
         marker(PURPLE, "o", f"{names.get(BR, 'BR persona')} minus {names.get(NON_BR, 'counterpart')}"),
     ]
-    fig.legend(handles=handles[:4], loc="lower center", bbox_to_anchor=(0.5, -0.07), ncol=4,
-               frameon=False, fontsize=5.8, handlelength=2.0, columnspacing=1.4)
-    fig.legend(handles=handles[4:], loc="lower center", bbox_to_anchor=(0.5, -0.14), ncol=3,
-               frameon=False, fontsize=5.8, handlelength=2.0, columnspacing=1.4)
+    for index, row in enumerate((handles[:3], [handles[3], handles[6]], handles[4:6])):
+        fig.legend(handles=row, loc="lower center", bbox_to_anchor=(0.5, -0.05 - 0.046 * index),
+                   ncol=len(row), frameon=False, fontsize=LEGEND_SIZE, handlelength=2.0,
+                   columnspacing=1.6)
     if path is not None:
         save(fig, path)
     return fig
