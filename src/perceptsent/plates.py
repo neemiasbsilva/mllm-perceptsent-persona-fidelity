@@ -48,6 +48,20 @@ RUN_NAMES = {
 RUN_COLORS = {"qwen3-vl-8b_ollama": ORANGE, "gemma-4-E4B_transformers": PURPLE}
 EARLIER_RUNS = tuple(RUN_NAMES)
 EXTRA_COLORS = (TEAL, AMBER, ROSE, BLUE, GREEN)
+LIKERT_COLORS = {
+    "Negative": "#c0362c",
+    "SlightlyNegative": "#ee9a8a",
+    "Neutral": "#e8e8e8",
+    "SlightlyPositive": "#8db6de",
+    "Positive": "#1f4e8c",
+}
+LIKERT_TEXT = {
+    "Negative": "#ffffff",
+    "SlightlyNegative": "#222222",
+    "Neutral": "#222222",
+    "SlightlyPositive": "#222222",
+    "Positive": "#ffffff",
+}
 LABEL_NAMES = {
     "Negative": "Negative",
     "SlightlyNegative": "Slightly negative",
@@ -336,13 +350,7 @@ def tag_gaps(tags: pd.DataFrame, path: Path | None = None, n: int = 14):
 
 def label_mix(per_image: dict, path: Path | None = None):
     plt.rcParams.update(STYLE)
-    colors = {
-        "Negative": ORANGE,
-        "SlightlyNegative": tint(ORANGE, 0.5),
-        "Neutral": FILL,
-        "SlightlyPositive": tint(BLUE, 0.5),
-        "Positive": BLUE,
-    }
+    colors = label_colors()
     rows, humans = [], {}
     for run, result in per_image.items():
         rows.append((run_name(run, result["n_images"]), result["labels"]["distribution"],
@@ -358,10 +366,11 @@ def label_mix(per_image: dict, path: Path | None = None):
         left = -(shares[0] + shares[1] + shares[2] / 2)
         reach = max(reach, -left, left + sum(shares))
         for name, share in zip(SENTIMENT_ORDER, shares, strict=True):
-            ax.barh(y, share, left=left, height=0.62, color=colors[name], linewidth=0)
+            ax.barh(y, share, left=left, height=0.62, color=colors[name],
+                    edgecolor=PAPER, linewidth=0.5 * LINE)
             if share >= 0.07:
                 ax.text(left + share / 2, y, percent(share), ha="center", va="center",
-                        fontsize=5.6, color=INK)
+                        fontsize=5.6, color=LIKERT_TEXT[name])
             left += share
         ax.text(-0.02, y, label, ha="right", va="center", fontsize=6.3, color=INK,
                 fontweight="bold" if is_human else "normal", transform=ax.get_yaxis_transform())
@@ -1101,13 +1110,7 @@ def text_language(runs: list[Path], path: Path | None = None, field: str = "just
 
 
 def label_colors() -> dict[str, str]:
-    return {
-        "Negative": ORANGE,
-        "SlightlyNegative": tint(ORANGE, 0.5),
-        "Neutral": FILL,
-        "SlightlyPositive": tint(BLUE, 0.5),
-        "Positive": BLUE,
-    }
+    return dict(LIKERT_COLORS)
 
 
 def stacked_labels(ax, rows: list[tuple]) -> None:
@@ -1127,7 +1130,7 @@ def stacked_labels(ax, rows: list[tuple]) -> None:
                     edgecolor=PAPER, linewidth=0.5 * LINE)
             if share >= 0.07:
                 ax.text(left + share / 2, y, percent(share), ha="center", va="center",
-                        fontsize=5.6, color=INK)
+                        fontsize=5.6, color=LIKERT_TEXT[name])
             left += share
         ax.text(-0.02, y, label, ha="right", va="center", fontsize=6.3, color=INK,
                 fontweight="bold" if bold else "normal", transform=ax.get_yaxis_transform())

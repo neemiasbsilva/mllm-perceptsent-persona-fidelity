@@ -170,6 +170,26 @@ def test_the_serving_setup_plate_leaves_out_the_arms_still_running(tmp_path):
     assert drawn(tmp_path / "serving")
 
 
+def test_the_label_plates_share_one_likert_palette_with_readable_labels(analyses):
+    from matplotlib.colors import to_hex
+    from matplotlib.patches import Rectangle
+
+    order = ("Negative", "SlightlyNegative", "Neutral", "SlightlyPositive", "Positive")
+    assert [plates.label_colors()[name] for name in order] == [
+        "#c0362c", "#ee9a8a", "#e8e8e8", "#8db6de", "#1f4e8c"]
+    fig = plates.label_mix(analyses["per_image"])
+    ax = fig.axes[0]
+    bars = [patch for patch in ax.patches if isinstance(patch, Rectangle)]
+    assert {to_hex(bar.get_facecolor()) for bar in bars} == set(plates.LIKERT_COLORS.values())
+    assert all(to_hex(bar.get_edgecolor()) == plates.PAPER and bar.get_linewidth() > 0
+               for bar in bars)
+    legend = [to_hex(handle.get_facecolor()) for handle in ax.get_legend().get_patches()]
+    assert legend == [plates.LIKERT_COLORS[name] for name in order]
+    inside = {text.get_text(): to_hex(text.get_color()) for text in ax.texts
+              if text.get_text().endswith("%")}
+    assert set(inside.values()) == {"#ffffff", "#222222"}
+
+
 def test_new_runs_get_their_own_colours():
     colors = plates.run_colors(["qwen3-vl-8b_ollama", "a__bf16__t01__nothink", "b__4bit__t01__nothink"])
     assert colors["qwen3-vl-8b_ollama"] == plates.ORANGE
