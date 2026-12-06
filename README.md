@@ -68,46 +68,10 @@ annotations are in the private Hugging Face dataset
 The notebooks in `notebooks/` draw the plates into `figures/` and are kept in git
 without outputs.
 
-## Builds on
+## Citation
 
 ```bibtex
-@inproceedings{urbcom26-neemias,
-  title     = {Stable Behavior, Limited Variation: Persona Validity in LLM Agents for Urban Sentiment Perception},
-  author    = {Neemias B da Silva and Rodrigo Minetto and Daniel Silver and Thiago H Silva},
-  year      = {2026},
-  booktitle = {Proc. of IEEE DCOSS-IoT-UrbCom},
-  address   = {Reykjavik, Iceland},
-  eprint    = {2604.28048},
-  archivePrefix = {arXiv}
-}
-
-@inproceedings{silva2026persona,
-  title     = {Persona Prompting in Multimodal Urban Perception: Descriptive Convergence and Interpretive Variation},
-  author    = {Neemias Buceli da Silva and Matt Ratto and Myriam Delgado and Rodrigo Minetto and Daniel Silver and Thiago H. Silva},
-  booktitle = {EMNLP26 Workshop on Pluralistic AI {\&} NLP: Diversity-aware, Sociotechnical, Responsible Alignment (PANDORA)},
-  year      = {2026},
-  eprint    = {2605.29064},
-  archivePrefix = {arXiv}
-}
-
-@misc{dasilva2026populationfidelity,
-  title  = {Population Fidelity: Evaluating Population Representativeness in LLMs},
-  author = {Neemias B. da Silva and Martin Lukk and Ali Sutani and Abhishek Moturu and Harris Yang and Daniel Silver and Matt Ratto and Thiago H. Silva},
-  year   = {2026},
-  eprint = {2609.36253},
-  archivePrefix = {arXiv},
-  primaryClass = {cs.CL}
-}
-
-@article{PerceptSent,
-  author  = {Lopes, Cesar Rafael and Minetto, Rodrigo and Delgado, Myriam Regattieri and Silva, Thiago H},
-  journal = {IEEE Transactions on Affective Computing},
-  title   = {{P}ercept{S}ent - Exploring Subjectivity in a Novel Dataset for Visual Sentiment Analysis},
-  year    = {2023},
-  volume  = {14},
-  number  = {3},
-  doi     = {10.1109/TAFFC.2022.3225238}
-}
+TODO
 ```
 
 ## License
