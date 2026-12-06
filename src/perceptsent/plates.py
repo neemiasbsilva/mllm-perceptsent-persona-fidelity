@@ -57,6 +57,7 @@ RUN_COLORS = {"qwen3-vl-8b_ollama": ORANGE, "gemma-4-E4B_transformers": PURPLE}
 EARLIER_RUNS = tuple(RUN_NAMES)
 EARLIER_TITLE = "Earlier annotations"
 NEW_TITLE = "New annotations"
+SCENES = "urban scenes"
 MODEL_COLORS = ("#0072b2", "#d55e00", "#009e73", "#cc79a7")
 EXTRA_COLORS = (*MODEL_COLORS, TEAL, AMBER, ROSE)
 MARKERS = "osD^v"
@@ -160,7 +161,7 @@ def run_name(run: str, n_images: int | None = None) -> str:
     model = checkpoints.get(run.split("__")[0])
     if model is None:
         return run.replace("__", ", ")
-    return model if n_images is None else f"{model}, {n_images:,} images"
+    return model if n_images is None else f"{model}, {n_images:,} {SCENES}"
 
 
 def study_name(run: str) -> str:
@@ -380,7 +381,7 @@ def image_sets(per_image: dict) -> list[tuple[str, list[str]]]:
     for n_images, runs in sets.items():
         earlier = [run in EARLIER_RUNS for run in runs]
         origin = EARLIER_TITLE if all(earlier) else "" if any(earlier) else NEW_TITLE
-        titled.append((", ".join(filter(None, (origin, f"{n_images:,} images"))), runs))
+        titled.append((", ".join(filter(None, (origin, f"{n_images:,} {SCENES}"))), runs))
     return titled
 
 
@@ -1343,7 +1344,7 @@ def fidelity_models_labels(runs: list[Path], path: Path | None = None, source: s
                 continue
             label = condition if condition != "no persona" else "No persona"
             rows.append((label, table.loc[condition], False))
-    head = [(f"People, {int(people['n_images'].iloc[0]):,} images", None, False)]
+    head = [(f"People, {int(people['n_images'].iloc[0]):,} {SCENES}", None, False)]
     head += [(GROUP_NAMES[group], people.loc[f"{group} annotators"], True) for group in (BR, NON_BR)]
     rows = head + rows
     fig, ax = plt.subplots(figsize=(WIDTH, 0.2 * len(rows) + 0.6))
@@ -1358,7 +1359,7 @@ def serving_setup(arms: pd.DataFrame, summary: dict, path: Path | None = None,
     plt.rcParams.update(STYLE)
     drawn = arms[(arms["condition"] == condition) & arms["finished"].astype(bool)]
     without = arms[arms["condition"] == "no persona"].set_index("run")["extreme"]
-    rows = [(f"People, same {summary['n_images']} images", summary["human"], True)]
+    rows = [(f"People, same {summary['n_images']} {SCENES}", summary["human"], True)]
     for model, group in drawn.groupby("model", sort=False):
         rows.append((model_name(model), None, False))
         for row in group.itertuples(index=False):

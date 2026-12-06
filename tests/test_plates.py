@@ -203,8 +203,8 @@ def test_the_contrasts_plate_rules_its_rows_and_greys_the_earlier_corpora(analys
         "Qwen3-VL-8B (da Silva et al., 2026b)", "Gemma-4-E4B (da Silva et al., 2026c)"]
     assert all(handle.get_markerfacecolor() == plates.PAPER for handle in earlier.legend_handles)
     names = [text.get_text() for text in models.get_texts()]
-    assert names == ["Qwen3-VL-8B, 1,000 images", "Gemma-4-E4B, 1,000 images",
-                     "Gemma-4-31B, 1,000 images", "Qwen3.8-27B, 1,000 images"]
+    assert names == ["Qwen3-VL-8B, 1,000 urban scenes", "Gemma-4-E4B, 1,000 urban scenes",
+                     "Gemma-4-31B, 1,000 urban scenes", "Qwen3.8-27B, 1,000 urban scenes"]
     assert [handle.get_markerfacecolor() for handle in models.legend_handles] == list(
         plates.MODEL_COLORS)
     shapes = [handle.get_marker() for handle in models.legend_handles]
@@ -257,7 +257,7 @@ def test_the_label_plate_frames_the_earlier_and_the_new_annotations_under_their_
     ax = fig.axes[0]
     assert len([patch for patch in ax.patches if isinstance(patch, FancyBboxPatch)]) == 2
     titles = [text.get_text() for text in ax.texts if text.get_bbox_patch() is not None]
-    assert titles == ["Earlier annotations, 50 images", "New annotations, 1,000 images"]
+    assert titles == ["Earlier annotations, 50 urban scenes", "New annotations, 1,000 urban scenes"]
     names = [text for text in ax.texts if text.get_ha() == "right"]
     labels = [text.get_text() for text in sorted(names, key=lambda text: text.get_position()[1])]
     assert labels == ["Human raters", "Qwen3-VL-8B", "(da Silva et al., 2026b)", "Gemma-4-E4B",
@@ -306,7 +306,7 @@ def test_the_variance_plate_prints_the_measures_of_every_run_beside_its_bar(anal
     assert fig.get_figwidth() == plates.COLUMN
     assert len([patch for patch in ax.patches if isinstance(patch, FancyBboxPatch)]) == 2
     titles = [text.get_text() for text in ax.texts if text.get_bbox_patch() is not None]
-    assert titles == ["Earlier annotations, 50 images", "New annotations, 1,000 images"]
+    assert titles == ["Earlier annotations, 50 urban scenes", "New annotations, 1,000 urban scenes"]
     names = sorted((text for text in ax.texts if text.get_ha() == "right"),
                    key=lambda text: text.get_position()[1])
     assert [text.get_text() for text in names] == [
@@ -343,7 +343,7 @@ def test_new_runs_get_their_own_colours():
     assert len(set(colors.values())) == 3
     assert plates.run_name("a__bf16__t01__nothink") == "a, bf16, t01, nothink"
     assert plates.run_name("Qwen3_8-27B__4bit__t01__nothink") == "Qwen3.8-27B"
-    assert plates.run_name("gemma-4-E4B-it__bf16__t01__nothink", 1000) == "Gemma-4-E4B, 1,000 images"
+    assert plates.run_name("gemma-4-E4B-it__bf16__t01__nothink", 1000) == "Gemma-4-E4B, 1,000 urban scenes"
     assert plates.run_name("qwen3-vl-8b_ollama", 50) == "Qwen3-VL-8B (da Silva et al., 2026b)"
     assert plates.study_name("gemma-4-E4B_transformers") == "da Silva et al. (2026c)"
     assert plates.model_name("Qwen/Qwen3.8-27B") == "Qwen3.8-27B"
