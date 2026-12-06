@@ -427,6 +427,12 @@ no finding below depends on the reading. The report sets both readings side by s
 
 ![Persona contrasts, per image](figures/per_image/fig_persona_contrasts.png)
 
+The plates name the two earlier corpora by their model and by the citation their study
+has in the manuscript: (da Silva et al., 2026b) is the conference corpus, Qwen3-VL-8B
+under Ollama, and (da Silva et al., 2026c) the Gemma-4-E4B corpus, through transformers.
+In the plate of the contrasts they are drawn in grey, as references on 50 images, under
+the four runs on 1,000 images.
+
 ## Results: nationality personas against BR and non-BR annotators
 
 Four models under three conditions, the Brazilian persona, the American persona and no
@@ -514,6 +520,8 @@ reasoning, 4-bit weights and the prompt without its example move Gemma-4-E4B by 
 points where its persona contrasts stay at about 5 or below.
 
 ![Label mix of each model under every setting of the serving-setup check](figures/serving_setup/fig_serving_setup.png)
+
+The first row of each model is its earlier corpus, named by the same citation.
 
 ## Builds on
 
