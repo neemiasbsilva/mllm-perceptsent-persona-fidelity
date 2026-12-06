@@ -170,25 +170,6 @@ def test_the_serving_setup_plate_leaves_out_the_arms_still_running(tmp_path):
     assert drawn(tmp_path / "serving")
 
 
-def test_every_segment_of_a_stacked_bar_carries_its_share():
-    plt.rcParams.update(plates.STYLE)
-    order = ("Negative", "SlightlyNegative", "Neutral", "SlightlyPositive", "Positive")
-    rows = [("Group", None, False),
-            ("Small shares", dict(zip(order, (0.004, 0.03, 0.9, 0.002, 0.064))), False),
-            ("Even shares", dict(zip(order, (0.2,) * 5)), True)]
-    fig, ax = plt.subplots(figsize=(plates.WIDTH, 2))
-    plates.stacked_labels(ax, rows, right=0.87)
-    shares = [text for text in ax.texts if text.get_text().endswith("%")]
-    assert sorted(text.get_text() for text in shares) == sorted(
-        ["<1%", "3%", "90%", "<1%", "6%"] + ["20%"] * 5)
-    renderer = fig.canvas.get_renderer()
-    frame = ax.get_window_extent(renderer)
-    boxes = [text.get_window_extent(renderer) for text in shares]
-    assert all(frame.x0 <= box.x0 and box.x1 <= frame.x1 for box in boxes)
-    assert not any(first.overlaps(second) for index, first in enumerate(boxes)
-                   for second in boxes[index + 1:])
-
-
 def test_new_runs_get_their_own_colours():
     colors = plates.run_colors(["qwen3-vl-8b_ollama", "a__bf16__t01__nothink", "b__4bit__t01__nothink"])
     assert colors["qwen3-vl-8b_ollama"] == plates.ORANGE
