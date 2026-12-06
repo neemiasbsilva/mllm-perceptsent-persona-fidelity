@@ -331,8 +331,8 @@ def test_the_variance_plate_prints_the_measures_of_every_run_beside_its_bar(anal
     assert len({round(max(bar.get_x() + bar.get_width() for bar in row), 6)
                 for row in rows.values()}) == 1
     last = [to_hex(max(row, key=lambda bar: bar.get_x()).get_facecolor()) for row in rows.values()]
-    assert last.count(plates.deepen(plates.ORANGE, 0.12)) == len(summary)
-    assert last.count(plates.GREEN) == 2
+    assert last.count(plates.VARIANCE_COLORS["profile"]) == len(summary)
+    assert last.count(plates.VARIANCE_COLORS["within_image"]) == 2
     assert [text.get_text() for text in ax.get_legend().get_texts()] == [
         "Image", "Repeats of one request", "Image × persona", "Persona", "Between raters"]
 

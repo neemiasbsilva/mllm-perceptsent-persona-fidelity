@@ -77,6 +77,15 @@ LIKERT_TEXT = {
     "SlightlyPositive": "#222222",
     "Positive": "#ffffff",
 }
+VARIANCE_COLORS = {
+    "image": "#dfe0b8",
+    "within_cell": "#9b5479",
+    "interaction": "#a6ad3c",
+    "profile": "#4f5e10",
+    "within_image": "#55534f",
+}
+VARIANCE_TEXT = {"image": INK, "within_cell": PAPER, "interaction": INK, "profile": PAPER,
+                 "within_image": PAPER}
 LABEL_NAMES = {
     "Negative": "Negative",
     "SlightlyNegative": "Slightly negative",
@@ -483,10 +492,9 @@ def label_mix(per_image: dict, path: Path | None = None):
 
 def variance_shares(per_image: dict, path: Path | None = None):
     plt.rcParams.update(STYLE)
-    parts = (("image", "Image", BLUE), ("within_cell", "Repeats of one request", FILL),
-             ("interaction", "Image × persona", tint(ORANGE, 0.55)),
-             ("profile", "Persona", deepen(ORANGE, 0.12)))
-    human_parts = (("image", "Image", BLUE), ("within_image", "Between raters", GREEN))
+    parts = (("image", "Image"), ("within_cell", "Repeats of one request"),
+             ("interaction", "Image × persona"), ("profile", "Persona"))
+    human_parts = (("image", "Image"), ("within_image", "Between raters"))
     measures = (
         ("Persona", lambda result: f"{100 * result['variance']['share']['profile']:.1f}%"),
         ("ε²", lambda result: f"{result['kruskal_wallis']['effect_size']:.4f}"),
@@ -518,22 +526,23 @@ def variance_shares(per_image: dict, path: Path | None = None):
         for y, name, study, shares, result in placed:
             row_name(ax, name_x, y, name, study, bold=result is None)
             left = bar_left
-            for key, _, color in parts if result else human_parts:
+            for key, _ in parts if result else human_parts:
                 share = shares.get(key, 0.0)
                 width = share * (bar_right - bar_left)
                 last = key == "profile"
-                ax.barh(y, width, left=left, height=0.6 * pitch, color=color,
+                ax.barh(y, width, left=left, height=0.6 * pitch, color=VARIANCE_COLORS[key],
                         edgecolor="none" if last else PAPER, linewidth=0 if last else 0.35,
                         zorder=2.5 if last else 2)
                 if share >= 0.10:
                     ax.text(left + width / 2, y, percent(share), ha="center", va="center",
-                            fontsize=5.0, color=INK, zorder=3)
+                            fontsize=5.0, color=VARIANCE_TEXT[key], zorder=3)
                 left += width
             for center, (name, shown) in zip(centers, measures, strict=True):
                 ax.text(center, y, shown(result) if result else "–", ha="center", va="center",
                         fontsize=5.4, color=INK if result else INK_MUTED,
                         fontweight="bold" if result and name == "Persona" else "normal")
-    legend = {label: color for layout in (parts, human_parts) for _, label, color in layout}
+    legend = {label: VARIANCE_COLORS[key] for layout in (parts, human_parts)
+              for key, label in layout}
     column_legend(ax, [Patch(facecolor=color, edgecolor="none", label=label)
                        for label, color in legend.items()], low + 0.05)
     if path is not None:
