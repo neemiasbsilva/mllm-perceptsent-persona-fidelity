@@ -318,7 +318,10 @@ from Jupyter or an editor. The plates themselves are the files in `figures/`.
 
 `fidelity` sets the models side by side in `figures/fidelity/`. The plates use Helvetica,
 or Nimbus Sans where Helvetica is not installed, so a plate redrawn on another machine can
-differ in its bytes.
+differ in its bytes. A plate drawn from a script instead of a notebook needs
+`MPLBACKEND=Agg`: under the default backend of macOS the figure takes the resolution of
+the screen, the framed plates come out a twentieth of a point apart, and their bytes
+change.
 
 ## What every annotation records
 
@@ -425,13 +428,26 @@ no finding below depends on the reading. The report sets both readings side by s
 
 ![Label mix of the agents and of the human raters](figures/per_image/fig_label_mix.png)
 
+![Share of the label variance by source, with the measures of every run](figures/per_image/fig_variance_shares.png)
+
 ![Persona contrasts, per image](figures/per_image/fig_persona_contrasts.png)
+
+The three plates are one column of the article wide and drawn at their printed size, so
+that their text has one size. In the plate of the variance, the bar of each run splits
+its label variance into the image, the repeats of one request, the interaction of image
+and persona, and the persona, under the human raters of the same images; beside the bar
+are the share of the persona, the effect size of the Kruskal-Wallis test over the 24
+personas, the modal ratio and the sentiment variance, the measures the conference paper
+reported.
 
 The plates name the two earlier corpora by their model and by the citation their study
 has in the manuscript: (da Silva et al., 2026b) is the conference corpus, Qwen3-VL-8B
 under Ollama, and (da Silva et al., 2026c) the Gemma-4-E4B corpus, through transformers.
 In the plate of the contrasts they are drawn in grey, as references on 50 images, under
-the four runs on 1,000 images.
+the four runs on 1,000 images. Each of the four models has a colour and a marker shape
+of its own (blue circle, vermilion square, green diamond, mauve triangle), because one
+pair of the four colours is close for colour-blind readers, and an earlier corpus has
+the shape of its model.
 
 ## Results: nationality personas against BR and non-BR annotators
 
