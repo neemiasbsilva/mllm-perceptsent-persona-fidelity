@@ -164,7 +164,7 @@ def test_the_serving_setup_plate_leaves_out_the_arms_still_running(tmp_path):
                "human": serving_setup.label_measures(make_ratings(n_images=10), n_boot=50)}
     fig = plates.serving_setup(pd.read_csv(tmp_path / "arms.csv"), summary, tmp_path / "serving")
     labels = [text.get_text() for text in fig.axes[0].texts]
-    assert "Reasoning" in labels and "Earlier corpus, Ollama" in labels
+    assert "Reasoning" in labels and "da Silva et al. (2026b)" in labels
     assert "Temperature 0" not in labels and "Qwen3-VL-8B" in labels
     assert any(text.startswith("80% extreme, 80% with no persona") for text in labels)
     assert drawn(tmp_path / "serving")
@@ -190,6 +190,71 @@ def test_the_label_plates_share_one_likert_palette_with_readable_labels(analyses
     assert set(inside.values()) == {"#ffffff", "#222222"}
 
 
+def test_the_contrasts_plate_rules_its_rows_and_greys_the_earlier_corpora(analyses):
+    fig = plates.persona_contrasts(analyses["contrasts"])
+    ax = fig.axes[0]
+    rows = analyses["contrasts"]["contrast"].nunique()
+    rules = [line for line in ax.lines if line.get_color() == plates.RULE]
+    assert sorted(line.get_ydata()[0] for line in rules) == [row + 0.5 for row in range(rows - 1)]
+    legends = [child for child in ax.get_children() if child.__class__.__name__ == "Legend"]
+    titles = sorted(legend.get_title().get_text() for legend in legends)
+    assert titles == ["", "Earlier annotations, 50 images, as references"]
+    earlier = next(legend for legend in legends if legend.get_title().get_text())
+    assert [text.get_text() for text in earlier.get_texts()] == [
+        "Qwen3-VL-8B (da Silva et al., 2026b)", "Gemma-4-E4B (da Silva et al., 2026c)"]
+    assert all(handle.get_markerfacecolor() == plates.PAPER for handle in earlier.legend_handles)
+
+
+def test_the_fidelity_plate_rules_every_row_of_its_three_panels(tmp_path):
+    first = fidelity_run(tmp_path)
+    fig = plates.fidelity_models_sentiment(plates.fidelity_runs(first.parent))
+    for ax in fig.axes:
+        rules = [line for line in ax.lines if line.get_color() == plates.RULE]
+        assert [line.get_ydata()[0] for line in rules] == [0.5]
+
+
+def test_every_group_of_a_stacked_plate_sits_in_a_frame_with_its_title_on_the_edge():
+    from matplotlib.patches import FancyBboxPatch
+
+    plt.rcParams.update(plates.STYLE)
+    even = dict.fromkeys(("Negative", "SlightlyNegative", "Neutral", "SlightlyPositive", "Positive"), 0.2)
+    rows = [("People", even, True), ("First model", None, False), ("Persona", even, False),
+            ("No persona", even, False), ("Second model", None, False), ("Persona", even, False)]
+    fig, ax = plt.subplots(figsize=(plates.WIDTH, 2))
+    plates.stacked_labels(ax, rows, right=0.87)
+    renderer = fig.canvas.get_renderer()
+    frames = [patch.get_window_extent(renderer) for patch in ax.patches
+              if isinstance(patch, FancyBboxPatch)]
+    assert len(frames) == 3
+    assert not any(first.overlaps(second) for index, first in enumerate(frames)
+                   for second in frames[index + 1:])
+    titles = {text.get_text(): text.get_window_extent(renderer) for text in ax.texts
+              if text.get_bbox_patch() is not None}
+    assert list(titles) == ["First model", "Second model"]
+    for title, frame in zip(titles.values(), frames[1:], strict=True):
+        assert title.y0 < frame.y1 < title.y1 and frame.x0 < title.x0
+    edges = [text.get_window_extent(renderer) for text in ax.texts
+             if text.get_text() in ("People", "Persona", "No persona")
+             or text.get_text().endswith("extreme")]
+    assert len(edges) == 8
+    assert all(frames[0].x0 < box.x0 and box.x1 < frames[0].x1 for box in edges)
+
+
+def test_the_label_plate_frames_the_earlier_and_the_new_annotations_under_their_raters(analyses):
+    from matplotlib.patches import FancyBboxPatch
+
+    fig = plates.label_mix(analyses["per_image"])
+    ax = fig.axes[0]
+    assert len([patch for patch in ax.patches if isinstance(patch, FancyBboxPatch)]) == 2
+    titles = [text.get_text() for text in ax.texts if text.get_bbox_patch() is not None]
+    assert titles == ["Earlier annotations, 50 images", "New annotations, 1,000 images"]
+    names = [text for text in ax.texts if text.get_ha() == "right"]
+    labels = [text.get_text() for text in sorted(names, key=lambda text: -text.get_position()[1])]
+    assert labels == ["Human raters", "Qwen3-VL-8B (da Silva et al., 2026b)",
+                      "Gemma-4-E4B (da Silva et al., 2026c)", "Human raters", "Qwen3-VL-8B",
+                      "Gemma-4-E4B", "Gemma-4-31B", "Qwen3.8-27B"]
+
+
 def test_new_runs_get_their_own_colours():
     colors = plates.run_colors(["qwen3-vl-8b_ollama", "a__bf16__t01__nothink", "b__4bit__t01__nothink"])
     assert colors["qwen3-vl-8b_ollama"] == plates.ORANGE
@@ -197,7 +262,8 @@ def test_new_runs_get_their_own_colours():
     assert plates.run_name("a__bf16__t01__nothink") == "a, bf16, t01, nothink"
     assert plates.run_name("Qwen3_8-27B__4bit__t01__nothink") == "Qwen3.8-27B"
     assert plates.run_name("gemma-4-E4B-it__bf16__t01__nothink", 1000) == "Gemma-4-E4B, 1,000 images"
-    assert plates.run_name("qwen3-vl-8b_ollama", 50) == "Qwen3-VL-8B, Ollama"
+    assert plates.run_name("qwen3-vl-8b_ollama", 50) == "Qwen3-VL-8B (da Silva et al., 2026b)"
+    assert plates.study_name("gemma-4-E4B_transformers") == "da Silva et al. (2026c)"
     assert plates.model_name("Qwen/Qwen3.8-27B") == "Qwen3.8-27B"
     assert plates.model_name("someone/New-Model") == "New-Model"
 

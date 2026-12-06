@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 from matplotlib.colors import to_hex, to_rgb
 from matplotlib.lines import Line2D
-from matplotlib.patches import Patch
+from matplotlib.patches import FancyBboxPatch, Patch
 from matplotlib.ticker import MaxNLocator
 
 from perceptsent.corpus import model_order
@@ -38,15 +38,23 @@ INK_MUTED = "#6f6e69"
 PAPER = "#ffffff"
 LINE = 72.27 / 25.4 * 0.75
 WIDTH = 5.5
+RULE = "#c9c8c4"
+FRAME = "#a3a29e"
+FRAME_PAD = 4.0
+FRAME_CORNER = 3.0
 
 GROUP_COLORS = {BR: GREEN, NON_BR: BLUE}
 GROUP_NAMES = {BR: "BR annotators", NON_BR: "Non-BR annotators"}
-RUN_NAMES = {
-    "qwen3-vl-8b_ollama": "Qwen3-VL-8B, Ollama",
-    "gemma-4-E4B_transformers": "Gemma-4-E4B, transformers",
+RUN_MODELS = {"qwen3-vl-8b_ollama": "Qwen3-VL-8B", "gemma-4-E4B_transformers": "Gemma-4-E4B"}
+RUN_STUDIES = {
+    "qwen3-vl-8b_ollama": "da Silva et al., 2026b",
+    "gemma-4-E4B_transformers": "da Silva et al., 2026c",
 }
+RUN_NAMES = {run: f"{RUN_MODELS[run]} ({study})" for run, study in RUN_STUDIES.items()}
 RUN_COLORS = {"qwen3-vl-8b_ollama": ORANGE, "gemma-4-E4B_transformers": PURPLE}
 EARLIER_RUNS = tuple(RUN_NAMES)
+EARLIER_TITLE = "Earlier annotations"
+NEW_TITLE = "New annotations"
 EXTRA_COLORS = (TEAL, AMBER, ROSE, BLUE, GREEN)
 LIKERT_COLORS = {
     "Negative": "#c0362c",
@@ -149,6 +157,11 @@ def run_name(run: str, n_images: int | None = None) -> str:
     return model if n_images is None else f"{model}, {n_images:,} images"
 
 
+def study_name(run: str) -> str:
+    authors, year = RUN_STUDIES[run].rsplit(", ", 1)
+    return f"{authors} ({year})"
+
+
 def model_name(model: str) -> str:
     return MODEL_NAMES.get(model, str(model).rsplit("/", 1)[-1])
 
@@ -163,6 +176,11 @@ def bare(ax, keep_bottom: bool = False) -> None:
         spine.set_visible(keep_bottom and side == "bottom")
         spine.set_linewidth(0.3 * LINE)
     ax.tick_params(length=0, pad=2, labelsize=6)
+
+
+def row_rules(ax, rows: int) -> None:
+    for boundary in range(rows - 1):
+        ax.axhline(boundary + 0.5, color=RULE, linewidth=0.3 * LINE, zorder=0)
 
 
 def zero_line(ax, vertical: bool = True) -> None:
@@ -350,42 +368,18 @@ def tag_gaps(tags: pd.DataFrame, path: Path | None = None, n: int = 14):
 
 def label_mix(per_image: dict, path: Path | None = None):
     plt.rcParams.update(STYLE)
-    colors = label_colors()
-    rows, humans = [], {}
+    sets = {}
     for run, result in per_image.items():
-        rows.append((run_name(run, result["n_images"]), result["labels"]["distribution"],
-                     result["n_images"], False))
-        humans.setdefault(result["n_images"], result["human"]["labels"]["distribution"])
-    for n_images, distribution in humans.items():
-        rows.append((f"Human raters, same {n_images:,} images", distribution, n_images, True))
-    fig, ax = plt.subplots(figsize=(WIDTH, 0.34 * len(rows) + 0.75))
-    ys = np.arange(len(rows))[::-1]
-    reach = 0.0
-    for y, (label, distribution, _, is_human) in zip(ys, rows, strict=True):
-        shares = [distribution[name] for name in SENTIMENT_ORDER]
-        left = -(shares[0] + shares[1] + shares[2] / 2)
-        reach = max(reach, -left, left + sum(shares))
-        for name, share in zip(SENTIMENT_ORDER, shares, strict=True):
-            ax.barh(y, share, left=left, height=0.62, color=colors[name],
-                    edgecolor=PAPER, linewidth=0.5 * LINE)
-            if share >= 0.07:
-                ax.text(left + share / 2, y, percent(share), ha="center", va="center",
-                        fontsize=5.6, color=LIKERT_TEXT[name])
-            left += share
-        ax.text(-0.02, y, label, ha="right", va="center", fontsize=6.3, color=INK,
-                fontweight="bold" if is_human else "normal", transform=ax.get_yaxis_transform())
-        extreme = shares[0] + shares[-1]
-        ax.text(1.02, y, f"{percent(extreme)} extreme", ha="left", va="center", fontsize=5.8,
-                color=INK_MUTED, transform=ax.get_yaxis_transform())
-    ax.set_xlim(-reach * 1.02, reach * 1.02)
-    ax.set_ylim(-0.6, len(rows) - 0.4)
-    ax.set_xticks([])
-    ax.set_yticks([])
-    bare(ax)
-    handles = [Patch(color=colors[name], label=LABEL_NAMES[name]) for name in SENTIMENT_ORDER]
-    ax.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, 0.0), ncol=5,
-              frameon=False, fontsize=5.8, handlelength=1.1, columnspacing=1.2)
-    fig.subplots_adjust(left=0.27, right=0.87)
+        sets.setdefault(result["n_images"], []).append(run)
+    rows = []
+    for n_images, runs in sets.items():
+        earlier = [run in EARLIER_RUNS for run in runs]
+        origin = EARLIER_TITLE if all(earlier) else "" if any(earlier) else NEW_TITLE
+        rows.append((", ".join(filter(None, (origin, f"{n_images:,} images"))), None, False))
+        rows.append(("Human raters", per_image[runs[0]]["human"]["labels"]["distribution"], True))
+        rows += [(run_name(run), per_image[run]["labels"]["distribution"], False) for run in runs]
+    fig, ax = plt.subplots(figsize=(WIDTH, 0.29 * len(rows) + 0.6))
+    stacked_labels(ax, rows, right=0.87)
     if path is not None:
         save(fig, path)
     return fig
@@ -438,31 +432,59 @@ def persona_contrasts(contrasts: pd.DataFrame, path: Path | None = None):
     colors = run_colors(runs)
     labels = list(dict.fromkeys(contrasts["contrast"]))
     images = contrasts.groupby("run")["n_images"].max()
+    drawn = [run for run in runs if run not in EARLIER_RUNS]
+    references = [run for run in runs if run in EARLIER_RUNS] if drawn else []
+    drawn = drawn or runs
     spread = min(0.3, 0.1 * (len(runs) - 1))
     fig, ax = plt.subplots(figsize=(WIDTH * 0.7, (0.2 + 0.5 * spread) * len(labels) + 0.75))
-    offsets = np.linspace(spread, -spread, len(runs)) if len(runs) > 1 else [0.0]
-    for offset, run in zip(offsets, runs, strict=True):
+    slots = len(runs) - 1 + (0.5 if references else 0.0)
+    step = 2 * spread / slots if slots else 0.0
+    offsets = {run: spread - index * step for index, run in enumerate(drawn)}
+    offsets |= {run: -spread + (len(references) - 1 - index) * step
+                for index, run in enumerate(references)}
+    shapes = dict(zip(references, "osD^v", strict=False))
+    styles = {run: dict(line=deepen(colors[run], 0.15), face=colors[run],
+                        edge=deepen(colors[run]), shape="o", size=3.6) for run in drawn}
+    styles |= {run: dict(line=tint(INK_MUTED, 0.4), face=PAPER, edge=INK_MUTED,
+                         shape=shapes[run], size=3.2) for run in references}
+    for run in drawn + references:
         frame = contrasts[contrasts["run"] == run].set_index("contrast")
+        style = styles[run]
         for y, label in enumerate(labels[::-1]):
             if label not in frame.index:
                 continue
             row = frame.loc[label]
-            ax.plot([row["lo"], row["hi"]], [y + offset] * 2, color=deepen(colors[run], 0.15),
+            ax.plot([row["lo"], row["hi"]], [y + offsets[run]] * 2, color=style["line"],
                     linewidth=0.7 * LINE, solid_capstyle="round")
-            ax.plot([row["estimate"]], [y + offset], "o", markersize=3.6,
-                    markerfacecolor=colors[run], markeredgecolor=deepen(colors[run]),
-                    markeredgewidth=0.4 * LINE)
+            ax.plot([row["estimate"]], [y + offsets[run]], style["shape"],
+                    markersize=style["size"], markerfacecolor=style["face"],
+                    markeredgecolor=style["edge"], markeredgewidth=0.4 * LINE)
     zero_line(ax)
+    row_rules(ax, len(labels))
+    ax.set_ylim(-0.5, len(labels) - 0.5)
     ax.set_yticks(range(len(labels)), labels[::-1])
     ax.set_xlabel("Difference in mean rating, per image, 5-point scale", fontsize=6.2, labelpad=3)
     ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda value, _: axis_number(value)))
     bare(ax, keep_bottom=True)
-    handles = [Line2D([], [], color=deepen(colors[run], 0.15), marker="o", markersize=3.4,
-                      markerfacecolor=colors[run], markeredgecolor=deepen(colors[run]),
-                      linewidth=0.7 * LINE, label=run_name(run, int(images[run])))
-               for run in runs]
-    ax.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=2,
-              frameon=False, fontsize=5.8, columnspacing=1.4)
+
+    def handle(run: str) -> Line2D:
+        style = styles[run]
+        return Line2D([], [], color=style["line"], marker=style["shape"],
+                      markersize=style["size"] - 0.2, markerfacecolor=style["face"],
+                      markeredgecolor=style["edge"], linewidth=0.7 * LINE,
+                      label=run_name(run, int(images[run])))
+
+    first = ax.legend(handles=[handle(run) for run in drawn], loc="upper center",
+                      bbox_to_anchor=(0.5, -0.15), ncol=2, frameon=False, fontsize=5.8,
+                      columnspacing=1.4)
+    if references:
+        ax.add_artist(first)
+        sizes = sorted({int(images[run]) for run in references})
+        title = f"{EARLIER_TITLE}, " + " and ".join(f"{size:,}" for size in sizes) + " images, as references"
+        ax.legend(handles=[handle(run) for run in references], loc="upper center",
+                  bbox_to_anchor=(0.5, -0.15 - 0.055 * -(-len(drawn) // 2)), ncol=2,
+                  frameon=False, fontsize=5.8, columnspacing=1.4, title=title,
+                  title_fontsize=5.8)
     if path is not None:
         save(fig, path)
     return fig
@@ -877,6 +899,7 @@ def fidelity_models_sentiment(runs: list[Path], path: Path | None = None):
     panel(ax, "Adaptability")
     axes[0].set_yticks([top, *ys], ["Annotators", *[entry[0] for entry in entries]])
     for ax in axes:
+        row_rules(ax, top + 1)
         ax.set_ylim(-0.6, top + 0.6)
     handles = [
         marker(GREEN, "o", names.get(BR, "BR persona")),
@@ -1113,15 +1136,45 @@ def label_colors() -> dict[str, str]:
     return dict(LIKERT_COLORS)
 
 
-def stacked_labels(ax, rows: list[tuple]) -> None:
+def group_frames(ax, groups: list[dict], texts: list) -> None:
+    fig = ax.figure
+    renderer = fig.canvas.get_renderer()
+    area = ax.get_window_extent(renderer)
+    pad = FRAME_PAD * fig.dpi / 72
+    boxes = [text.get_window_extent(renderer) for text in texts]
+    left = (min(box.x0 for box in boxes) - pad - area.x0) / area.width
+    right = (max(box.x1 for box in boxes) + pad - area.x0) / area.width
+    low, high = ax.get_ylim()
+    row = area.height / (high - low)
+    corner = FRAME_CORNER * fig.dpi / 72 / area.width
+    across = ax.get_yaxis_transform()
+    for group in groups:
+        if group["bottom"] is None:
+            continue
+        ax.add_patch(FancyBboxPatch(
+            (left, group["bottom"]), right - left, group["top"] - group["bottom"],
+            transform=across, boxstyle=f"round,pad=0,rounding_size={corner}",
+            mutation_aspect=area.width / row, facecolor="none", edgecolor=FRAME,
+            linewidth=0.25 * LINE, clip_on=False, zorder=0.5))
+        if group["title"]:
+            ax.text(left + 1.5 * pad / area.width, group["top"], group["title"], ha="left",
+                    va="center", fontsize=6.3, fontweight="bold", color=INK, transform=across,
+                    bbox=dict(boxstyle="square,pad=0.25", facecolor=PAPER, edgecolor="none"),
+                    zorder=3)
+
+
+def stacked_labels(ax, rows: list[tuple], right: float) -> None:
     colors = label_colors()
     ys = np.arange(len(rows))[::-1]
     reach = 0.0
+    groups, framed = [], []
     for y, (label, distribution, bold, *note) in zip(ys, rows, strict=True):
         if distribution is None:
-            ax.text(-0.02, y - 0.12, label, ha="right", va="center", fontsize=6.3,
-                    fontweight="bold", color=INK, transform=ax.get_yaxis_transform())
+            groups.append({"title": label, "top": y - 0.1, "bottom": None})
             continue
+        if not groups:
+            groups.append({"title": None, "top": y + 0.52, "bottom": None})
+        groups[-1]["bottom"] = y - 0.52
         shares = [distribution[name] for name in SENTIMENT_ORDER]
         left = -(shares[0] + shares[1] + shares[2] / 2)
         reach = max(reach, -left, left + sum(shares))
@@ -1132,11 +1185,12 @@ def stacked_labels(ax, rows: list[tuple]) -> None:
                 ax.text(left + share / 2, y, percent(share), ha="center", va="center",
                         fontsize=5.6, color=LIKERT_TEXT[name])
             left += share
-        ax.text(-0.02, y, label, ha="right", va="center", fontsize=6.3, color=INK,
-                fontweight="bold" if bold else "normal", transform=ax.get_yaxis_transform())
+        framed.append(ax.text(
+            -0.02, y, label, ha="right", va="center", fontsize=6.3, color=INK,
+            fontweight="bold" if bold else "normal", transform=ax.get_yaxis_transform()))
         text = f"{percent(shares[0] + shares[-1])} extreme" + "".join(note)
-        ax.text(1.02, y, text, ha="left", va="center", fontsize=5.8, color=INK_MUTED,
-                transform=ax.get_yaxis_transform())
+        framed.append(ax.text(1.02, y, text, ha="left", va="center", fontsize=5.8,
+                              color=INK_MUTED, transform=ax.get_yaxis_transform()))
     ax.set_xlim(-reach * 1.02, reach * 1.02)
     ax.set_ylim(-0.6, len(rows) - 0.4)
     ax.set_xticks([])
@@ -1145,6 +1199,8 @@ def stacked_labels(ax, rows: list[tuple]) -> None:
     handles = [Patch(color=colors[name], label=LABEL_NAMES[name]) for name in SENTIMENT_ORDER]
     ax.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, 0.0), ncol=5,
               frameon=False, fontsize=5.8, handlelength=1.1, columnspacing=1.2)
+    ax.figure.subplots_adjust(left=0.27, right=right)
+    group_frames(ax, groups, framed)
 
 
 def fidelity_models_labels(runs: list[Path], path: Path | None = None, source: str = "scored"):
@@ -1165,8 +1221,7 @@ def fidelity_models_labels(runs: list[Path], path: Path | None = None, source: s
     head += [(GROUP_NAMES[group], people.loc[f"{group} annotators"], True) for group in (BR, NON_BR)]
     rows = head + rows
     fig, ax = plt.subplots(figsize=(WIDTH, 0.2 * len(rows) + 0.6))
-    stacked_labels(ax, rows)
-    fig.subplots_adjust(left=0.27, right=0.87)
+    stacked_labels(ax, rows, right=0.87)
     if path is not None:
         save(fig, path)
     return fig
@@ -1182,10 +1237,10 @@ def serving_setup(arms: pd.DataFrame, summary: dict, path: Path | None = None,
         rows.append((model_name(model), None, False))
         for row in group.itertuples(index=False):
             note = f", {percent(without[row.run])} with no persona" if row.run in without else ""
-            rows.append((row.arm[0].upper() + row.arm[1:], row._asdict(), False, note))
+            label = study_name(row.run) if row.run in RUN_STUDIES else row.arm[0].upper() + row.arm[1:]
+            rows.append((label, row._asdict(), False, note))
     fig, ax = plt.subplots(figsize=(WIDTH, 0.2 * len(rows) + 0.6))
-    stacked_labels(ax, rows)
-    fig.subplots_adjust(left=0.27, right=0.74)
+    stacked_labels(ax, rows, right=0.74)
     if path is not None:
         save(fig, path)
     return fig
