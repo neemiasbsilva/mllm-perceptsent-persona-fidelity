@@ -6,41 +6,42 @@
 ![Transformers](https://img.shields.io/badge/Transformers-5.14-FFD21E?logo=huggingface&logoColor=black)
 ![LangGraph](https://img.shields.io/badge/LangGraph-1.0-1C3C3C?logo=langchain&logoColor=white)
 ![Data](https://img.shields.io/badge/data-Hugging%20Face-FFD21E?logo=huggingface&logoColor=black)
-![tests](https://img.shields.io/badge/tests-173-4c1)
+![tests](https://img.shields.io/badge/tests-192-4c1)
 ![License](https://img.shields.io/badge/license-CC%20BY%204.0-lightgrey)
 
 Persona prompts change what multimodal LLMs say about urban scenes, but a change is not
 fidelity. This repository holds the experiments of the journal extension of *Stable
 Behavior, Limited Variation: Persona Validity in LLM Agents for Urban Sentiment
-Perception* (the conference version), on the sentiment label, in three directions:
+Perception* (the conference version), on the sentiment label of PerceptSent.
 
-1. **Scale.** Four open multimodal LLMs of two families and two sizes give the 24
-   personas of the conference version on 1,000 images, with the probability of every
-   sentiment label read from the model in place of repeated agents.
-2. **Serving setup.** One setting changed at a time on the 50 images of the conference
-   version shows where its extremity bias comes from.
-3. **Fidelity.** PerceptSent's Brazilian (BR) and non-Brazilian (non-BR) annotators rated
-   the same 3,270 images, so a Brazilian and an American persona can be set against the
-   two groups on the same images with two terms of Population Fidelity: **accuracy**,
-   whether each persona is close to the group it names, and **adaptability**, whether the
-   gap between the two personas is the gap between the two groups. **Sensitivity**, whether
-   a persona changes the answers of its model at all, needs no human reference and is
-   reported beside them.
+![The three experimental components of the study and their evaluation criteria](figures/overview/fig_overview.png)
 
-Every answer also carries perception tags, a caption and a justification; the paper
-analyses the sentiment label alone and leaves the rest for future work.
+The figure is the study: one set of human ratings and three components.
+
+1. **Behavioral variation.** The 24 personas of the conference version under four open
+   multimodal LLMs, on 1,000 images.
+2. **Reasoning bias.** One setting of the serving setup changed at a time, for two
+   models on the 50 images of the conference version.
+3. **Persona fidelity.** A Brazilian and an American persona against PerceptSent's
+   Brazilian (BR) and non-Brazilian (non-BR) annotators, on the 3,270 images both groups
+   rated.
+
+The strip at its foot shows how the third is read. A persona is **sensitive** when it
+changes the answers of its model, **accurate** when it is close to the group it names,
+and a pair is **adaptable** when the two personas differ as the two groups do.
+Sensitivity needs no human reference, which is why it is not fidelity. The sections the
+figure names are those of the article.
 
 ## Design
 
 | | |
 |---|---|
-| Human reference | PerceptSent: 25,000 ratings of 5,000 images; 9,920 by BR annotators (992 tasks), 15,080 by non-BR annotators (1,508 tasks); 3,270 images rated by both groups, with 8,720 BR and 7,630 non-BR ratings from 52 and 66 annotator IDs |
-| Personas | The 24 personas of the conference version (gender × economic status × political orientation × personality); a Brazilian persona and an American persona, whose prompts differ in one word, beside no persona |
-| Images | Persona set: 1,000 images, the 50 of the conference version and 950 with at least two ratings from each group, stratified by scene type and by the band of the mean human rating. Fidelity set: 3,296 images, the 3,270 shared ones and the 26 images of the conference version outside them |
-| Models | Qwen3-VL-8B-Instruct and Gemma-4-E4B-it in bf16, Gemma-4-31B-it and Qwen3.8-27B in 4-bit NF4 on a 32 GB GPU, through transformers, at temperature 0.1 without reasoning; beside the conference corpus (Qwen3-VL-8B under Ollama) and the Gemma-4-E4B corpus of the same design, both on 50 images |
-| Answer | The prompt of the conference version, unchanged byte for byte: one sentiment of five, one to five perception tags, a caption and a justification. The analyses read the sentiment label |
-| Label probabilities | The probability of each of the five labels, read by teacher forcing after the canonical start of the answer, under the model and under the sampler of the run; one request per persona and image stands for the repeated agents of the conference version |
-| Measures | Persona contrasts within image, with 95% intervals from 2,000 bootstrap resamples of the images, and the label variance split into image, persona, their interaction and repeats. Accuracy: 1 − normalised earth mover's distance (nEMD) between the label distribution of a condition and that of a group, pooled and image by image. Adaptability: the gap in mean rating between the two personas, within image, beside the gap between the two groups. Structure needs three groups, so no composite score is computed |
+| Human reference | PerceptSent: 25,000 ratings of 5,000 images; 3,270 images rated by both groups, with 8,720 BR and 7,630 non-BR ratings from 52 and 66 annotator IDs |
+| Personas | 24 factorial personas (gender × economic status × political orientation × personality); a Brazilian and an American persona, one word apart; no persona |
+| Images | Persona set, 1,000: the 50 of the conference version and 950 stratified by scene type and by band of the mean human rating. Fidelity set, 3,296: the 3,270 shared images and the 26 of the conference version outside them |
+| Models | Four open models of two families and two sizes: Qwen3-VL-8B and Gemma-4-E4B in bf16, Gemma-4-31B and Qwen3.8-27B in 4-bit NF4, through transformers at temperature 0.1 without reasoning |
+| Answer | The prompt of the conference version, byte for byte: a sentiment of five, perception tags, a caption and a justification. The analyses read the sentiment label and the probability of each of the five labels, read by teacher forcing in place of repeated agents |
+| Measures | Persona contrasts within image and the label variance by source; accuracy, 1 − nEMD between the label distribution of a condition and that of a group; adaptability, the gap between the two personas beside the gap between the two groups. Structure, the third term of Population Fidelity, needs three groups and is not computed |
 
 ## Repository
 
@@ -62,8 +63,8 @@ outputs/analysis/    analysis tables; the annotations of the runs are in the Hug
                      dataset and land in outputs/ when pulled
 notebooks/           human_groups, per_image, fidelity, serving_setup: one per analysis,
                      drawing the plates
-figures/             the plates, PDF and PNG
-tests/               173 tests that load no model and reach no network
+figures/             the plates, PDF and PNG, and the overview figure of the article
+tests/               192 tests that load no model and reach no network
 ```
 
 Git holds the code, the commands and the inputs the runs need. Images and annotations
@@ -315,6 +316,8 @@ plate, the printed lines, the execution counts and the timing of each cell into 
 `.ipynb`; the second command erases all of that and leaves the cells and the notebook
 metadata as they are, so run it every time after the notebooks, also after running one
 from Jupyter or an editor. The plates themselves are the files in `figures/`.
+`figures/overview/fig_overview.png` is the one figure no notebook draws: it is the
+overview of the article, exported from its manuscript.
 
 `fidelity` sets the models side by side in `figures/fidelity/`. The plates use Helvetica,
 or Nimbus Sans where Helvetica is not installed, so a plate redrawn on another machine can
