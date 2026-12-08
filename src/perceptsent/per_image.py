@@ -307,6 +307,59 @@ def persona_shift(
     return result
 
 
+def answers_once(frame: pd.DataFrame) -> bool:
+    return not frame.duplicated(["image_id", "profile"]).any()
+
+
+def profile_share(mean: np.ndarray, variance: np.ndarray) -> float:
+    grand = mean.mean()
+    total = ((mean - grand) ** 2).mean() + variance.mean()
+    if total <= 0:
+        return float("nan")
+    return float(((mean.mean(axis=0) - grand) ** 2).mean() / total)
+
+
+def between_models(
+    first: pd.DataFrame, second: pd.DataFrame, n_boot: int = DEFAULT_BOOT,
+    seed: int = DEFAULT_SEED,
+) -> dict:
+    profiles = sorted(set(first["profile"]) & set(second["profile"]))
+    sides, answered = [], None
+    for frame in (first, second):
+        frame = frame[frame["profile"].isin(profiles)]
+        cells = cell_table(frame)
+        side = {
+            "mean": cells.pivot(index="image_id", columns="profile", values="mean"),
+            "variance": cells.pivot(index="image_id", columns="profile", values="var"),
+            "label": frame.pivot(index="image_id", columns="profile", values="score"),
+        }
+        complete = side["mean"].reindex(columns=profiles).notna().all(axis=1)
+        images = set(complete.index[complete])
+        answered = images if answered is None else answered & images
+        sides.append(side)
+    images = sorted(answered)
+    if len(images) < 2 or not profiles:
+        return {"n_images": len(images), "n_profiles": len(profiles)}
+    sides = [{name: table.loc[images, profiles].to_numpy(dtype=float) for name, table in side.items()}
+             for side in sides]
+    same = (sides[0]["label"] == sides[1]["label"]).mean(axis=1)
+    shares = [profile_share(side["mean"], side["variance"]) for side in sides]
+    draws = np.random.default_rng(seed).integers(0, len(images), size=(n_boot, len(images)))
+    gaps = np.array([
+        profile_share(sides[0]["mean"][draw], sides[0]["variance"][draw])
+        - profile_share(sides[1]["mean"][draw], sides[1]["variance"][draw])
+        for draw in draws
+    ])
+    return {
+        "n_images": len(images),
+        "n_profiles": len(profiles),
+        "same_label": {"estimate": float(same.mean()),
+                       "ci_images": _interval(same[draws].mean(axis=1))},
+        "profile_share": {"first": shares[0], "second": shares[1],
+                          "difference": shares[0] - shares[1], "ci_images": _interval(gaps)},
+    }
+
+
 def one_rater_reference(
     answers: dict[str, pd.DataFrame], ratings: pd.DataFrame, n_boot: int = DEFAULT_BOOT,
     seed: int = DEFAULT_SEED,

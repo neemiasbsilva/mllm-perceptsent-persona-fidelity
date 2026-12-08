@@ -27,7 +27,9 @@ from perceptsent.per_image import (
     PERSONAS,
     POOLED,
     TASKS,
+    answers_once,
     attribute_contrasts,
+    between_models,
     distance_to_humans,
     human_variance_components,
     kruskal_wallis_personas,
@@ -48,13 +50,19 @@ OUT_DIR = ROOT / "outputs" / "analysis" / "per_image"
 NO_PERSONA = ("no_persona_no_think", "no_persona_think")
 
 
-def analyse_run(run_dir: Path, ratings: pd.DataFrame, n_boot: int, seed: int) -> dict | None:
+def profiles_of(run_dir: Path) -> pd.DataFrame | None:
     files = finished_files(run_dir)
     if "baseline" not in files:
         return None
     frame = load_annotations(files["baseline"])
     frame = frame[frame["profile"].notna()] if "profile" in frame.columns else frame.iloc[0:0]
-    if frame.empty:
+    return None if frame.empty else frame
+
+
+def analyse_run(run_dir: Path, ratings: pd.DataFrame, n_boot: int, seed: int) -> dict | None:
+    files = finished_files(run_dir)
+    frame = profiles_of(run_dir)
+    if frame is None:
         return None
     images = set(frame["image_id"])
     human = ratings[ratings["image_id"].isin(images)]
@@ -109,6 +117,31 @@ def analyse_run(run_dir: Path, ratings: pd.DataFrame, n_boot: int, seed: int) ->
 def ordered(results: dict) -> dict:
     return dict(sorted(results.items(), key=lambda item: (item[1]["model"] is not None,
                                                           model_order(item[1]["model"]))))
+
+
+def between_runs(runs: dict[str, Path], names: list[str], n_boot: int, seed: int) -> pd.DataFrame:
+    frames = {}
+    for name in names:
+        frame = profiles_of(runs[name])
+        if frame is not None and answers_once(frame):
+            frames[name] = frame
+    rows = []
+    for position, first in enumerate(frames):
+        for second in list(frames)[position + 1:]:
+            pair = between_models(frames[first], frames[second], n_boot, seed)
+            if "same_label" not in pair:
+                continue
+            same, share = pair["same_label"], pair["profile_share"]
+            rows.append({
+                "first": first, "second": second, "n_images": pair["n_images"],
+                "n_profiles": pair["n_profiles"],
+                "same_label": same["estimate"],
+                "same_label_lo": same["ci_images"][0], "same_label_hi": same["ci_images"][1],
+                "profile_share_first": share["first"], "profile_share_second": share["second"],
+                "profile_share_difference": share["difference"],
+                "difference_lo": share["ci_images"][0], "difference_hi": share["ci_images"][1],
+            })
+    return pd.DataFrame(rows)
 
 
 def _bracket(interval, form: str = "+.3f", scale: float = 1.0) -> str:
@@ -230,7 +263,36 @@ def _task_section(results: dict) -> list[str]:
     return lines
 
 
-def _report(results: dict, all_ratings: pd.DataFrame, running: list[str]) -> str:
+def _between_section(between: pd.DataFrame | None) -> list[str]:
+    if between is None or between.empty:
+        return []
+    lines = [
+        "",
+        "## Two runs on the same requests",
+        "",
+        "For every pair of runs with one answer per profile and image, on the images that both "
+        "answered under every profile: the share of the answers to the same profile and image "
+        "in which the two runs generate the same label, and the share of the label variance "
+        "that the profile explains in each run, with the first minus the second in percentage "
+        "points. Brackets are 95% bootstrap intervals over images.",
+        "",
+        "| First | Second | Images | Same generated label | Profile, first | Profile, second | "
+        "First minus second |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for row in between.itertuples():
+        lines.append(
+            f"| {row.first} | {row.second} | {row.n_images:,} | {row.same_label:.1%} "
+            f"{_bracket([row.same_label_lo, row.same_label_hi], '.1f', 100)} | "
+            f"{row.profile_share_first:.2%} | {row.profile_share_second:.2%} | "
+            f"{100 * row.profile_share_difference:+.2f} "
+            f"{_bracket([row.difference_lo, row.difference_hi], '+.2f', 100)} |"
+        )
+    return lines
+
+
+def _report(results: dict, all_ratings: pd.DataFrame, running: list[str],
+            between: pd.DataFrame | None = None) -> str:
     names = list(results)
     references = {}
     for name in names:
@@ -382,6 +444,8 @@ def _report(results: dict, all_ratings: pd.DataFrame, running: list[str]) -> str
                 f"{income['estimate']:+.3f} [{income['lo']:+.3f}, {income['hi']:+.3f}] |"
             )
 
+    lines += _between_section(between)
+
     ties_all = tied_majority(all_ratings)
     ties = results[names[0]]["human"]["tied_majority"]
     lines += [
@@ -453,7 +517,10 @@ def main() -> None:
         agreement[f"{stem}hi"] = [pair[1] for pair in bounds]
     agreement.drop(columns=["ci_images", "minus_ci_images"]).to_csv(
         args.out_dir / "task_agreement.csv", index=False)
-    report = _report(results, ratings, running)
+    between = between_runs(runs, list(results), args.n_boot, args.seed)
+    if not between.empty:
+        between.to_csv(args.out_dir / "between_runs.csv", index=False)
+    report = _report(results, ratings, running, between)
     (args.out_dir / "report.md").write_text(report, encoding="utf-8")
     print(report)
     print(f"Wrote {args.out_dir}")

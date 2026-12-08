@@ -442,6 +442,30 @@ def test_the_personas_are_set_beside_no_persona_on_the_images_both_cover():
     assert per_image.persona_shift(persona, make_annotations({"z": 0}, "bare")) == {"n_images": 0}
 
 
+def test_two_models_are_set_side_by_side_on_the_images_both_answered_in_full():
+    first = profile_frame(effect=-1.0, repeats=1)
+    second = profile_frame(effect=0.0, repeats=1, seed=1)
+    alike = per_image.between_models(first, first, n_boot=50)
+    assert alike["n_images"] == 30 and alike["n_profiles"] == 24
+    assert alike["same_label"]["estimate"] == pytest.approx(1.0)
+    assert alike["profile_share"]["difference"] == pytest.approx(0.0)
+    apart = per_image.between_models(first, second, n_boot=200)
+    assert 0 < apart["same_label"]["estimate"] < 1
+    lo, hi = apart["same_label"]["ci_images"]
+    assert lo <= apart["same_label"]["estimate"] <= hi
+    assert apart["profile_share"]["first"] == pytest.approx(
+        per_image.variance_components(first)["share"]["profile"])
+    assert apart["profile_share"]["second"] == pytest.approx(
+        per_image.variance_components(second)["share"]["profile"])
+    assert apart["profile_share"]["difference"] > 0 and apart["profile_share"]["ci_images"][0] > 0
+    one_cell = (second["image_id"] == "img00") \
+        & (second["profile"] == "Female|Low income|Progressive|Analytical")
+    assert per_image.between_models(first, second[~one_cell], n_boot=10)["n_images"] == 29
+    assert per_image.between_models(first, second.iloc[0:0], n_boot=10) \
+        == {"n_images": 0, "n_profiles": 0}
+    assert per_image.answers_once(first) and not per_image.answers_once(profile_frame(repeats=2))
+
+
 def test_one_answer_faces_the_raters_that_a_held_out_rater_faces():
     ratings = pd.DataFrame({"image_id": ["a"] * 5, "score": [0, 0, 0, 0, 2]})
     answers = {"near": make_annotations({"a": 0}), "far": make_annotations({"a": -2}),
@@ -1176,6 +1200,27 @@ def test_the_per_image_script_sets_the_personas_beside_no_persona_and_one_rater(
         assert heading in report
     assert "| run | no_persona_no_think | generated labels | 30 |" in report
     assert "| run | P5 | 5 | 30 | Macro F1 |" in report
+
+
+def test_the_per_image_script_sets_two_runs_side_by_side_on_the_same_requests(tmp_path):
+    script = load_script("analyze_per_image")
+    frames = {"one": profile_frame(effect=-1.0, repeats=1),
+              "other": profile_frame(effect=0.0, repeats=1, seed=1),
+              "agents": profile_frame(repeats=2)}
+    runs = {name: tmp_path / name for name in frames}
+    for name, frame in frames.items():
+        write_profile_run(runs[name], frame)
+    between = script.between_runs(runs, list(runs), 50, 1)
+    assert between[["first", "second"]].to_numpy().tolist() == [["one", "other"]]
+    row = between.iloc[0]
+    assert row["n_images"] == 30 and row["n_profiles"] == 24
+    assert row["profile_share_difference"] > 0 and row["difference_lo"] > 0
+    ratings = profile_ratings()
+    result = script.analyse_run(runs["one"], ratings, 50, 1)
+    report = script._report({"one": result}, ratings, [], between)
+    assert "## Two runs on the same requests" in report
+    assert f"| one | other | 30 | {row['same_label']:.1%} [" in report
+    assert "## Two runs on the same requests" not in script._report({"one": result}, ratings, [])
 
 
 def test_the_per_image_script_orders_the_runs_as_the_other_analyses_do():
