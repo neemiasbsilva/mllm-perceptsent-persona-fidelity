@@ -6,7 +6,7 @@
 ![Transformers](https://img.shields.io/badge/Transformers-5.14-FFD21E?logo=huggingface&logoColor=black)
 ![LangGraph](https://img.shields.io/badge/LangGraph-1.0-1C3C3C?logo=langchain&logoColor=white)
 ![Data](https://img.shields.io/badge/data-Hugging%20Face-FFD21E?logo=huggingface&logoColor=black)
-![tests](https://img.shields.io/badge/tests-192-4c1)
+![tests](https://img.shields.io/badge/tests-199-4c1)
 ![License](https://img.shields.io/badge/license-CC%20BY%204.0-lightgrey)
 
 Persona prompts change what multimodal LLMs say about urban scenes, but a change is not
@@ -18,8 +18,8 @@ Perception*, on the sentiment label of PerceptSent.
 
 1. **Behavioral variation.** 24 factorial personas under four open multimodal LLMs
    (Qwen3-VL-8B, Gemma-4-E4B, Gemma-4-31B, Qwen3.8-27B) on 1,000 images.
-2. **Reasoning bias.** One setting of the serving configuration changed at a time, for
-   two models on the 50 images of the conference version.
+2. **Reasoning-associated bias.** One setting of the serving configuration changed at a
+   time, for two models on the 50 images of the conference version.
 3. **Persona fidelity.** A Brazilian and an American persona against PerceptSent's
    Brazilian (BR) and non-Brazilian (non-BR) annotators, on the 3,270 images both groups
    rated.
@@ -51,7 +51,7 @@ Every number is in the reports under `outputs/analysis/`.
 
 ```bash
 uv sync --locked --all-groups
-uv run pytest                                 # 192 tests, no model, no network
+uv run pytest                                 # 199 tests, no model, no network
 uv run hf auth login                          # a token that reads the private dataset
 uv run python scripts/hub_inputs.py pull      # the 3,296 images, checked
 bash run-all.sh                               # every run, on one GPU (about 185 GPU-hours)
