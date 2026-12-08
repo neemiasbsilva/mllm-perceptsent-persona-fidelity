@@ -315,6 +315,19 @@ The statistics above read each answer through its label probabilities under the 
 | gemma-4-31B-it__4bit__t01__nothink | 99.0% | 99.3% | 52.8% | 52.9% | 20.0% | 83.7% | 1.4% | -0.206 [-0.233, -0.178] |
 | Qwen3_8-27B__4bit__t01__nothink | 91.0% | 96.3% | 12.6% | 16.5% | 44.0% | 89.4% | 0.7% | -0.154 [-0.172, -0.137] |
 
+## Two runs on the same requests
+
+For every pair of runs with one answer per profile and image, on the images that both answered under every profile: the share of the answers to the same profile and image in which the two runs generate the same label, and the share of the label variance that the profile explains in each run, with the first minus the second in percentage points. Brackets are 95% bootstrap intervals over images.
+
+| First | Second | Images | Same generated label | Profile, first | Profile, second | First minus second |
+|---|---|---|---|---|---|---|
+| Qwen3-VL-8B-Instruct__bf16__t01__nothink | gemma-4-E4B-it__bf16__t01__nothink | 987 | 33.4% [31.0, 35.8] | 0.38% | 1.42% | -1.04 [-1.35, -0.78] |
+| Qwen3-VL-8B-Instruct__bf16__t01__nothink | gemma-4-31B-it__4bit__t01__nothink | 994 | 47.5% [45.1, 49.9] | 0.38% | 1.34% | -0.97 [-1.28, -0.71] |
+| Qwen3-VL-8B-Instruct__bf16__t01__nothink | Qwen3_8-27B__4bit__t01__nothink | 994 | 35.5% [33.3, 37.7] | 0.38% | 0.72% | -0.34 [-0.52, -0.16] |
+| gemma-4-E4B-it__bf16__t01__nothink | gemma-4-31B-it__4bit__t01__nothink | 993 | 37.0% [34.9, 39.0] | 1.41% | 1.33% | +0.08 [-0.28, +0.43] |
+| gemma-4-E4B-it__bf16__t01__nothink | Qwen3_8-27B__4bit__t01__nothink | 993 | 65.6% [63.5, 67.8] | 1.41% | 0.70% | +0.71 [+0.46, +0.98] |
+| gemma-4-31B-it__4bit__t01__nothink | Qwen3_8-27B__4bit__t01__nothink | 1,000 | 41.2% [39.0, 43.4] | 1.35% | 0.71% | +0.63 [+0.39, +0.94] |
+
 ## The five ratings as a distribution
 
 966 of the 5,000 PerceptSent images have no single most frequent human label (8 of the 50 images of the first run above). A majority label breaks those ties arbitrarily, so agreement with people is measured against the five ratings as a distribution, and the agreement by task keeps only the images on which enough raters give the same class.
