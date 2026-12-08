@@ -1,4 +1,5 @@
 import asyncio
+import difflib
 import json
 import re
 import time
@@ -42,6 +43,34 @@ def _normalise_sentiment(raw: str) -> str | None:
         if key == label.lower():
             return label
     return _SENTIMENT_ALIASES.get(key)
+
+
+SENTIMENT_TYPO_CUTOFF = 0.85
+SENTIMENT_TYPO_MARGIN = 0.1
+SENTIMENT_TYPO_MAX_LENGTH_GAP = 1
+
+
+def _letters(text: str) -> str:
+    return re.sub(r"[^a-z]", "", text.lower())
+
+
+def _closest_sentiment(raw: str) -> str | None:
+    key = _letters(raw)
+    if not key:
+        return None
+    ranked = sorted(
+        (
+            (difflib.SequenceMatcher(None, key, _letters(label)).ratio(), label)
+            for label in SENTIMENT_LABELS
+        ),
+        reverse=True,
+    )
+    (best, label), (runner_up, _) = ranked[0], ranked[1]
+    if abs(len(key) - len(_letters(label))) > SENTIMENT_TYPO_MAX_LENGTH_GAP:
+        return None
+    if best >= SENTIMENT_TYPO_CUTOFF and best - runner_up >= SENTIMENT_TYPO_MARGIN:
+        return label
+    return None
 
 
 def _extract_json(text: str) -> dict:
@@ -119,6 +148,10 @@ async def _run_annotation(
         {"type": "text",      "text": "What is the sentiment of this image?"},
         {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{image_b64}"}},
     ]
+    published = bool(run_meta) and bool(
+        run_meta.get("published_parity") or run_meta.get("published_singleton")
+    )
+    correct_typos = cfg.sentiment_typo_correction and not published
     correction_suffix = ""
     raw_response      = ""
     parse_retries     = 0
@@ -183,6 +216,18 @@ async def _run_annotation(
 
         raw_sentiment = parsed.get("sentiment", "")
         sentiment = _normalise_sentiment(raw_sentiment)
+        corrected_from = None
+
+        if sentiment is None and correct_typos:
+            sentiment = _closest_sentiment(raw_sentiment)
+            if sentiment is not None:
+                corrected_from = raw_sentiment
+                log.warning(
+                    "annotator_sentiment_corrected",
+                    persona_id=persona_id, image_id=image_id,
+                    condition=condition, attempt=attempt,
+                    raw_sentiment=raw_sentiment, sentiment=sentiment,
+                )
 
         if sentiment is None:
             log.warning(
@@ -231,6 +276,10 @@ async def _run_annotation(
             duration_ms=duration_ms,
         )
 
+        generation = _generation_record(run_meta, last_meta, duration_ms)
+        if corrected_from is not None:
+            generation["sentiment_corrected_from"] = corrected_from
+
         return {
             **state,
             "predicted_sentiment":   sentiment,
@@ -240,7 +289,7 @@ async def _run_annotation(
             "raw_response":          raw_response,
             "parse_retries":         parse_retries,
             "label_scores":          _pick_label_scores(first_label_scores, last_meta),
-            "generation":            _generation_record(run_meta, last_meta, duration_ms),
+            "generation":            generation,
         }
 
     duration_ms = int((time.monotonic() - t0) * 1000)

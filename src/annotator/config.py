@@ -23,6 +23,7 @@ class AnnotatorSettings(BaseSettings):
     random_seed: int = 42
 
     max_parse_retries: int = 3
+    sentiment_typo_correction: bool = True
     annotation_max_concurrent: int = 1
     num_ctx: int = 4096
     llm_timeout_s: int = 360

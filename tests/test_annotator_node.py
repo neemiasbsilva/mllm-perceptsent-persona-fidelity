@@ -2,7 +2,7 @@ import asyncio
 import json
 
 from annotator.config import AnnotatorSettings
-from annotator.nodes.annotator import _run_annotation
+from annotator.nodes.annotator import _closest_sentiment, _run_annotation
 from annotator.nodes.hf_backend import _Response
 
 GOOD = json.dumps({
@@ -46,9 +46,9 @@ RUN_META = {"model": "org/model", "backend": "hf", "precision": "bf16",
             "think": False, "temperature": 0.1, "published_parity": False}
 
 
-def run(llm):
-    cfg = AnnotatorSettings(max_parse_retries=3, llm_timeout_s=5)
-    return asyncio.run(_run_annotation(state(), llm, cfg, RUN_META))
+def run(llm, run_meta=RUN_META, **settings):
+    cfg = AnnotatorSettings(max_parse_retries=3, llm_timeout_s=5, **settings)
+    return asyncio.run(_run_annotation(state(), llm, cfg, run_meta))
 
 
 def test_answer_label_scores_and_generation_are_stored():
@@ -142,3 +142,53 @@ def test_reasoning_cut_off_on_every_attempt_is_a_failure_not_an_answer():
     assert result["predicted_sentiment"] == "" and result["label_scores"] is None
     assert result["generation"]["reasoning_unfinished"] is True
     assert result["generation"]["reasoning"] == "Wait, let's think again"
+
+
+
+MISSPELLED = GOOD.replace("Slightly Negative", "Slighly Negative")
+
+
+def asked_again(result, llm):
+    return (
+        result["predicted_sentiment"] == "SlightlyNegative"
+        and result["parse_retries"] == 1
+        and "'Slighly Negative' is invalid" in llm.messages[1][1][1][0]["text"]
+        and "sentiment_corrected_from" not in result["generation"]
+    )
+
+
+def test_a_misspelled_sentiment_is_corrected_and_recorded():
+    llm = FakeLLM([_Response(MISSPELLED, meta("first"))])
+    result = run(llm)
+    assert result["predicted_sentiment"] == "SlightlyNegative"
+    assert result["parse_retries"] == 0
+    assert result["generation"]["sentiment_corrected_from"] == "Slighly Negative"
+
+
+def test_a_misspelled_sentiment_is_asked_again_when_the_correction_is_off():
+    llm = FakeLLM([_Response(MISSPELLED, meta("first")), _Response(GOOD, meta("retry"))])
+    assert asked_again(run(llm, sentiment_typo_correction=False), llm)
+
+
+def test_the_published_pipeline_still_asks_again():
+    for published in ({**RUN_META, "published_parity": True},
+                      {**RUN_META, "published_singleton": True}):
+        llm = FakeLLM([_Response(MISSPELLED, meta("first")), _Response(GOOD, meta("retry"))])
+        assert asked_again(run(llm, run_meta=published), llm)
+
+
+def test_only_a_near_miss_of_a_single_label_is_corrected():
+    assert _closest_sentiment("Positve") == "Positive"
+    assert _closest_sentiment("Nuetral") == "Neutral"
+    assert _closest_sentiment("Neutral.") == "Neutral"
+    assert _closest_sentiment("Slightly-Positive") == "SlightlyPositive"
+    assert _closest_sentiment("slightly negitive") == "SlightlyNegative"
+    for unclear in ("", "Good", "Tolerant", "Slightly", "Very Positive",
+                    "Mostly Positive", "Positive or Negative"):
+        assert _closest_sentiment(unclear) is None
+
+
+def test_a_negated_label_is_never_read_as_the_label():
+    for negated in ("Not negative", "No negative", "Non-negative", "Unpositive",
+                    "Not positive", "Not slightly negative"):
+        assert _closest_sentiment(negated) is None
