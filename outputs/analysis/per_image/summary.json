@@ -5038,6 +5038,41 @@
       "generated_is_most_probable": 0.9857327604188394,
       "expected_under_sampler": 0.9900921947353251
     },
+    "scored_against_generated": {
+      "n_annotations": 23971,
+      "shares": {
+        "scored": {
+          "Negative": 0.05118685077802344,
+          "SlightlyNegative": 0.39824162529722423,
+          "Neutral": 0.02713695715656418,
+          "SlightlyPositive": 0.2673334445788562,
+          "Positive": 0.25610112218933195
+        },
+        "generated": {
+          "Negative": 0.051019982478828586,
+          "SlightlyNegative": 0.3988152350757165,
+          "Neutral": 0.026782362020775104,
+          "SlightlyPositive": 0.2677819031329523,
+          "Positive": 0.2556005172917275
+        }
+      },
+      "largest_share_difference": 0.0005736097784922456,
+      "lowest_mass": 0.9999999971430185,
+      "openings": {
+        "scored": {
+          "n_annotations": 23971,
+          "share": 1.0,
+          "generated_is_most_probable": 0.9857327604188394,
+          "expected": 0.9900921947353251
+        },
+        "other": {
+          "n_annotations": 0,
+          "share": 0.0,
+          "generated_is_most_probable": null,
+          "expected": null
+        }
+      }
+    },
     "generated": {
       "labels": {
         "distribution": {
@@ -6584,6 +6619,41 @@
       "generated_is_most_probable": 0.9850329358792629,
       "expected_under_sampler": 0.9883447232653124
     },
+    "scored_against_generated": {
+      "n_annotations": 23986,
+      "shares": {
+        "scored": {
+          "Negative": 0.05553906107836822,
+          "SlightlyNegative": 0.13914636585851037,
+          "Neutral": 0.49328198305623105,
+          "SlightlyPositive": 0.232139440503788,
+          "Positive": 0.07989314950310236
+        },
+        "generated": {
+          "Negative": 0.055365629950804636,
+          "SlightlyNegative": 0.13958142249645628,
+          "Neutral": 0.4938297340115067,
+          "SlightlyPositive": 0.23184357541899442,
+          "Positive": 0.07937963812223797
+        }
+      },
+      "largest_share_difference": 0.0005477509552756499,
+      "lowest_mass": 0.9999999533118779,
+      "openings": {
+        "scored": {
+          "n_annotations": 23986,
+          "share": 1.0,
+          "generated_is_most_probable": 0.9850329358792629,
+          "expected": 0.9883447232653124
+        },
+        "other": {
+          "n_annotations": 0,
+          "share": 0.0,
+          "generated_is_most_probable": null,
+          "expected": null
+        }
+      }
+    },
     "generated": {
       "labels": {
         "distribution": {
@@ -6750,6 +6820,57 @@
             ]
           }
         }
+      }
+    },
+    "repeated_requests": {
+      "repeated": "gemma-4-E4B_transformers",
+      "n_pairs": 1200,
+      "n_images": 50,
+      "n_repeats": 59999,
+      "same_most_frequent_label": 0.9941666666666666,
+      "shares": {
+        "scored": {
+          "Negative": 0.15924954223580196,
+          "SlightlyNegative": 0.20591856464188765,
+          "Neutral": 0.3951183063253964,
+          "SlightlyPositive": 0.17644753059199678,
+          "Positive": 0.0632660562049172
+        },
+        "repeats": {
+          "Negative": 0.15975,
+          "SlightlyNegative": 0.20529999999999995,
+          "Neutral": 0.39655,
+          "SlightlyPositive": 0.17525,
+          "Positive": 0.06315
+        }
+      },
+      "largest_share_difference": 0.0014316936746036069,
+      "modal_ratio": {
+        "probabilities": 0.990497731029137,
+        "repeats": 0.9899166666666668,
+        "difference": 0.0005810643624703183,
+        "ci_images": [
+          -0.0006119280252165955,
+          0.0019476888034481391
+        ]
+      },
+      "sentiment_variance": {
+        "probabilities": 0.007434547476877074,
+        "repeats": 0.007669047619047618,
+        "difference": -0.00023450014217054311,
+        "ci_images": [
+          -0.0015217242404619309,
+          0.0011518149639446035
+        ]
+      },
+      "repeat_agreement": {
+        "probabilities": 0.9864345771716004,
+        "repeats": 0.9850843537414967,
+        "difference": 0.001350223430103843,
+        "ci_images": [
+          -0.00030894322987021325,
+          0.0033059206002519098
+        ]
       }
     }
   },
@@ -8129,6 +8250,41 @@
       "extreme_scored": 0.5281758694462582,
       "generated_is_most_probable": 0.990125,
       "expected_under_sampler": 0.9925908949333115
+    },
+    "scored_against_generated": {
+      "n_annotations": 24000,
+      "shares": {
+        "scored": {
+          "Negative": 0.09497107361465726,
+          "SlightlyNegative": 0.16871413058778004,
+          "Neutral": 0.1984057252479012,
+          "SlightlyPositive": 0.10470427471806056,
+          "Positive": 0.433204795831601
+        },
+        "generated": {
+          "Negative": 0.09520833333333334,
+          "SlightlyNegative": 0.16770833333333332,
+          "Neutral": 0.20020833333333332,
+          "SlightlyPositive": 0.10258333333333333,
+          "Positive": 0.4342916666666667
+        }
+      },
+      "largest_share_difference": 0.0021209413847272235,
+      "lowest_mass": 0.9999999666709461,
+      "openings": {
+        "scored": {
+          "n_annotations": 23968,
+          "share": 0.9986666666666667,
+          "generated_is_most_probable": 0.9901535380507344,
+          "expected": 0.9925841679144157
+        },
+        "other": {
+          "n_annotations": 32,
+          "share": 0.0013333333333333333,
+          "generated_is_most_probable": 0.96875,
+          "expected": 0.997629432086526
+        }
+      }
     },
     "generated": {
       "labels": {
@@ -9675,6 +9831,41 @@
       "extreme_scored": 0.1258075458005955,
       "generated_is_most_probable": 0.9100416666666666,
       "expected_under_sampler": 0.962851249970221
+    },
+    "scored_against_generated": {
+      "n_annotations": 24000,
+      "shares": {
+        "scored": {
+          "Negative": 0.07474310431169937,
+          "SlightlyNegative": 0.1748336035275396,
+          "Neutral": 0.43982829622272995,
+          "SlightlyPositive": 0.2595305544491349,
+          "Positive": 0.051064441488896106
+        },
+        "generated": {
+          "Negative": 0.10625,
+          "SlightlyNegative": 0.1515,
+          "Neutral": 0.4397083333333333,
+          "SlightlyPositive": 0.24345833333333333,
+          "Positive": 0.059083333333333335
+        }
+      },
+      "largest_share_difference": 0.03150689568830063,
+      "lowest_mass": 0.9999999533118779,
+      "openings": {
+        "scored": {
+          "n_annotations": 7430,
+          "share": 0.3095833333333333,
+          "generated_is_most_probable": 0.9562584118438762,
+          "expected": 0.9578237617107422
+        },
+        "other": {
+          "n_annotations": 16570,
+          "share": 0.6904166666666667,
+          "generated_is_most_probable": 0.8893180446590223,
+          "expected": 0.9651055793466802
+        }
+      }
     },
     "generated": {
       "labels": {

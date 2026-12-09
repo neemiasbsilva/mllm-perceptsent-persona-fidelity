@@ -315,6 +315,40 @@ The statistics above read each answer through its label probabilities under the 
 | gemma-4-31B-it__4bit__t01__nothink | 99.0% | 99.3% | 52.8% | 52.9% | 20.0% | 83.7% | 1.4% | -0.206 [-0.233, -0.178] |
 | Qwen3_8-27B__4bit__t01__nothink | 91.0% | 96.3% | 12.6% | 16.5% | 44.0% | 89.4% | 0.7% | -0.154 [-0.172, -0.137] |
 
+The share of each label as the probabilities expect it and as generated, in percent, with the largest difference in percentage points and the lowest total that the five labels hold before the probabilities are divided by it.
+
+| Run | Negative | SlightlyNegative | Neutral | SlightlyPositive | Positive | Largest difference | Lowest total |
+|---|---|---|---|---|---|---|---|
+| Qwen3-VL-8B-Instruct__bf16__t01__nothink | 5.1 / 5.1 | 39.8 / 39.9 | 2.7 / 2.7 | 26.7 / 26.8 | 25.6 / 25.6 | 0.06 | 1.00000000 |
+| gemma-4-E4B-it__bf16__t01__nothink | 5.6 / 5.5 | 13.9 / 14.0 | 49.3 / 49.4 | 23.2 / 23.2 | 8.0 / 7.9 | 0.05 | 0.99999995 |
+| gemma-4-31B-it__4bit__t01__nothink | 9.5 / 9.5 | 16.9 / 16.8 | 19.8 / 20.0 | 10.5 / 10.3 | 43.3 / 43.4 | 0.21 | 0.99999997 |
+| Qwen3_8-27B__4bit__t01__nothink | 7.5 / 10.6 | 17.5 / 15.2 | 44.0 / 44.0 | 26.0 / 24.3 | 5.1 / 5.9 | 3.15 | 0.99999995 |
+
+The probabilities are computed after the opening `{"sentiment": "`. For the answers that begin with it and for those that begin otherwise: their share, how often the generated label is the most probable one, and how often the probabilities expect it.
+
+| Run | Scored opening | Observed | Expected | Other opening | Observed | Expected |
+|---|---|---|---|---|---|---|
+| Qwen3-VL-8B-Instruct__bf16__t01__nothink | 100.0% (23,971) | 98.6% | 99.0% | 0.0% (0) | n/a | n/a |
+| gemma-4-E4B-it__bf16__t01__nothink | 100.0% (23,986) | 98.5% | 98.8% | 0.0% (0) | n/a | n/a |
+| gemma-4-31B-it__4bit__t01__nothink | 99.9% (23,968) | 99.0% | 99.3% | 0.1% (32) | 96.9% | 99.8% |
+| Qwen3_8-27B__4bit__t01__nothink | 31.0% (7,430) | 95.6% | 95.8% | 69.0% (16,570) | 88.9% | 96.5% |
+
+## Label probabilities against repeated requests
+
+A corpus of the earlier papers repeats every request under the settings of one run above. On the pairs of profile and image that both hold, the label probabilities of the single request are set beside the labels of the repeats; the difference is the probabilities minus the repeats, with a 95% bootstrap interval over images.
+
+| Run | Repeated requests | Pairs | Repeats | Measure | Label probabilities | Repeats | Difference |
+|---|---|---|---|---|---|---|---|
+| gemma-4-E4B-it__bf16__t01__nothink | gemma-4-E4B_transformers | 1,200 | 59,999 | Modal ratio | 0.9905 | 0.9899 | +0.0006 [-0.0006, +0.0019] |
+| gemma-4-E4B-it__bf16__t01__nothink | gemma-4-E4B_transformers | 1,200 | 59,999 | Sentiment variance | 0.0074 | 0.0077 | -0.0002 [-0.0015, +0.0012] |
+| gemma-4-E4B-it__bf16__t01__nothink | gemma-4-E4B_transformers | 1,200 | 59,999 | Two repeats that agree | 0.9864 | 0.9851 | +0.0014 [-0.0003, +0.0033] |
+
+The most probable label of the single request beside the most frequent label of the repeats, and the share of each label from the probabilities and from the repeats, in percent.
+
+| Run | Same label | Negative | SlightlyNegative | Neutral | SlightlyPositive | Positive | Largest difference |
+|---|---|---|---|---|---|---|---|
+| gemma-4-E4B-it__bf16__t01__nothink | 99.4% | 15.9 / 16.0 | 20.6 / 20.5 | 39.5 / 39.7 | 17.6 / 17.5 | 6.3 / 6.3 | 0.14 |
+
 ## Two runs on the same requests
 
 For every pair of runs with one answer per profile and image, on the images that both answered under every profile: the share of the answers to the same profile and image in which the two runs generate the same label, and the share of the label variance that the profile explains in each run, with the first minus the second in percentage points. Brackets are 95% bootstrap intervals over images.
