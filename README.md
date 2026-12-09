@@ -6,7 +6,7 @@
 ![Transformers](https://img.shields.io/badge/Transformers-5.14-FFD21E?logo=huggingface&logoColor=black)
 ![LangGraph](https://img.shields.io/badge/LangGraph-1.0-1C3C3C?logo=langchain&logoColor=white)
 ![Data](https://img.shields.io/badge/data-Hugging%20Face-FFD21E?logo=huggingface&logoColor=black)
-![tests](https://img.shields.io/badge/tests-199-4c1)
+![tests](https://img.shields.io/badge/tests-203-4c1)
 ![License](https://img.shields.io/badge/license-CC%20BY%204.0-lightgrey)
 
 Persona prompts change what multimodal LLMs say about urban scenes, but a change is not
@@ -51,7 +51,7 @@ Every number is in the reports under `outputs/analysis/`.
 
 ```bash
 uv sync --locked --all-groups
-uv run pytest                                 # 199 tests, no model, no network
+uv run pytest                                 # 203 tests, no model, no network
 uv run hf auth login                          # a token that reads the private dataset
 uv run python scripts/hub_inputs.py pull      # the 3,296 images, checked
 bash run-all.sh                               # every run, on one GPU (about 185 GPU-hours)
