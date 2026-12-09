@@ -8,6 +8,8 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 from perceptsent.corpus import (
+    KNOWN_SETTINGS,
+    SCORED_OPENING,
     discover_runs,
     finished_files,
     load_annotations,
@@ -16,8 +18,9 @@ from perceptsent.corpus import (
     run_settings,
     run_timing,
     running_files,
+    same_settings,
 )
-from perceptsent.data import ROOT, load_ratings, repo_path
+from perceptsent.data import ROOT, SENTIMENT_ORDER, load_ratings, repo_path
 from perceptsent.fidelity import has_sampled_probabilities, label_check
 from perceptsent.per_image import (
     CONSENSUS_THRESHOLDS,
@@ -37,7 +40,9 @@ from perceptsent.per_image import (
     matched_budget,
     one_rater_reference,
     persona_shift,
+    probabilities_against_repeats,
     repeat_agreement,
+    scored_against_generated,
     task_agreement,
     tied_majority,
     variance_components,
@@ -99,6 +104,7 @@ def analyse_run(run_dir: Path, ratings: pd.DataFrame, n_boot: int, seed: int) ->
     if has_sampled_probabilities(frame):
         drawn = generated(frame)
         result["label_check"] = label_check(frame)
+        result["scored_against_generated"] = scored_against_generated(frame)
         result["generated"] = {
             "labels": label_shares(drawn),
             "variance": variance_components(drawn),
@@ -142,6 +148,24 @@ def between_runs(runs: dict[str, Path], names: list[str], n_boot: int, seed: int
                 "difference_lo": share["ci_images"][0], "difference_hi": share["ci_images"][1],
             })
     return pd.DataFrame(rows)
+
+
+def against_repeats(runs: dict[str, Path], names: list[str], n_boot: int, seed: int) -> dict[str, dict]:
+    compared = {}
+    for repeated, settings in KNOWN_SETTINGS.items():
+        many = profiles_of(runs[repeated]) if repeated in names else None
+        if many is None:
+            continue
+        for name in names:
+            if not same_settings(runs[name], settings):
+                continue
+            single = profiles_of(runs[name])
+            if single is None or not has_sampled_probabilities(single):
+                continue
+            comparison = probabilities_against_repeats(single, many, n_boot, seed)
+            if comparison["n_pairs"]:
+                compared[name] = {"repeated": repeated, **comparison}
+    return compared
 
 
 def _bracket(interval, form: str = "+.3f", scale: float = 1.0) -> str:
@@ -288,6 +312,94 @@ def _between_section(between: pd.DataFrame | None) -> list[str]:
             f"{100 * row.profile_share_difference:+.2f} "
             f"{_bracket([row.difference_lo, row.difference_hi], '+.2f', 100)} |"
         )
+    return lines
+
+
+def _shares_row(first: dict, second: dict) -> list[str]:
+    return [f"{100 * first[label]:.1f} / {100 * second[label]:.1f}" for label in SENTIMENT_ORDER]
+
+
+def _scored_section(results: dict, scored: list[str]) -> list[str]:
+    lines = [
+        "",
+        "The share of each label as the probabilities expect it and as generated, in percent, "
+        "with the largest difference in percentage points and the lowest total that the five "
+        "labels hold before the probabilities are divided by it.",
+        "",
+        "| Run | " + " | ".join(SENTIMENT_ORDER) + " | Largest difference | Lowest total |",
+        "|---|" + "---|" * (len(SENTIMENT_ORDER) + 2),
+    ]
+    for name in scored:
+        check = results[name]["scored_against_generated"]
+        cells = [name] + _shares_row(check["shares"]["scored"], check["shares"]["generated"])
+        cells += [f"{100 * check['largest_share_difference']:.2f}",
+                  f"{check['lowest_mass']:.8f}" if "lowest_mass" in check else "n/a"]
+        lines.append("| " + " | ".join(cells) + " |")
+    opened = [name for name in scored if "openings" in results[name]["scored_against_generated"]]
+    if not opened:
+        return lines
+    lines += [
+        "",
+        f"The probabilities are computed after the opening `{SCORED_OPENING}`. For the answers "
+        "that begin with it and for those that begin otherwise: their share, how often the "
+        "generated label is the most probable one, and how often the probabilities expect it.",
+        "",
+        "| Run | Scored opening | Observed | Expected | Other opening | Observed | Expected |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for name in opened:
+        cells = [name]
+        for side in results[name]["scored_against_generated"]["openings"].values():
+            cells.append(f"{side['share']:.1%} ({side['n_annotations']:,})")
+            cells += ["n/a" if side[key] is None else f"{side[key]:.1%}"
+                      for key in ("generated_is_most_probable", "expected")]
+        lines.append("| " + " | ".join(cells) + " |")
+    return lines
+
+
+def _repeats_section(results: dict) -> list[str]:
+    compared = [name for name in results if "repeated_requests" in results[name]]
+    if not compared:
+        return []
+    lines = [
+        "",
+        "## Label probabilities against repeated requests",
+        "",
+        "A corpus of the earlier papers repeats every request under the settings of one run "
+        "above. On the pairs of profile and image that both hold, the label probabilities of "
+        "the single request are set beside the labels of the repeats; the difference is the "
+        "probabilities minus the repeats, with a 95% bootstrap interval over images.",
+        "",
+        "| Run | Repeated requests | Pairs | Repeats | Measure | Label probabilities | Repeats | "
+        "Difference |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    measures = {"modal_ratio": "Modal ratio", "sentiment_variance": "Sentiment variance",
+                "repeat_agreement": "Two repeats that agree"}
+    for name in compared:
+        entry = results[name]["repeated_requests"]
+        for measure, title in measures.items():
+            value = entry[measure]
+            lines.append(
+                f"| {name} | {entry['repeated']} | {entry['n_pairs']:,} | {entry['n_repeats']:,} | "
+                f"{title} | {value['probabilities']:.4f} | {value['repeats']:.4f} | "
+                f"{value['difference']:+.4f} {_bracket(value['ci_images'], '+.4f')} |"
+            )
+    lines += [
+        "",
+        "The most probable label of the single request beside the most frequent label of the "
+        "repeats, and the share of each label from the probabilities and from the repeats, in "
+        "percent.",
+        "",
+        "| Run | Same label | " + " | ".join(SENTIMENT_ORDER) + " | Largest difference |",
+        "|---|---|" + "---|" * (len(SENTIMENT_ORDER) + 1),
+    ]
+    for name in compared:
+        entry = results[name]["repeated_requests"]
+        cells = [name, f"{entry['same_most_frequent_label']:.1%}"]
+        cells += _shares_row(entry["shares"]["scored"], entry["shares"]["repeats"])
+        cells.append(f"{100 * entry['largest_share_difference']:.2f}")
+        lines.append("| " + " | ".join(cells) + " |")
     return lines
 
 
@@ -443,8 +555,9 @@ def _report(results: dict, all_ratings: pd.DataFrame, running: list[str],
                 f"{drawn['variance']['share']['profile']:.1%} | "
                 f"{income['estimate']:+.3f} [{income['lo']:+.3f}, {income['hi']:+.3f}] |"
             )
+        lines += _scored_section(results, scored)
 
-    lines += _between_section(between)
+    lines += _repeats_section(results) + _between_section(between)
 
     ties_all = tied_majority(all_ratings)
     ties = results[names[0]]["human"]["tied_majority"]
@@ -493,6 +606,8 @@ def main() -> None:
     if not results:
         sys.exit("error: no run with persona-profile annotations found")
     results = ordered(results)
+    for name, comparison in against_repeats(runs, list(results), args.n_boot, args.seed).items():
+        results[name]["repeated_requests"] = comparison
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
     (args.out_dir / "summary.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")

@@ -24,6 +24,13 @@ KNOWN_RUNS = {
     "qwen3-vl-8b_ollama": OUTPUTS / "qwen-vl",
     "gemma-4-E4B_transformers": OUTPUTS / "gemma-4-E4B-it_t01",
 }
+KNOWN_SETTINGS = {
+    "gemma-4-E4B_transformers": {
+        "model": "google/gemma-4-E4B-it", "backend": "hf", "precision": "bf16",
+        "temperature": 0.1, "prompt_variant": "published", "think": False,
+    },
+}
+SCORED_OPENING = '{"sentiment": "'
 
 MODELS = (
     "Qwen/Qwen3-VL-8B-Instruct",
@@ -74,6 +81,10 @@ def load_annotations(path: Path | str) -> pd.DataFrame:
                 if probs:
                     for label in SENTIMENT_ORDER:
                         row[prefix + label] = probs.get(label)
+            if record.get("label_mass_sampled") is not None:
+                row["sampled_mass"] = record["label_mass_sampled"]
+            if record.get("raw_response") is not None:
+                row["scored_opening"] = record["raw_response"].startswith(SCORED_OPENING)
             rows.append(row)
     return pd.DataFrame(rows)
 
@@ -97,6 +108,11 @@ def run_settings(run_dir: Path | str) -> dict | None:
                            if "last_summary" in condition),
         "revision": next((revision for revision in revisions if revision), None),
     }
+
+
+def same_settings(run_dir: Path | str, settings: dict) -> bool:
+    found = run_settings(run_dir)
+    return found is not None and all(found.get(key) == value for key, value in settings.items())
 
 
 def run_timing(frame: pd.DataFrame) -> dict | None:

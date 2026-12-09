@@ -6,6 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from annotator.nodes.label_scoring import ANSWER_PREFIX
 from perceptsent import (
     corpus,
     fidelity,
@@ -464,6 +465,61 @@ def test_two_models_are_set_side_by_side_on_the_images_both_answered_in_full():
     assert per_image.between_models(first, second.iloc[0:0], n_boot=10) \
         == {"n_images": 0, "n_profiles": 0}
     assert per_image.answers_once(first) and not per_image.answers_once(profile_frame(repeats=2))
+
+
+def test_label_probabilities_are_set_beside_the_generated_labels_label_by_label():
+    frame = make_annotations({"img000": 2, "img001": 2, "img002": 0, "img003": -1}, probs=True)
+    agreeing = per_image.scored_against_generated(frame)
+    assert agreeing["n_annotations"] == 4 and agreeing["largest_share_difference"] == 0.0
+    assert agreeing["shares"]["scored"] == agreeing["shares"]["generated"]
+    assert "lowest_mass" not in agreeing and "openings" not in agreeing
+    frame.loc[frame["image_id"] == "img000", ["ps_Positive", "ps_SlightlyPositive"]] = [0.4, 0.6]
+    frame["sampled_mass"] = [1.0, 0.99, 1.0, 1.0]
+    frame["scored_opening"] = [False, True, True, True]
+    drifting = per_image.scored_against_generated(frame)
+    assert drifting["shares"]["scored"]["Positive"] == pytest.approx(0.35)
+    assert drifting["shares"]["generated"]["Positive"] == pytest.approx(0.5)
+    assert drifting["largest_share_difference"] == pytest.approx(0.15)
+    assert drifting["lowest_mass"] == pytest.approx(0.99)
+    assert drifting["openings"]["scored"] == {
+        "n_annotations": 3, "share": 0.75, "generated_is_most_probable": 1.0, "expected": 1.0}
+    assert drifting["openings"]["other"] == {
+        "n_annotations": 1, "share": 0.25, "generated_is_most_probable": 0.0,
+        "expected": pytest.approx(0.6)}
+    frame["scored_opening"] = True
+    unopened = per_image.scored_against_generated(frame)["openings"]["other"]
+    assert unopened["n_annotations"] == 0 and unopened["expected"] is None
+
+
+def test_label_probabilities_are_set_beside_the_repeats_of_the_same_requests():
+    repeated = pd.DataFrame({
+        "image_id": ["a"] * 4 + ["b"] * 4, "profile": ["p"] * 8,
+        "score": [0, 0, 0, 2, -2, -2, -2, -2],
+    })
+    single = pd.DataFrame({"image_id": ["a", "b", "c"], "profile": ["p"] * 3, "score": [0, -2, 1]})
+    shares = ((0.0, 1.0, 0.0), (0.0, 0.0, 0.0), (0.75, 0.0, 0.0), (0.0, 0.0, 1.0), (0.25, 0.0, 0.0))
+    for label, share in zip(SENTIMENT_ORDER, shares):
+        single[f"ps_{label}"] = share
+    same = per_image.probabilities_against_repeats(single, repeated, n_boot=50)
+    assert same["n_pairs"] == 2 and same["n_images"] == 2 and same["n_repeats"] == 8
+    assert same["same_most_frequent_label"] == 1.0
+    assert same["largest_share_difference"] == pytest.approx(0.0)
+    assert same["shares"]["scored"] == pytest.approx(same["shares"]["repeats"])
+    assert same["modal_ratio"]["probabilities"] == pytest.approx(0.875)
+    assert same["modal_ratio"]["repeats"] == pytest.approx(0.875)
+    assert same["modal_ratio"]["difference"] == pytest.approx(0.0)
+    assert same["modal_ratio"]["ci_images"] == pytest.approx([0.0, 0.0])
+    assert same["sentiment_variance"]["probabilities"] == pytest.approx(0.375)
+    assert same["sentiment_variance"]["repeats"] == pytest.approx(0.5)
+    assert same["repeat_agreement"]["probabilities"] == pytest.approx(0.8125)
+    assert same["repeat_agreement"]["repeats"] == pytest.approx(0.75)
+    single.loc[single["image_id"] == "b", ["ps_Negative", "ps_Positive"]] = [0.0, 1.0]
+    apart = per_image.probabilities_against_repeats(single, repeated, n_boot=50)
+    assert apart["same_most_frequent_label"] == 0.5
+    assert apart["largest_share_difference"] == pytest.approx(0.5)
+    assert per_image.probabilities_against_repeats(single, repeated.iloc[0:0]) == {"n_pairs": 0}
+    once = repeated.drop_duplicates(["image_id", "profile"])
+    assert per_image.probabilities_against_repeats(single, once) == {"n_pairs": 0}
 
 
 def test_one_answer_faces_the_raters_that_a_held_out_rater_faces():
@@ -1093,6 +1149,31 @@ def test_run_settings_models_and_timing_are_read_from_the_run(tmp_path):
     assert corpus.run_timing(make_annotations({"img000": 0})) is None
 
 
+def test_the_opening_of_an_answer_and_the_total_of_its_labels_are_read_from_the_run(tmp_path):
+    assert corpus.SCORED_OPENING == ANSWER_PREFIX
+    path = tmp_path / "answers.jsonl"
+    rows = [
+        {"annotation_id": "a0", "image_id": "i0", "predicted_sentiment": "Neutral",
+         "raw_response": '{"sentiment": "Neutral"}', "label_mass_sampled": 0.99},
+        {"annotation_id": "a1", "image_id": "i1", "predicted_sentiment": "Neutral",
+         "raw_response": '{\n  "sentiment": "Neutral"}', "label_mass_sampled": 1.0},
+    ]
+    path.write_text("".join(json.dumps(row) + "\n" for row in rows))
+    frame = corpus.load_annotations(path)
+    assert frame["scored_opening"].tolist() == [True, False]
+    assert frame["sampled_mass"].tolist() == [0.99, 1.0]
+    path.write_text(json.dumps({"annotation_id": "a0", "image_id": "i0",
+                                "predicted_sentiment": "Neutral"}) + "\n")
+    bare = corpus.load_annotations(path)
+    assert "scored_opening" not in bare.columns and "sampled_mass" not in bare.columns
+    write_manifest(tmp_path / "run", precision="4bit")
+    assert corpus.same_settings(tmp_path / "run", {"precision": "4bit", "temperature": 0.1})
+    assert not corpus.same_settings(tmp_path / "run", {"precision": "bf16"})
+    assert not corpus.same_settings(tmp_path / "no_manifest", {})
+    for settings in corpus.KNOWN_SETTINGS.values():
+        assert set(settings) <= set(corpus.run_settings(tmp_path / "run"))
+
+
 def test_a_condition_still_running_is_left_out_of_the_finished_files(tmp_path):
     for name in ("bare", "done", "open"):
         (tmp_path / name).mkdir()
@@ -1108,7 +1189,7 @@ def test_a_condition_still_running_is_left_out_of_the_finished_files(tmp_path):
 
 
 def write_profile_run(run_dir: Path, frame: pd.DataFrame, finished: bool = True,
-                      sampled: dict | None = None) -> None:
+                      sampled: dict | None = None, opening: str | None = None) -> None:
     write_manifest(run_dir, finished=finished)
     with open(run_dir / corpus.FILES["baseline"], "w", encoding="utf-8") as fh:
         for position, (_, row) in enumerate(frame.iterrows()):
@@ -1121,6 +1202,9 @@ def write_profile_run(run_dir: Path, frame: pd.DataFrame, finished: bool = True,
             }
             if sampled is not None:
                 record["label_probs_sampled"] = sampled
+            if opening is not None:
+                record["raw_response"] = f'{opening}{row["sentiment"]}"}}'
+                record["label_mass_sampled"] = 1.0
             fh.write(json.dumps(record) + "\n")
 
 
@@ -1221,6 +1305,40 @@ def test_the_per_image_script_sets_two_runs_side_by_side_on_the_same_requests(tm
     assert "## Two runs on the same requests" in report
     assert f"| one | other | 30 | {row['same_label']:.1%} [" in report
     assert "## Two runs on the same requests" not in script._report({"one": result}, ratings, [])
+
+
+def test_the_per_image_script_sets_a_run_beside_the_corpus_that_repeats_its_requests(
+        tmp_path, monkeypatch):
+    script = load_script("analyze_per_image")
+    neutral = {label: float(label == "Neutral") for label in SENTIMENT_ORDER}
+    runs = {name: tmp_path / name for name in ("corpus", "same", "other")}
+    write_profile_run(runs["corpus"], profile_frame(repeats=4))
+    (runs["corpus"] / corpus.MANIFEST).unlink()
+    for name in ("same", "other"):
+        write_profile_run(runs[name], profile_frame(repeats=1), sampled=neutral,
+                          opening='{\n  "sentiment": "')
+    write_manifest(runs["other"], precision="4bit")
+    monkeypatch.setattr(script, "KNOWN_SETTINGS", {"corpus": {"precision": "bf16", "think": False}})
+    compared = script.against_repeats(runs, list(runs), 50, 1)
+    assert list(compared) == ["same"]
+    entry = compared["same"]
+    assert entry["repeated"] == "corpus"
+    assert entry["n_pairs"] == 30 * 24 and entry["n_repeats"] == 30 * 24 * 4
+    assert entry["modal_ratio"]["probabilities"] == pytest.approx(1.0)
+    assert entry["modal_ratio"]["repeats"] < 1.0 and entry["modal_ratio"]["ci_images"][0] > 0
+    assert script.against_repeats(runs, ["same", "other"], 50, 1) == {}
+    ratings = profile_ratings()
+    result = script.analyse_run(runs["same"], ratings, 50, 1)
+    check = result["scored_against_generated"]
+    assert check["lowest_mass"] == 1.0 and check["openings"]["other"]["share"] == 1.0
+    report = script._report({"same": result}, ratings, [])
+    assert "| same | 0.0% (0) | n/a | n/a | 100.0% (720) |" in report
+    assert "## Label probabilities against repeated requests" not in report
+    result["repeated_requests"] = entry
+    report = script._report({"same": result}, ratings, [])
+    assert "## Label probabilities against repeated requests" in report
+    assert "| same | corpus | 720 | 2,880 | Modal ratio | 1.0000 |" in report
+    assert f"| same | {entry['same_most_frequent_label']:.1%} | 0.0 / " in report
 
 
 def test_the_per_image_script_orders_the_runs_as_the_other_analyses_do():

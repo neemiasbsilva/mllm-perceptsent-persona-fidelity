@@ -360,6 +360,81 @@ def between_models(
     }
 
 
+def _shares(distributions: np.ndarray) -> dict[str, float]:
+    return {label: float(share) for label, share in zip(SENTIMENT_ORDER, distributions.mean(axis=0))}
+
+
+def scored_against_generated(frame: pd.DataFrame) -> dict:
+    scored = frame[_SAMPLED].to_numpy(dtype=float)
+    drawn = np.eye(N_LABELS)[frame["score"].to_numpy() + 2]
+    most_probable = scored.argmax(axis=1) == drawn.argmax(axis=1)
+    expected = scored.max(axis=1)
+    result = {
+        "n_annotations": int(len(frame)),
+        "shares": {"scored": _shares(scored), "generated": _shares(drawn)},
+        "largest_share_difference": float(np.abs(scored.mean(axis=0) - drawn.mean(axis=0)).max()),
+    }
+    if "sampled_mass" in frame.columns and frame["sampled_mass"].notna().all():
+        result["lowest_mass"] = float(frame["sampled_mass"].min())
+    if "scored_opening" in frame.columns and frame["scored_opening"].notna().all():
+        opening = frame["scored_opening"].to_numpy(dtype=bool)
+
+        def side(rows: np.ndarray) -> dict:
+            return {
+                "n_annotations": int(rows.sum()),
+                "share": float(rows.mean()),
+                "generated_is_most_probable": float(most_probable[rows].mean()) if rows.any() else None,
+                "expected": float(expected[rows].mean()) if rows.any() else None,
+            }
+
+        result["openings"] = {"scored": side(opening), "other": side(~opening)}
+    return result
+
+
+def probabilities_against_repeats(
+    scored: pd.DataFrame, repeated: pd.DataFrame, n_boot: int = DEFAULT_BOOT,
+    seed: int = DEFAULT_SEED,
+) -> dict:
+    keys = ["image_id", "profile"]
+    counts = repeated.groupby(keys + ["score"]).size().unstack(fill_value=0)
+    counts = counts.reindex(columns=list(_SCALE), fill_value=0)
+    counts = counts[counts.sum(axis=1) >= 2]
+    probabilities = scored.drop_duplicates(keys).set_index(keys)[_SAMPLED]
+    pairs = counts.index.intersection(probabilities.index)
+    if pairs.empty:
+        return {"n_pairs": 0}
+    drawn = counts.loc[pairs].to_numpy(dtype=float)
+    given = probabilities.loc[pairs].to_numpy(dtype=float)
+    n = drawn.sum(axis=1)
+    frequency = drawn / n[:, None]
+    images = pairs.get_level_values("image_id").to_numpy()
+
+    def variance(distribution: np.ndarray) -> np.ndarray:
+        return distribution @ (_SCALE**2) - (distribution @ _SCALE) ** 2
+
+    measures = {
+        "modal_ratio": (given.max(axis=1), frequency.max(axis=1)),
+        "sentiment_variance": (variance(given), variance(frequency) * n / (n - 1)),
+        "repeat_agreement": ((given**2).sum(axis=1), (drawn * (drawn - 1)).sum(axis=1) / (n * (n - 1))),
+    }
+    result = {
+        "n_pairs": int(len(pairs)),
+        "n_images": int(len(set(images))),
+        "n_repeats": int(n.sum()),
+        "same_most_frequent_label": float((given.argmax(axis=1) == frequency.argmax(axis=1)).mean()),
+        "shares": {"scored": _shares(given), "repeats": _shares(frequency)},
+        "largest_share_difference": float(np.abs(given.mean(axis=0) - frequency.mean(axis=0)).max()),
+    }
+    for measure, (single, many) in measures.items():
+        by_image = pd.DataFrame({"single": single, "many": many}).groupby(images).mean()
+        difference = bootstrap_mean((by_image["single"] - by_image["many"]).to_numpy(), n_boot, seed)
+        result[measure] = {
+            "probabilities": float(single.mean()), "repeats": float(many.mean()),
+            "difference": difference["estimate"], "ci_images": [difference["lo"], difference["hi"]],
+        }
+    return result
+
+
 def one_rater_reference(
     answers: dict[str, pd.DataFrame], ratings: pd.DataFrame, n_boot: int = DEFAULT_BOOT,
     seed: int = DEFAULT_SEED,
