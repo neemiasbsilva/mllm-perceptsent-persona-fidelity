@@ -375,7 +375,8 @@ def _repeats_section(results: dict) -> list[str]:
         "|---|---|---|---|---|---|---|---|",
     ]
     measures = {"modal_ratio": "Modal ratio", "sentiment_variance": "Sentiment variance",
-                "repeat_agreement": "Two repeats that agree"}
+                "repeat_agreement": "Two repeats that agree",
+                "most_probable_label": "Share of the most probable label of the single request"}
     for name in compared:
         entry = results[name]["repeated_requests"]
         for measure, title in measures.items():
@@ -399,6 +400,30 @@ def _repeats_section(results: dict) -> list[str]:
         cells = [name, f"{entry['same_most_frequent_label']:.1%}"]
         cells += _shares_row(entry["shares"]["scored"], entry["shares"]["repeats"])
         cells.append(f"{100 * entry['largest_share_difference']:.2f}")
+        lines.append("| " + " | ".join(cells) + " |")
+    parts = {"image": "Image", "profile": "Profile", "interaction": "Image × profile",
+             "within_cell": "Repeats of one request"}
+    contrasts = [contrast["contrast"]
+                 for contrast in results[compared[0]]["repeated_requests"]["contrasts"]["repeats"]]
+    lines += [
+        "",
+        "The share of the label variance from each source, in percent, and the persona "
+        "contrasts, in scale points, on those pairs: from the probabilities and from the "
+        "repeats.",
+        "",
+        "| Run | " + " | ".join(list(parts.values()) + contrasts) + " |",
+        "|---|" + "---|" * (len(parts) + len(contrasts)),
+    ]
+    for name in compared:
+        entry = results[name]["repeated_requests"]
+        variance = entry["variance"]
+        estimates = {source: {contrast["contrast"]: contrast["estimate"] for contrast in found}
+                     for source, found in entry["contrasts"].items()}
+        cells = [name]
+        cells += [f"{100 * variance['probabilities'][part]:.2f} / {100 * variance['repeats'][part]:.2f}"
+                  for part in parts]
+        cells += [f"{estimates['probabilities'][contrast]:+.3f} / {estimates['repeats'][contrast]:+.3f}"
+                  for contrast in contrasts]
         lines.append("| " + " | ".join(cells) + " |")
     return lines
 

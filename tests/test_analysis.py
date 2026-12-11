@@ -492,11 +492,13 @@ def test_label_probabilities_are_set_beside_the_generated_labels_label_by_label(
 
 
 def test_label_probabilities_are_set_beside_the_repeats_of_the_same_requests():
+    profile = "Female|Low income|Progressive|Analytical"
     repeated = pd.DataFrame({
-        "image_id": ["a"] * 4 + ["b"] * 4, "profile": ["p"] * 8,
+        "image_id": ["a"] * 4 + ["b"] * 4, "profile": [profile] * 8,
         "score": [0, 0, 0, 2, -2, -2, -2, -2],
     })
-    single = pd.DataFrame({"image_id": ["a", "b", "c"], "profile": ["p"] * 3, "score": [0, -2, 1]})
+    single = pd.DataFrame(
+        {"image_id": ["a", "b", "c"], "profile": [profile] * 3, "score": [0, -2, 1]})
     shares = ((0.0, 1.0, 0.0), (0.0, 0.0, 0.0), (0.75, 0.0, 0.0), (0.0, 0.0, 1.0), (0.25, 0.0, 0.0))
     for label, share in zip(SENTIMENT_ORDER, shares):
         single[f"ps_{label}"] = share
@@ -513,13 +515,37 @@ def test_label_probabilities_are_set_beside_the_repeats_of_the_same_requests():
     assert same["sentiment_variance"]["repeats"] == pytest.approx(0.5)
     assert same["repeat_agreement"]["probabilities"] == pytest.approx(0.8125)
     assert same["repeat_agreement"]["repeats"] == pytest.approx(0.75)
+    assert same["most_probable_label"]["probabilities"] == pytest.approx(0.875)
+    assert same["most_probable_label"]["repeats"] == pytest.approx(0.875)
+    assert same["variance"]["probabilities"] == pytest.approx(same["variance"]["repeats"])
+    assert same["variance"]["repeats"]["image"] == pytest.approx(1.5625 / 1.9375)
+    assert same["contrasts"] == {"probabilities": [], "repeats": []}
     single.loc[single["image_id"] == "b", ["ps_Negative", "ps_Positive"]] = [0.0, 1.0]
     apart = per_image.probabilities_against_repeats(single, repeated, n_boot=50)
     assert apart["same_most_frequent_label"] == 0.5
     assert apart["largest_share_difference"] == pytest.approx(0.5)
+    assert apart["most_probable_label"]["probabilities"] == pytest.approx(0.875)
+    assert apart["most_probable_label"]["repeats"] == pytest.approx(0.375)
     assert per_image.probabilities_against_repeats(single, repeated.iloc[0:0]) == {"n_pairs": 0}
     once = repeated.drop_duplicates(["image_id", "profile"])
     assert per_image.probabilities_against_repeats(single, once) == {"n_pairs": 0}
+
+    many = profile_frame(effect=-0.5, repeats=4)
+    cells = many.groupby(["image_id", "profile"])["score"]
+    one = cells.first().reset_index()
+    for label, score in zip(SENTIMENT_ORDER, range(-2, 3)):
+        one[f"ps_{label}"] = cells.apply(lambda scores, score=score: (scores == score).mean()).to_numpy()
+    planted = per_image.probabilities_against_repeats(one, many, n_boot=50)
+    assert planted["variance"]["probabilities"] == pytest.approx(planted["variance"]["repeats"])
+    assert planted["variance"]["repeats"] == pytest.approx(
+        per_image.variance_components(many)["share"])
+    income = {
+        source: next(contrast["estimate"] for contrast in contrasts
+                     if contrast["contrast"] == "Low income minus High income")
+        for source, contrasts in planted["contrasts"].items()
+    }
+    assert income["probabilities"] == pytest.approx(income["repeats"])
+    assert income["repeats"] == pytest.approx(-0.5, abs=0.1)
 
 
 def test_one_answer_faces_the_raters_that_a_held_out_rater_faces():
@@ -1326,6 +1352,10 @@ def test_the_per_image_script_sets_a_run_beside_the_corpus_that_repeats_its_requ
     assert entry["n_pairs"] == 30 * 24 and entry["n_repeats"] == 30 * 24 * 4
     assert entry["modal_ratio"]["probabilities"] == pytest.approx(1.0)
     assert entry["modal_ratio"]["repeats"] < 1.0 and entry["modal_ratio"]["ci_images"][0] > 0
+    assert entry["most_probable_label"]["repeats"] < entry["modal_ratio"]["repeats"]
+    assert entry["variance"]["repeats"]["within_cell"] > 0
+    assert {contrast["contrast"] for contrast in entry["contrasts"]["repeats"]} \
+        == {contrast["contrast"] for contrast in entry["contrasts"]["probabilities"]}
     assert script.against_repeats(runs, ["same", "other"], 50, 1) == {}
     ratings = profile_ratings()
     result = script.analyse_run(runs["same"], ratings, 50, 1)
@@ -1338,7 +1368,11 @@ def test_the_per_image_script_sets_a_run_beside_the_corpus_that_repeats_its_requ
     report = script._report({"same": result}, ratings, [])
     assert "## Label probabilities against repeated requests" in report
     assert "| same | corpus | 720 | 2,880 | Modal ratio | 1.0000 |" in report
+    assert "| same | corpus | 720 | 2,880 | Share of the most probable label of the single request " \
+        "| 1.0000 |" in report
     assert f"| same | {entry['same_most_frequent_label']:.1%} | 0.0 / " in report
+    assert "| Run | Image | Profile | Image × profile | Repeats of one request | Female minus Male |" \
+        in report
 
 
 def test_the_per_image_script_orders_the_runs_as_the_other_analyses_do():

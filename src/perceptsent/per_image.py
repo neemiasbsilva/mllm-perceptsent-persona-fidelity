@@ -408,6 +408,7 @@ def probabilities_against_repeats(
     n = drawn.sum(axis=1)
     frequency = drawn / n[:, None]
     images = pairs.get_level_values("image_id").to_numpy()
+    most_probable = given.argmax(axis=1)
 
     def variance(distribution: np.ndarray) -> np.ndarray:
         return distribution @ (_SCALE**2) - (distribution @ _SCALE) ** 2
@@ -416,12 +417,13 @@ def probabilities_against_repeats(
         "modal_ratio": (given.max(axis=1), frequency.max(axis=1)),
         "sentiment_variance": (variance(given), variance(frequency) * n / (n - 1)),
         "repeat_agreement": ((given**2).sum(axis=1), (drawn * (drawn - 1)).sum(axis=1) / (n * (n - 1))),
+        "most_probable_label": (given.max(axis=1), frequency[np.arange(len(pairs)), most_probable]),
     }
     result = {
         "n_pairs": int(len(pairs)),
         "n_images": int(len(set(images))),
         "n_repeats": int(n.sum()),
-        "same_most_frequent_label": float((given.argmax(axis=1) == frequency.argmax(axis=1)).mean()),
+        "same_most_frequent_label": float((most_probable == frequency.argmax(axis=1)).mean()),
         "shares": {"scored": _shares(given), "repeats": _shares(frequency)},
         "largest_share_difference": float(np.abs(given.mean(axis=0) - frequency.mean(axis=0)).max()),
     }
@@ -432,6 +434,14 @@ def probabilities_against_repeats(
             "probabilities": float(single.mean()), "repeats": float(many.mean()),
             "difference": difference["estimate"], "ci_images": [difference["lo"], difference["hi"]],
         }
+    sources = {"probabilities": scored.drop_duplicates(keys), "repeats": repeated}
+    held = {source: frame[pd.MultiIndex.from_frame(frame[keys]).isin(pairs)]
+            for source, frame in sources.items()}
+    result["variance"] = {source: variance_components(frame)["share"] for source, frame in held.items()}
+    result["contrasts"] = {
+        source: attribute_contrasts(frame, n_boot, seed).to_dict(orient="records")
+        for source, frame in held.items()
+    }
     return result
 
 
