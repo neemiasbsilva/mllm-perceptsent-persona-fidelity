@@ -342,12 +342,19 @@ A corpus of the earlier papers repeats every request under the settings of one r
 | gemma-4-E4B-it__bf16__t01__nothink | gemma-4-E4B_transformers | 1,200 | 59,999 | Modal ratio | 0.9905 | 0.9899 | +0.0006 [-0.0006, +0.0019] |
 | gemma-4-E4B-it__bf16__t01__nothink | gemma-4-E4B_transformers | 1,200 | 59,999 | Sentiment variance | 0.0074 | 0.0077 | -0.0002 [-0.0015, +0.0012] |
 | gemma-4-E4B-it__bf16__t01__nothink | gemma-4-E4B_transformers | 1,200 | 59,999 | Two repeats that agree | 0.9864 | 0.9851 | +0.0014 [-0.0003, +0.0033] |
+| gemma-4-E4B-it__bf16__t01__nothink | gemma-4-E4B_transformers | 1,200 | 59,999 | Share of the most probable label of the single request | 0.9905 | 0.9878 | +0.0027 [+0.0008, +0.0051] |
 
 The most probable label of the single request beside the most frequent label of the repeats, and the share of each label from the probabilities and from the repeats, in percent.
 
 | Run | Same label | Negative | SlightlyNegative | Neutral | SlightlyPositive | Positive | Largest difference |
 |---|---|---|---|---|---|---|---|
 | gemma-4-E4B-it__bf16__t01__nothink | 99.4% | 15.9 / 16.0 | 20.6 / 20.5 | 39.5 / 39.7 | 17.6 / 17.5 | 6.3 / 6.3 | 0.14 |
+
+The share of the label variance from each source, in percent, and the persona contrasts, in scale points, on those pairs: from the probabilities and from the repeats.
+
+| Run | Image | Profile | Image × profile | Repeats of one request | Female minus Male | Low income minus High income | Progressive minus Conservative | Empathetic minus Analytical | Pragmatic minus Analytical | Empathetic minus Pragmatic |
+|---|---|---|---|---|---|---|---|---|---|---|
+| gemma-4-E4B-it__bf16__t01__nothink | 93.92 / 93.97 | 0.85 / 0.84 | 4.62 / 4.58 | 0.61 / 0.61 | +0.003 / -0.001 | -0.182 / -0.179 | +0.038 / +0.036 | +0.096 / +0.097 | +0.021 / +0.018 | +0.075 / +0.079 |
 
 ## Two runs on the same requests
 

@@ -6871,6 +6871,143 @@
           -0.00030894322987021325,
           0.0033059206002519098
         ]
+      },
+      "most_probable_label": {
+        "probabilities": 0.990497731029137,
+        "repeats": 0.9877833333333332,
+        "difference": 0.00271439769580365,
+        "ci_images": [
+          0.0008093569010351146,
+          0.005086704007086493
+        ]
+      },
+      "variance": {
+        "probabilities": {
+          "image": 0.9392387223064853,
+          "profile": 0.008533561563487214,
+          "interaction": 0.046150729231762055,
+          "within_cell": 0.0060769868982653635
+        },
+        "repeats": {
+          "image": 0.93966908769875,
+          "profile": 0.008388952153021947,
+          "interaction": 0.045793212913043016,
+          "within_cell": 0.006148747235185126
+        }
+      },
+      "contrasts": {
+        "probabilities": [
+          {
+            "attribute": "gender",
+            "contrast": "Female minus Male",
+            "estimate": 0.002781122571731529,
+            "lo": -0.010813211062532154,
+            "hi": 0.016637552410136255,
+            "n_images": 50,
+            "share_of_images_positive": 0.24
+          },
+          {
+            "attribute": "economic_status",
+            "contrast": "Low income minus High income",
+            "estimate": -0.1818567897011492,
+            "lo": -0.2695570934243231,
+            "hi": -0.1039552692545171,
+            "n_images": 50,
+            "share_of_images_positive": 0.0
+          },
+          {
+            "attribute": "political_spectrum",
+            "contrast": "Progressive minus Conservative",
+            "estimate": 0.03754259949238688,
+            "lo": -0.0003312161175135664,
+            "hi": 0.07496789035495893,
+            "n_images": 50,
+            "share_of_images_positive": 0.3
+          },
+          {
+            "attribute": "personality",
+            "contrast": "Empathetic minus Analytical",
+            "estimate": 0.09611350070632016,
+            "lo": 0.04731937490837267,
+            "hi": 0.1539458252925465,
+            "n_images": 50,
+            "share_of_images_positive": 0.36
+          },
+          {
+            "attribute": "personality",
+            "contrast": "Pragmatic minus Analytical",
+            "estimate": 0.02092385527324222,
+            "lo": 0.007208406823954328,
+            "hi": 0.0362975505106377,
+            "n_images": 50,
+            "share_of_images_positive": 0.26
+          },
+          {
+            "attribute": "personality",
+            "contrast": "Empathetic minus Pragmatic",
+            "estimate": 0.07518964543307792,
+            "lo": 0.02761847820657945,
+            "hi": 0.12785700279128157,
+            "n_images": 50,
+            "share_of_images_positive": 0.32
+          }
+        ],
+        "repeats": [
+          {
+            "attribute": "gender",
+            "contrast": "Female minus Male",
+            "estimate": -0.0014333333333333299,
+            "lo": -0.01616666666666666,
+            "hi": 0.012599999999999986,
+            "n_images": 50,
+            "share_of_images_positive": 0.2
+          },
+          {
+            "attribute": "economic_status",
+            "contrast": "Low income minus High income",
+            "estimate": -0.17916666666666667,
+            "lo": -0.26503499999999997,
+            "hi": -0.10296000000000004,
+            "n_images": 50,
+            "share_of_images_positive": 0.0
+          },
+          {
+            "attribute": "political_spectrum",
+            "contrast": "Progressive minus Conservative",
+            "estimate": 0.0365,
+            "lo": -0.0018158333333333045,
+            "hi": 0.07483666666666663,
+            "n_images": 50,
+            "share_of_images_positive": 0.32
+          },
+          {
+            "attribute": "personality",
+            "contrast": "Empathetic minus Analytical",
+            "estimate": 0.09695000000000001,
+            "lo": 0.0493475,
+            "hi": 0.15190125,
+            "n_images": 50,
+            "share_of_images_positive": 0.36
+          },
+          {
+            "attribute": "personality",
+            "contrast": "Pragmatic minus Analytical",
+            "estimate": 0.018249999999999995,
+            "lo": 0.006547499999999988,
+            "hi": 0.03175125,
+            "n_images": 50,
+            "share_of_images_positive": 0.24
+          },
+          {
+            "attribute": "personality",
+            "contrast": "Empathetic minus Pragmatic",
+            "estimate": 0.0787,
+            "lo": 0.032193750000000014,
+            "hi": 0.130205,
+            "n_images": 50,
+            "share_of_images_positive": 0.34
+          }
+        ]
       }
     }
   },
