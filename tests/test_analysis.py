@@ -520,6 +520,10 @@ def test_label_probabilities_are_set_beside_the_repeats_of_the_same_requests():
     assert same["variance"]["probabilities"] == pytest.approx(same["variance"]["repeats"])
     assert same["variance"]["repeats"]["image"] == pytest.approx(1.5625 / 1.9375)
     assert same["contrasts"] == {"probabilities": [], "repeats": []}
+    assert same["hours"] == {"probabilities": None, "repeats": None}
+    timed = per_image.probabilities_against_repeats(
+        single.assign(seconds=[1800.0, 1800.0, 9.0]), repeated.assign(seconds=450.0), n_boot=50)
+    assert timed["hours"] == {"probabilities": pytest.approx(1.0), "repeats": pytest.approx(1.0)}
     single.loc[single["image_id"] == "b", ["ps_Negative", "ps_Positive"]] = [0.0, 1.0]
     apart = per_image.probabilities_against_repeats(single, repeated, n_boot=50)
     assert apart["same_most_frequent_label"] == 0.5
@@ -527,6 +531,8 @@ def test_label_probabilities_are_set_beside_the_repeats_of_the_same_requests():
     assert apart["most_probable_label"]["probabilities"] == pytest.approx(0.875)
     assert apart["most_probable_label"]["repeats"] == pytest.approx(0.375)
     assert per_image.probabilities_against_repeats(single, repeated.iloc[0:0]) == {"n_pairs": 0}
+    assert per_image.first_repeats(repeated, 3)["score"].tolist() == [0, 0, 0, -2, -2, -2]
+    assert per_image.first_repeats(repeated, 9).equals(repeated)
     once = repeated.drop_duplicates(["image_id", "profile"])
     assert per_image.probabilities_against_repeats(single, once) == {"n_pairs": 0}
 
@@ -546,6 +552,18 @@ def test_label_probabilities_are_set_beside_the_repeats_of_the_same_requests():
     }
     assert income["probabilities"] == pytest.approx(income["repeats"])
     assert income["repeats"] == pytest.approx(-0.5, abs=0.1)
+
+    two = ["img00", "img01"]
+    alone = per_image.probabilities_on_images(one.assign(seconds=75.0), two, n_boot=50)
+    held = one[one["image_id"].isin(two)]
+    assert alone["n_pairs"] == 48 and alone["n_images"] == 2
+    assert alone["most_probable_label"] == pytest.approx(
+        held[[f"ps_{label}" for label in SENTIMENT_ORDER]].max(axis=1).mean())
+    assert alone["variance"] == pytest.approx(per_image.variance_components(held)["share"])
+    assert sum(alone["shares"].values()) == pytest.approx(1.0)
+    assert alone["hours"] == pytest.approx(1.0)
+    assert per_image.probabilities_on_images(one, two, n_boot=50)["hours"] is None
+    assert per_image.probabilities_on_images(one, ["elsewhere"]) == {"n_pairs": 0}
 
 
 def test_one_answer_faces_the_raters_that_a_held_out_rater_faces():
@@ -1173,6 +1191,15 @@ def test_run_settings_models_and_timing_are_read_from_the_run(tmp_path):
     assert timing == {"seconds_per_request": 2.0, "gpu_hours": pytest.approx(6 / 3600),
                       "n_requests": 3}
     assert corpus.run_timing(make_annotations({"img000": 0})) is None
+    assert corpus.elapsed_hours(path) is None
+    stamps = ("10:00:04", "10:00:00", "10:00:02", "12:00:00")
+    path.write_text("".join(
+        json.dumps({**row, "timestamp_utc": f"2026-07-21T{stamp}Z"}) + "\n"
+        for row, stamp in zip(rows + rows[:1], stamps)))
+    assert corpus.elapsed_hours(path) == pytest.approx(8 / 3600)
+    assert corpus.elapsed_hours(path, {"a0"}) == pytest.approx(4 / 3600)
+    assert corpus.elapsed_hours(path, {"a1", "a2"}) == pytest.approx(4 / 3600)
+    assert corpus.elapsed_hours(path, set()) == 0.0
 
 
 def test_the_opening_of_an_answer_and_the_total_of_its_labels_are_read_from_the_run(tmp_path):
@@ -1345,7 +1372,8 @@ def test_the_per_image_script_sets_a_run_beside_the_corpus_that_repeats_its_requ
                           opening='{\n  "sentiment": "')
     write_manifest(runs["other"], precision="4bit")
     monkeypatch.setattr(script, "KNOWN_SETTINGS", {"corpus": {"precision": "bf16", "think": False}})
-    compared = script.against_repeats(runs, list(runs), 50, 1)
+    root = tmp_path / "repeated_requests"
+    compared = script.against_repeats(runs, list(runs), 50, 1, root=root)
     assert list(compared) == ["same"]
     entry = compared["same"]
     assert entry["repeated"] == "corpus"
@@ -1356,7 +1384,25 @@ def test_the_per_image_script_sets_a_run_beside_the_corpus_that_repeats_its_requ
     assert entry["variance"]["repeats"]["within_cell"] > 0
     assert {contrast["contrast"] for contrast in entry["contrasts"]["repeats"]} \
         == {contrast["contrast"] for contrast in entry["contrasts"]["probabilities"]}
-    assert script.against_repeats(runs, ["same", "other"], 50, 1) == {}
+    assert entry["hours"] == {"probabilities": None, "repeats": None}
+    assert script.against_repeats(runs, ["same", "other"], 50, 1, root=root) == {}
+    first = script.against_repeats(runs, list(runs), 50, 1, kept=3, root=root)["same"]
+    assert first["n_pairs"] == 30 * 24 and first["n_repeats"] == 30 * 24 * 3
+    assert first["hours"] == {"probabilities": None, "repeats": None}
+    alone = script.on_repeated_images(runs, list(runs), compared, 50, 1, root=root)
+    assert list(alone) == ["other"]
+    assert alone["other"]["images_of"] == "corpus" and alone["other"]["n_pairs"] == 30 * 24
+    assert alone["other"]["most_probable_label"] == pytest.approx(1.0)
+    assert script.on_repeated_images(runs, list(runs), {}, 50, 1, root=root) == {}
+    write_profile_run(root / "open", profile_frame(repeats=2), finished=False)
+    write_profile_run(root / "later", profile_frame(repeats=5))
+    write_manifest(root / "later", precision="4bit")
+    assert list(corpus.repeated_runs(root)) == ["repeated_requests/later"]
+    both = script.against_repeats(runs, list(runs), 50, 1, kept=3, root=root)
+    assert list(both) == ["same", "other"]
+    assert both["other"]["repeated"] == "repeated_requests/later"
+    assert both["other"]["n_repeats"] == 30 * 24 * 3
+    assert script.on_repeated_images(runs, list(runs), both, 50, 1, root=root) == {}
     ratings = profile_ratings()
     result = script.analyse_run(runs["same"], ratings, 50, 1)
     check = result["scored_against_generated"]
@@ -1373,6 +1419,18 @@ def test_the_per_image_script_sets_a_run_beside_the_corpus_that_repeats_its_requ
     assert f"| same | {entry['same_most_frequent_label']:.1%} | 0.0 / " in report
     assert "| Run | Image | Profile | Image × profile | Repeats of one request | Female minus Male |" \
         in report
+    assert "| same | n/a | n/a | n/a |" in report
+    assert "The other runs read through label probabilities" not in report
+    assert "The comparison again with the first" not in report
+    result["first_repeats"] = {"kept": 3, **first}
+    report = script._report({"same": result}, ratings, [])
+    assert "The comparison again with the first 3 repeats of each request only" in report
+    assert "| same | corpus | 720 | 2,160 | 100.00 / " in report
+    assert f"| {first['same_most_frequent_label']:.1%} | n/a / n/a |" in report
+    other = script.analyse_run(runs["other"], ratings, 50, 1)
+    other["on_repeated_images"] = alone["other"]
+    report = script._report({"same": result, "other": other}, ratings, [])
+    assert "| other | corpus | 720 | 100.0% | 0.0% |" in report
 
 
 def test_the_per_image_script_orders_the_runs_as_the_other_analyses_do():

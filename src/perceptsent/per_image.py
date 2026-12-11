@@ -442,7 +442,36 @@ def probabilities_against_repeats(
         source: attribute_contrasts(frame, n_boot, seed).to_dict(orient="records")
         for source, frame in held.items()
     }
+    result["hours"] = {source: timed_hours(frame) for source, frame in held.items()}
     return result
+
+
+def first_repeats(repeated: pd.DataFrame, kept: int) -> pd.DataFrame:
+    return repeated[repeated.groupby(["image_id", "profile"]).cumcount() < kept]
+
+
+def timed_hours(frame: pd.DataFrame) -> float | None:
+    if "seconds" not in frame.columns or frame["seconds"].isna().any():
+        return None
+    return float(frame["seconds"].sum() / 3600)
+
+
+def probabilities_on_images(
+    scored: pd.DataFrame, images, n_boot: int = DEFAULT_BOOT, seed: int = DEFAULT_SEED,
+) -> dict:
+    held = scored[scored["image_id"].isin(set(images))].drop_duplicates(["image_id", "profile"])
+    if held.empty:
+        return {"n_pairs": 0}
+    given = held[_SAMPLED].to_numpy(dtype=float)
+    return {
+        "n_pairs": int(len(held)),
+        "n_images": int(held["image_id"].nunique()),
+        "most_probable_label": float(given.max(axis=1).mean()),
+        "shares": _shares(given),
+        "variance": variance_components(held)["share"],
+        "contrasts": attribute_contrasts(held, n_boot, seed).to_dict(orient="records"),
+        "hours": timed_hours(held),
+    }
 
 
 def one_rater_reference(

@@ -10,10 +10,13 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 from perceptsent.corpus import (
     KNOWN_SETTINGS,
     SCORED_OPENING,
+    SETTING_KEYS,
     discover_runs,
+    elapsed_hours,
     finished_files,
     load_annotations,
     model_order,
+    repeated_runs,
     require_known_runs,
     run_settings,
     run_timing,
@@ -34,6 +37,7 @@ from perceptsent.per_image import (
     attribute_contrasts,
     between_models,
     distance_to_humans,
+    first_repeats,
     human_variance_components,
     kruskal_wallis_personas,
     label_shares,
@@ -41,6 +45,7 @@ from perceptsent.per_image import (
     one_rater_reference,
     persona_shift,
     probabilities_against_repeats,
+    probabilities_on_images,
     repeat_agreement,
     scored_against_generated,
     task_agreement,
@@ -52,6 +57,7 @@ from perceptsent.serving_setup import generated
 from perceptsent.stats import DEFAULT_BOOT, DEFAULT_SEED
 
 OUT_DIR = ROOT / "outputs" / "analysis" / "per_image"
+FIRST_REPEATS = 12
 NO_PERSONA = ("no_persona_no_think", "no_persona_think")
 
 
@@ -150,22 +156,57 @@ def between_runs(runs: dict[str, Path], names: list[str], n_boot: int, seed: int
     return pd.DataFrame(rows)
 
 
-def against_repeats(runs: dict[str, Path], names: list[str], n_boot: int, seed: int) -> dict[str, dict]:
+def repeated_corpora(runs: dict[str, Path], names: list[str],
+                     root: Path | None = None) -> dict[str, tuple[Path, dict]]:
+    corpora = {name: (runs[name], settings) for name, settings in KNOWN_SETTINGS.items()
+               if name in names}
+    for name, run_dir in repeated_runs(root).items():
+        settings = run_settings(run_dir)
+        corpora[name] = (run_dir, {key: settings[key] for key in SETTING_KEYS})
+    return corpora
+
+
+def against_repeats(runs: dict[str, Path], names: list[str], n_boot: int, seed: int,
+                    kept: int | None = None, root: Path | None = None) -> dict[str, dict]:
     compared = {}
-    for repeated, settings in KNOWN_SETTINGS.items():
-        many = profiles_of(runs[repeated]) if repeated in names else None
+    for repeated, (run_dir, settings) in repeated_corpora(runs, names, root).items():
+        many = profiles_of(run_dir)
         if many is None:
             continue
+        if kept is not None:
+            many = first_repeats(many, kept)
         for name in names:
-            if not same_settings(runs[name], settings):
+            if name in compared or not same_settings(runs[name], settings):
                 continue
             single = profiles_of(runs[name])
             if single is None or not has_sampled_probabilities(single):
                 continue
             comparison = probabilities_against_repeats(single, many, n_boot, seed)
             if comparison["n_pairs"]:
+                if comparison["hours"]["repeats"] is None:
+                    comparison["hours"]["repeats"] = elapsed_hours(
+                        finished_files(run_dir)["baseline"],
+                        None if kept is None else set(many["annotation_id"]))
                 compared[name] = {"repeated": repeated, **comparison}
     return compared
+
+
+def on_repeated_images(runs: dict[str, Path], names: list[str], compared: dict[str, dict],
+                       n_boot: int, seed: int, root: Path | None = None) -> dict[str, dict]:
+    alone = {}
+    corpora = repeated_corpora(runs, names, root)
+    for repeated in dict.fromkeys(entry["repeated"] for entry in compared.values()):
+        images = set(profiles_of(corpora[repeated][0])["image_id"])
+        for name in names:
+            if name in compared or name in alone:
+                continue
+            single = profiles_of(runs[name])
+            if single is None or not has_sampled_probabilities(single) or not answers_once(single):
+                continue
+            summary = probabilities_on_images(single, images, n_boot, seed)
+            if summary["n_pairs"]:
+                alone[name] = {"images_of": repeated, **summary}
+    return alone
 
 
 def _bracket(interval, form: str = "+.3f", scale: float = 1.0) -> str:
@@ -357,6 +398,51 @@ def _scored_section(results: dict, scored: list[str]) -> list[str]:
     return lines
 
 
+def _first_repeats_lines(results: dict) -> list[str]:
+    first = [name for name in results if "first_repeats" in results[name]]
+    if not first:
+        return []
+    kept = results[first[0]]["first_repeats"]["kept"]
+    lines = [
+        "",
+        f"The comparison again with the first {kept} repeats of each request only, in the order "
+        "the corpus wrote them, so that every model is read on the same number of repeats: the "
+        "probabilities, then the repeats. The share of the most probable label and the extreme "
+        "labels are in percent, like the shares of the label variance; the hours of the repeats "
+        "are those of the repeats kept.",
+        "",
+        "| Run | Repeated requests | Pairs | Repeats | Most probable label | Extreme labels | Image | "
+        "Profile | Low income minus High income | Modal ratio | Sentiment variance | Same label | "
+        "Hours |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|---|",
+    ]
+    for name in first:
+        entry = results[name]["first_repeats"]
+        top, variance, hours = entry["most_probable_label"], entry["variance"], entry["hours"]
+        extreme = {source: shares[SENTIMENT_ORDER[0]] + shares[SENTIMENT_ORDER[-1]]
+                   for source, shares in entry["shares"].items()}
+        income = {source: next(contrast["estimate"] for contrast in found
+                               if contrast["contrast"] == "Low income minus High income")
+                  for source, found in entry["contrasts"].items()}
+        lines.append(
+            f"| {name} | {entry['repeated']} | {entry['n_pairs']:,} | {entry['n_repeats']:,} | "
+            f"{100 * top['probabilities']:.2f} / {100 * top['repeats']:.2f} "
+            f"({100 * top['difference']:+.2f} {_bracket(top['ci_images'], '+.2f', 100)}) | "
+            f"{100 * extreme['scored']:.2f} / {100 * extreme['repeats']:.2f} | "
+            f"{100 * variance['probabilities']['image']:.2f} / {100 * variance['repeats']['image']:.2f} | "
+            f"{100 * variance['probabilities']['profile']:.2f} / "
+            f"{100 * variance['repeats']['profile']:.2f} | "
+            f"{income['probabilities']:+.3f} / {income['repeats']:+.3f} | "
+            + " | ".join(
+                f"{entry[measure]['probabilities']:.4f} / {entry[measure]['repeats']:.4f} "
+                f"({entry[measure]['difference']:+.4f} {_bracket(entry[measure]['ci_images'], '+.4f')})"
+                for measure in ("modal_ratio", "sentiment_variance"))
+            + f" | {entry['same_most_frequent_label']:.1%} | "
+            f"{_value(hours['probabilities'], '.2f')} / {_value(hours['repeats'], '.1f')} |"
+        )
+    return lines
+
+
 def _repeats_section(results: dict) -> list[str]:
     compared = [name for name in results if "repeated_requests" in results[name]]
     if not compared:
@@ -425,6 +511,50 @@ def _repeats_section(results: dict) -> list[str]:
         cells += [f"{estimates['probabilities'][contrast]:+.3f} / {estimates['repeats'][contrast]:+.3f}"
                   for contrast in contrasts]
         lines.append("| " + " | ".join(cells) + " |")
+    lines += [
+        "",
+        "The hours of each on those pairs: the single requests with the pass that scores the "
+        "labels, and the repeats. Hours are summed over the requests where a run times them; "
+        "a corpus that does not is given the time between its first and its last record, "
+        "pauses left out.",
+        "",
+        "| Run | Single requests | Repeats | Repeats over single requests |",
+        "|---|---|---|---|",
+    ]
+    for name in compared:
+        hours = results[name]["repeated_requests"]["hours"]
+        timed = hours["probabilities"] is not None and hours["repeats"] is not None
+        lines.append(
+            f"| {name} | {_value(hours['probabilities'], '.2f')} | {_value(hours['repeats'], '.1f')} | "
+            + (f"{hours['repeats'] / hours['probabilities']:.0f} |" if timed else "n/a |")
+        )
+    lines += _first_repeats_lines(results)
+    alone = [name for name in results if "on_repeated_images" in results[name]]
+    if not alone:
+        return lines
+    lines += [
+        "",
+        "The other runs read through label probabilities have no repeated requests. Their "
+        "single requests on the images of that corpus: the mean probability of the most "
+        "probable label, the share of extreme labels, the shares of the label variance and "
+        "the hours.",
+        "",
+        "| Run | Images of | Pairs | Most probable label | Extreme labels | Image | Profile | "
+        "Low income minus High income | Hours |",
+        "|---|---|---|---|---|---|---|---|---|",
+    ]
+    for name in alone:
+        entry = results[name]["on_repeated_images"]
+        shares, variance = entry["shares"], entry["variance"]
+        income = next(contrast["estimate"] for contrast in entry["contrasts"]
+                      if contrast["contrast"] == "Low income minus High income")
+        lines.append(
+            f"| {name} | {entry['images_of']} | {entry['n_pairs']:,} | "
+            f"{entry['most_probable_label']:.1%} | "
+            f"{shares[SENTIMENT_ORDER[0]] + shares[SENTIMENT_ORDER[-1]]:.1%} | "
+            f"{100 * variance['image']:.2f} | {100 * variance['profile']:.2f} | {income:+.3f} | "
+            f"{_value(entry['hours'], '.2f')} |"
+        )
     return lines
 
 
@@ -609,6 +739,9 @@ def main() -> None:
     parser.add_argument("--n-boot", type=int, default=DEFAULT_BOOT)
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED)
     parser.add_argument("--out-dir", type=Path, default=OUT_DIR)
+    parser.add_argument("--first-repeats", type=int, default=FIRST_REPEATS,
+                        help="Repeats of each request that the second comparison with repeated "
+                             "requests keeps, in the order a corpus wrote them.")
     args = parser.parse_args()
 
     require_known_runs()
@@ -631,8 +764,15 @@ def main() -> None:
     if not results:
         sys.exit("error: no run with persona-profile annotations found")
     results = ordered(results)
-    for name, comparison in against_repeats(runs, list(results), args.n_boot, args.seed).items():
+    compared = against_repeats(runs, list(results), args.n_boot, args.seed)
+    for name, comparison in compared.items():
         results[name]["repeated_requests"] = comparison
+    first = against_repeats(runs, list(results), args.n_boot, args.seed, args.first_repeats)
+    for name, comparison in first.items():
+        results[name]["first_repeats"] = {"kept": args.first_repeats, **comparison}
+    alone = on_repeated_images(runs, list(results), compared, args.n_boot, args.seed)
+    for name, summary in alone.items():
+        results[name]["on_repeated_images"] = summary
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
     (args.out_dir / "summary.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")

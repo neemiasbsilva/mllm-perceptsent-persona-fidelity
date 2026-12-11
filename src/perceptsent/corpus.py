@@ -30,7 +30,10 @@ KNOWN_SETTINGS = {
         "temperature": 0.1, "prompt_variant": "published", "think": False,
     },
 }
+SETTING_KEYS = ("model", "backend", "precision", "temperature", "prompt_variant", "think")
+REPEATED = OUTPUTS / "repeated_requests"
 SCORED_OPENING = '{"sentiment": "'
+PAUSE_SECONDS = 600
 
 MODELS = (
     "Qwen/Qwen3-VL-8B-Instruct",
@@ -126,6 +129,25 @@ def run_timing(frame: pd.DataFrame) -> dict | None:
     }
 
 
+def elapsed_hours(path: Path | str, kept: set[str] | None = None) -> float | None:
+    written = []
+    with open(path, encoding="utf-8") as fh:
+        for line in fh:
+            if line.strip():
+                record = json.loads(line)
+                if record.get("timestamp_utc"):
+                    written.append((record["timestamp_utc"], record.get("annotation_id")))
+    if len(written) < 2:
+        return None
+    written.sort(key=lambda record: record[0])
+    gaps = pd.to_datetime(pd.Series([stamp for stamp, _ in written])).diff().dt.total_seconds()
+    usual = float(gaps.median())
+    gaps = gaps.where(gaps <= PAUSE_SECONDS, usual)
+    if kept is not None:
+        gaps = gaps[[identifier in kept for _, identifier in written]]
+    return float(gaps.sum() / 3600)
+
+
 def run_files(run_dir: Path | str) -> dict[str, Path]:
     base = Path(run_dir)
     return {name: base / file for name, file in FILES.items() if (base / file).exists()}
@@ -151,6 +173,14 @@ def require_known_runs(known: dict[str, Path] | None = None) -> None:
             f"the corpora of the earlier papers are missing ({', '.join(missing)}); "
             f"they live in the Hugging Face dataset: {PULL_HINT}"
         )
+
+
+def repeated_runs(root: Path | str | None = None) -> dict[str, Path]:
+    base = Path(root) if root else REPEATED
+    if not base.exists():
+        return {}
+    return {f"{base.name}/{child.name}": child for child in sorted(base.iterdir())
+            if child.is_dir() and run_settings(child) and "baseline" in finished_files(child)}
 
 
 def discover_runs(root: Path | str | None = None) -> dict[str, Path]:
