@@ -26,6 +26,19 @@ def load_profiles(dist_csv: Path) -> list[dict]:
     ]
 
 
+def repeated_profiles(profiles: list[dict], repeats: int) -> list[dict]:
+    return [
+        {**profile, "persona_id": f"{position:02d}r{repeat:03d}-{profile['profile_id']}",
+         "repeat": repeat}
+        for position, profile in enumerate(profiles)
+        for repeat in range(repeats)
+    ]
+
+
+def distinct_in_annotation_ids(personas: list[dict]) -> bool:
+    return len({persona["persona_id"][:8] for persona in personas}) == len(personas)
+
+
 def nationality_personas(counterpart: str) -> list[dict]:
     return [
         {"persona_id": "nat-br", "nationality": "Brazilian", "group": "BR"},
@@ -48,14 +61,25 @@ def main() -> None:
     parser.add_argument("--out-dir", type=Path, default=OUT_DIR)
     parser.add_argument("--counterpart", type=str, default="American",
                         help="Nationality of the persona compared with non-BR annotators.")
+    parser.add_argument("--repeats", type=int, default=None,
+                        help="Also write profiles_24_repeated_<N>.jsonl: every profile N times, "
+                             "each under a persona ID of its own, for runs that repeat a request.")
     args = parser.parse_args()
 
     profiles = load_profiles(args.dist_csv)
-    prefixes = {p["persona_id"][:8] for p in profiles}
-    if len(prefixes) != len(profiles):
+    if not distinct_in_annotation_ids(profiles):
         sys.exit("error: two profile IDs share their first 8 characters")
 
     _write_jsonl(profiles, args.out_dir / "profiles_24.jsonl")
+    if args.repeats is not None:
+        if not 2 <= args.repeats <= 1000:
+            sys.exit("error: --repeats takes 2 to 1000")
+        repeated = repeated_profiles(profiles, args.repeats)
+        if not distinct_in_annotation_ids(repeated):
+            sys.exit("error: two repeated persona IDs share their first 8 characters")
+        repeated_path = args.out_dir / f"profiles_24_repeated_{args.repeats}.jsonl"
+        _write_jsonl(repeated, repeated_path)
+        print(f"Wrote {len(repeated)} personas, every profile {args.repeats} times -> {repeated_path}")
     nationalities = nationality_personas(args.counterpart)
     _write_jsonl(nationalities, args.out_dir / "nationality.jsonl")
 

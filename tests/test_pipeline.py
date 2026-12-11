@@ -1,5 +1,8 @@
 import asyncio
+import importlib.util
 import json
+from collections import Counter
+from pathlib import Path
 
 import pytest
 
@@ -8,7 +11,16 @@ from annotator.config import AnnotatorSettings
 from annotator.manifest import MANIFEST_NAME, RunManifestError, load_manifest
 from annotator.state import SENTIMENT_LABELS
 
+ROOT = Path(__file__).resolve().parent.parent
 PROBS = {label: 0.2 for label in SENTIMENT_LABELS}
+
+
+def load_persona_builder():
+    spec = importlib.util.spec_from_file_location(
+        "build_extension_personas", ROOT / "scripts" / "build_extension_personas.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 class StubGraph:
@@ -251,3 +263,26 @@ def test_nationality_persona_file_is_validated(tmp_path):
                      '{"persona_id": "nation-bx", "nationality": "American"}\n')
     with pytest.raises(ValueError, match="first 8"):
         pipeline.load_nationality_personas(clash)
+
+
+def test_a_repeated_persona_file_asks_every_profile_again_under_an_id_of_its_own(workspace):
+    builder = load_persona_builder()
+    profiles = builder.load_profiles(builder.DIST_CSV)
+    repeated = builder.repeated_profiles(profiles, 3)
+    assert len(profiles) == 24 and len(repeated) == 72
+    assert builder.distinct_in_annotation_ids(repeated)
+    assert not builder.distinct_in_annotation_ids(repeated + repeated[:1])
+    personas = workspace["tmp"] / "repeated.jsonl"
+    personas.write_text("".join(json.dumps(persona) + "\n" for persona in repeated))
+
+    cfg = workspace["settings"]("repeated")
+    asyncio.run(pipeline.run_annotation_batch(
+        condition="baseline", cfg=cfg, model="stub/model", backend="hf", think=False,
+        personas_jsonl=personas, image_ids_file=workspace["id_file"],
+        n_personas=len(repeated), order="image",
+    ))
+    records = read_jsonl(cfg.annotations_baseline_jsonl)
+    assert len(records) == len({record["annotation_id"] for record in records}) == 72 * 3
+    asked = Counter(
+        (record["image_id"], tuple(record["raw_demographics"].values())) for record in records)
+    assert len(asked) == 24 * 3 and set(asked.values()) == {3}

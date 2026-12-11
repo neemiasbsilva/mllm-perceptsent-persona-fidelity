@@ -19,7 +19,7 @@ PUSH="${PUSH:-$PUSH_DEFAULT}"
 FIDELITY_IDS="data/image_sets/fidelity.txt"
 PROFILE_IDS="data/image_sets/profiles_${PROFILE_SET}.txt"
 NATIONALITY_PERSONAS="data/personas/nationality.jsonl"
-PROFILE_PERSONAS="data/personas/profiles_24.jsonl"
+PROFILE_PERSONAS="${PROFILE_PERSONAS:-data/personas/profiles_24.jsonl}"
 
 THINK_TAG="nothink"; THINK_ARG="--no-think"
 if [ "$THINK" = "1" ]; then THINK_TAG="think"; THINK_ARG="--think"; fi
@@ -80,12 +80,13 @@ case " $STAGES " in *" fidelity "*)
 
 case " $STAGES " in *" profiles "*)
   echo ""
-  echo "--- Profiles: 24 workshop profiles on set $PROFILE_SET  ->  $OUT_DIR"
+  PROFILE_COUNT="$(grep -c . "$PROFILE_PERSONAS")"
+  echo "--- Profiles: $PROFILE_COUNT personas of $PROFILE_PERSONAS on set $PROFILE_SET  ->  $OUT_DIR"
   uv run python scripts/run_annotation.py \
     --condition baseline \
     --personas-jsonl "$PROFILE_PERSONAS" \
     --image-ids-file "$PROFILE_IDS" \
-    --n-personas 24 \
+    --n-personas "$PROFILE_COUNT" \
     --order image \
     $THINK_ARG $COMMON_ARGS
   OUTPUTS="$OUTPUTS $OUT_DIR/annotations_baseline.jsonl"
