@@ -356,6 +356,26 @@ The share of the label variance from each source, in percent, and the persona co
 |---|---|---|---|---|---|---|---|---|---|---|
 | gemma-4-E4B-it__bf16__t01__nothink | 93.92 / 93.97 | 0.85 / 0.84 | 4.62 / 4.58 | 0.61 / 0.61 | +0.003 / -0.001 | -0.182 / -0.179 | +0.038 / +0.036 | +0.096 / +0.097 | +0.021 / +0.018 | +0.075 / +0.079 |
 
+The hours of each on those pairs: the single requests with the pass that scores the labels, and the repeats. Hours are summed over the requests where a run times them; a corpus that does not is given the time between its first and its last record, pauses left out.
+
+| Run | Single requests | Repeats | Repeats over single requests |
+|---|---|---|---|
+| gemma-4-E4B-it__bf16__t01__nothink | 0.64 | 28.8 | 45 |
+
+The comparison again with the first 12 repeats of each request only, in the order the corpus wrote them, so that every model is read on the same number of repeats: the probabilities, then the repeats. The share of the most probable label and the extreme labels are in percent, like the shares of the label variance; the hours of the repeats are those of the repeats kept.
+
+| Run | Repeated requests | Pairs | Repeats | Most probable label | Extreme labels | Image | Profile | Low income minus High income | Modal ratio | Sentiment variance | Same label | Hours |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| gemma-4-E4B-it__bf16__t01__nothink | gemma-4-E4B_transformers | 1,200 | 14,400 | 99.05 / 98.90 (+0.15 [-0.03, +0.37]) | 22.25 / 22.28 | 93.92 / 93.99 | 0.85 / 0.83 | -0.182 / -0.179 | 0.9905 / 0.9915 (-0.0010 [-0.0035, +0.0011]) | 0.0074 / 0.0069 (+0.0005 [-0.0010, +0.0020]) | 99.5% | 0.64 / 6.9 |
+
+The other runs read through label probabilities have no repeated requests. Their single requests on the images of that corpus: the mean probability of the most probable label, the share of extreme labels, the shares of the label variance and the hours.
+
+| Run | Images of | Pairs | Most probable label | Extreme labels | Image | Profile | Low income minus High income | Hours |
+|---|---|---|---|---|---|---|---|---|
+| Qwen3-VL-8B-Instruct__bf16__t01__nothink | gemma-4-E4B_transformers | 1,200 | 99.0% | 42.0% | 95.77 | 0.48 | -0.142 | 0.61 |
+| gemma-4-31B-it__4bit__t01__nothink | gemma-4-E4B_transformers | 1,200 | 99.4% | 62.0% | 85.80 | 0.73 | -0.175 | 1.93 |
+| Qwen3_8-27B__4bit__t01__nothink | gemma-4-E4B_transformers | 1,200 | 97.2% | 31.4% | 96.66 | 0.19 | -0.062 | 2.03 |
+
 ## Two runs on the same requests
 
 For every pair of runs with one answer per profile and image, on the images that both answered under every profile: the share of the answers to the same profile and image in which the two runs generate the same label, and the share of the label variance that the profile explains in each run, with the first minus the second in percentage points. Brackets are 95% bootstrap intervals over images.

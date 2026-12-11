@@ -5240,6 +5240,82 @@
           }
         }
       }
+    },
+    "on_repeated_images": {
+      "images_of": "gemma-4-E4B_transformers",
+      "n_pairs": 1200,
+      "n_images": 50,
+      "most_probable_label": 0.9904166666666666,
+      "shares": {
+        "Negative": 0.225,
+        "SlightlyNegative": 0.375,
+        "Neutral": 0.0008333333333333334,
+        "SlightlyPositive": 0.20375,
+        "Positive": 0.19541666666666666
+      },
+      "variance": {
+        "image": 0.9576890106495963,
+        "profile": 0.00484553047850233,
+        "interaction": 0.03472835983036582,
+        "within_cell": 0.002737099041535557
+      },
+      "contrasts": [
+        {
+          "attribute": "gender",
+          "contrast": "Female minus Male",
+          "estimate": -0.0175,
+          "lo": -0.03916666666666666,
+          "hi": 0.0024999999999999957,
+          "n_images": 50,
+          "share_of_images_positive": 0.08
+        },
+        {
+          "attribute": "economic_status",
+          "contrast": "Low income minus High income",
+          "estimate": -0.1425,
+          "lo": -0.22335416666666666,
+          "hi": -0.07664583333333344,
+          "n_images": 50,
+          "share_of_images_positive": 0.0
+        },
+        {
+          "attribute": "political_spectrum",
+          "contrast": "Progressive minus Conservative",
+          "estimate": 0.12583333333333332,
+          "lo": 0.045,
+          "hi": 0.22583333333333333,
+          "n_images": 50,
+          "share_of_images_positive": 0.3
+        },
+        {
+          "attribute": "personality",
+          "contrast": "Empathetic minus Analytical",
+          "estimate": 0.05625,
+          "lo": 0.0275,
+          "hi": 0.0875,
+          "n_images": 50,
+          "share_of_images_positive": 0.28
+        },
+        {
+          "attribute": "personality",
+          "contrast": "Pragmatic minus Analytical",
+          "estimate": 0.01375,
+          "lo": -0.005031249999999945,
+          "hi": 0.03253124999999983,
+          "n_images": 50,
+          "share_of_images_positive": 0.16
+        },
+        {
+          "attribute": "personality",
+          "contrast": "Empathetic minus Pragmatic",
+          "estimate": 0.0425,
+          "lo": 0.01625,
+          "hi": 0.0725,
+          "n_images": 50,
+          "share_of_images_positive": 0.24
+        }
+      ],
+      "hours": 0.6141841666666666
     }
   },
   "gemma-4-E4B-it__bf16__t01__nothink": {
@@ -7008,6 +7084,203 @@
             "share_of_images_positive": 0.34
           }
         ]
+      },
+      "hours": {
+        "probabilities": 0.6433122222222222,
+        "repeats": 28.837222222222223
+      }
+    },
+    "first_repeats": {
+      "kept": 12,
+      "repeated": "gemma-4-E4B_transformers",
+      "n_pairs": 1200,
+      "n_images": 50,
+      "n_repeats": 14400,
+      "same_most_frequent_label": 0.995,
+      "shares": {
+        "scored": {
+          "Negative": 0.15924954223580196,
+          "SlightlyNegative": 0.20591856464188765,
+          "Neutral": 0.3951183063253964,
+          "SlightlyPositive": 0.17644753059199678,
+          "Positive": 0.0632660562049172
+        },
+        "repeats": {
+          "Negative": 0.15958333333333333,
+          "SlightlyNegative": 0.20548611111111112,
+          "Neutral": 0.3972916666666667,
+          "SlightlyPositive": 0.17437499999999995,
+          "Positive": 0.06326388888888888
+        }
+      },
+      "largest_share_difference": 0.002173360341270303,
+      "modal_ratio": {
+        "probabilities": 0.990497731029137,
+        "repeats": 0.9914583333333333,
+        "difference": -0.0009606023041963608,
+        "ci_images": [
+          -0.0034828715554393935,
+          0.0010993038219586347
+        ]
+      },
+      "sentiment_variance": {
+        "probabilities": 0.007434547476877074,
+        "repeats": 0.00691919191919192,
+        "difference": 0.0005153555576851546,
+        "ci_images": [
+          -0.0009600077220149915,
+          0.0019787502541947395
+        ]
+      },
+      "repeat_agreement": {
+        "probabilities": 0.9864345771716004,
+        "repeats": 0.9865782828282829,
+        "difference": -0.00014370565668239354,
+        "ci_images": [
+          -0.0026277490293183303,
+          0.0025289362833286863
+        ]
+      },
+      "most_probable_label": {
+        "probabilities": 0.990497731029137,
+        "repeats": 0.9889583333333334,
+        "difference": 0.001539397695803637,
+        "ci_images": [
+          -0.0003426877132374289,
+          0.003715438101541061
+        ]
+      },
+      "variance": {
+        "probabilities": {
+          "image": 0.9392387223064853,
+          "profile": 0.008533561563487214,
+          "interaction": 0.046150729231762055,
+          "within_cell": 0.0060769868982653635
+        },
+        "repeats": {
+          "image": 0.9399475050492228,
+          "profile": 0.008319222173838398,
+          "interaction": 0.046539475175914106,
+          "within_cell": 0.0051937976010246936
+        }
+      },
+      "contrasts": {
+        "probabilities": [
+          {
+            "attribute": "gender",
+            "contrast": "Female minus Male",
+            "estimate": 0.002781122571731529,
+            "lo": -0.010813211062532154,
+            "hi": 0.016637552410136255,
+            "n_images": 50,
+            "share_of_images_positive": 0.24
+          },
+          {
+            "attribute": "economic_status",
+            "contrast": "Low income minus High income",
+            "estimate": -0.1818567897011492,
+            "lo": -0.2695570934243231,
+            "hi": -0.1039552692545171,
+            "n_images": 50,
+            "share_of_images_positive": 0.0
+          },
+          {
+            "attribute": "political_spectrum",
+            "contrast": "Progressive minus Conservative",
+            "estimate": 0.03754259949238688,
+            "lo": -0.0003312161175135664,
+            "hi": 0.07496789035495893,
+            "n_images": 50,
+            "share_of_images_positive": 0.3
+          },
+          {
+            "attribute": "personality",
+            "contrast": "Empathetic minus Analytical",
+            "estimate": 0.09611350070632016,
+            "lo": 0.04731937490837267,
+            "hi": 0.1539458252925465,
+            "n_images": 50,
+            "share_of_images_positive": 0.36
+          },
+          {
+            "attribute": "personality",
+            "contrast": "Pragmatic minus Analytical",
+            "estimate": 0.02092385527324222,
+            "lo": 0.007208406823954328,
+            "hi": 0.0362975505106377,
+            "n_images": 50,
+            "share_of_images_positive": 0.26
+          },
+          {
+            "attribute": "personality",
+            "contrast": "Empathetic minus Pragmatic",
+            "estimate": 0.07518964543307792,
+            "lo": 0.02761847820657945,
+            "hi": 0.12785700279128157,
+            "n_images": 50,
+            "share_of_images_positive": 0.32
+          }
+        ],
+        "repeats": [
+          {
+            "attribute": "gender",
+            "contrast": "Female minus Male",
+            "estimate": 0.0002777777777777801,
+            "lo": -0.013888888888888874,
+            "hi": 0.014170138888888874,
+            "n_images": 50,
+            "share_of_images_positive": 0.2
+          },
+          {
+            "attribute": "economic_status",
+            "contrast": "Low income minus High income",
+            "estimate": -0.17861111111111108,
+            "lo": -0.26569791666666664,
+            "hi": -0.10192361111111121,
+            "n_images": 50,
+            "share_of_images_positive": 0.0
+          },
+          {
+            "attribute": "political_spectrum",
+            "contrast": "Progressive minus Conservative",
+            "estimate": 0.037222222222222226,
+            "lo": -0.001944444444444428,
+            "hi": 0.07597916666666664,
+            "n_images": 50,
+            "share_of_images_positive": 0.3
+          },
+          {
+            "attribute": "personality",
+            "contrast": "Empathetic minus Analytical",
+            "estimate": 0.095625,
+            "lo": 0.04729166666666667,
+            "hi": 0.15146354166666665,
+            "n_images": 50,
+            "share_of_images_positive": 0.34
+          },
+          {
+            "attribute": "personality",
+            "contrast": "Pragmatic minus Analytical",
+            "estimate": 0.019374999999999996,
+            "lo": 0.007291666666666664,
+            "hi": 0.03354166666666666,
+            "n_images": 50,
+            "share_of_images_positive": 0.22
+          },
+          {
+            "attribute": "personality",
+            "contrast": "Empathetic minus Pragmatic",
+            "estimate": 0.07625000000000001,
+            "lo": 0.029791666666666675,
+            "hi": 0.12750520833333331,
+            "n_images": 50,
+            "share_of_images_positive": 0.32
+          }
+        ]
+      },
+      "hours": {
+        "probabilities": 0.6433122222222222,
+        "repeats": 6.929444444444444
       }
     }
   },
@@ -8590,6 +8863,82 @@
           }
         }
       }
+    },
+    "on_repeated_images": {
+      "images_of": "gemma-4-E4B_transformers",
+      "n_pairs": 1200,
+      "n_images": 50,
+      "most_probable_label": 0.9937402367064044,
+      "shares": {
+        "Negative": 0.2965225210022132,
+        "SlightlyNegative": 0.15105434753382407,
+        "Neutral": 0.16564774988431225,
+        "SlightlyPositive": 0.0633156179575985,
+        "Positive": 0.3234597636220519
+      },
+      "variance": {
+        "image": 0.8579822878875594,
+        "profile": 0.007321768804687607,
+        "interaction": 0.13224430168369558,
+        "within_cell": 0.002451641624057396
+      },
+      "contrasts": [
+        {
+          "attribute": "gender",
+          "contrast": "Female minus Male",
+          "estimate": -0.0728558741808822,
+          "lo": -0.10305733363147355,
+          "hi": -0.044035889500288444,
+          "n_images": 50,
+          "share_of_images_positive": 0.06
+        },
+        {
+          "attribute": "economic_status",
+          "contrast": "Low income minus High income",
+          "estimate": -0.17547745915245114,
+          "lo": -0.28836286843384,
+          "hi": -0.08077473743925827,
+          "n_images": 50,
+          "share_of_images_positive": 0.12
+        },
+        {
+          "attribute": "political_spectrum",
+          "contrast": "Progressive minus Conservative",
+          "estimate": -0.1051537370720746,
+          "lo": -0.34602395671286984,
+          "hi": 0.153869903370484,
+          "n_images": 50,
+          "share_of_images_positive": 0.16
+        },
+        {
+          "attribute": "personality",
+          "contrast": "Empathetic minus Analytical",
+          "estimate": 0.1266882721404838,
+          "lo": 0.0546403521080144,
+          "hi": 0.20928321340082282,
+          "n_images": 50,
+          "share_of_images_positive": 0.36
+        },
+        {
+          "attribute": "personality",
+          "contrast": "Pragmatic minus Analytical",
+          "estimate": 0.09622562809565899,
+          "lo": 0.052772221454910784,
+          "hi": 0.15229641306685343,
+          "n_images": 50,
+          "share_of_images_positive": 0.42
+        },
+        {
+          "attribute": "personality",
+          "contrast": "Empathetic minus Pragmatic",
+          "estimate": 0.030462644044824835,
+          "lo": -0.03635940008825151,
+          "hi": 0.10260369274931322,
+          "n_images": 50,
+          "share_of_images_positive": 0.24
+        }
+      ],
+      "hours": 1.930395
     }
   },
   "Qwen3_8-27B__4bit__t01__nothink": {
@@ -10171,6 +10520,82 @@
           }
         }
       }
+    },
+    "on_repeated_images": {
+      "images_of": "gemma-4-E4B_transformers",
+      "n_pairs": 1200,
+      "n_images": 50,
+      "most_probable_label": 0.9715887394356529,
+      "shares": {
+        "Negative": 0.28531413067275535,
+        "SlightlyNegative": 0.1577031269387814,
+        "Neutral": 0.3439215347749083,
+        "SlightlyPositive": 0.18454056917861975,
+        "Positive": 0.028520638434935228
+      },
+      "variance": {
+        "image": 0.9665963884980279,
+        "profile": 0.0018934001766105144,
+        "interaction": 0.017404789925960513,
+        "within_cell": 0.014105421399401142
+      },
+      "contrasts": [
+        {
+          "attribute": "gender",
+          "contrast": "Female minus Male",
+          "estimate": -0.0048342488617293886,
+          "lo": -0.02308529204305927,
+          "hi": 0.012255338953801239,
+          "n_images": 50,
+          "share_of_images_positive": 0.2
+        },
+        {
+          "attribute": "economic_status",
+          "contrast": "Low income minus High income",
+          "estimate": -0.062164607625376435,
+          "lo": -0.1030557619421165,
+          "hi": -0.029729936130214518,
+          "n_images": 50,
+          "share_of_images_positive": 0.02
+        },
+        {
+          "attribute": "political_spectrum",
+          "contrast": "Progressive minus Conservative",
+          "estimate": 0.04945400277650616,
+          "lo": 0.02073747377179176,
+          "hi": 0.08152383200199467,
+          "n_images": 50,
+          "share_of_images_positive": 0.42
+        },
+        {
+          "attribute": "personality",
+          "contrast": "Empathetic minus Analytical",
+          "estimate": 0.06570543560510723,
+          "lo": 0.023156679402894183,
+          "hi": 0.11496503374221574,
+          "n_images": 50,
+          "share_of_images_positive": 0.36
+        },
+        {
+          "attribute": "personality",
+          "contrast": "Pragmatic minus Analytical",
+          "estimate": 0.012683810285954406,
+          "lo": -0.0022332870628589538,
+          "hi": 0.027265843547614615,
+          "n_images": 50,
+          "share_of_images_positive": 0.26
+        },
+        {
+          "attribute": "personality",
+          "contrast": "Empathetic minus Pragmatic",
+          "estimate": 0.053021625319152825,
+          "lo": 0.005990854828613677,
+          "hi": 0.10465393360373097,
+          "n_images": 50,
+          "share_of_images_positive": 0.3
+        }
+      ],
+      "hours": 2.0283241666666667
     }
   }
 }
