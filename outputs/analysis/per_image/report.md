@@ -351,6 +351,10 @@ A corpus of the earlier papers repeats every request under the settings of one r
 | gemma-4-31B-it__4bit__t01__nothink | repeated_requests/gemma-4-31B-it__4bit__t01__nothink | 1,200 | 14,400 | Sentiment variance | 0.0066 | 0.0063 | +0.0003 [-0.0022, +0.0030] |
 | gemma-4-31B-it__4bit__t01__nothink | repeated_requests/gemma-4-31B-it__4bit__t01__nothink | 1,200 | 14,400 | Two repeats that agree | 0.9919 | 0.9915 | +0.0004 [-0.0022, +0.0033] |
 | gemma-4-31B-it__4bit__t01__nothink | repeated_requests/gemma-4-31B-it__4bit__t01__nothink | 1,200 | 14,400 | Share of the most probable label of the single request | 0.9937 | 0.9913 | +0.0024 [-0.0001, +0.0054] |
+| Qwen3_8-27B__4bit__t01__nothink | repeated_requests/Qwen3_8-27B__4bit__t01__nothink | 1,200 | 14,400 | Modal ratio | 0.9716 | 0.9601 | +0.0114 [+0.0008, +0.0245] |
+| Qwen3_8-27B__4bit__t01__nothink | repeated_requests/Qwen3_8-27B__4bit__t01__nothink | 1,200 | 14,400 | Sentiment variance | 0.0192 | 0.0328 | -0.0136 [-0.0261, -0.0036] |
+| Qwen3_8-27B__4bit__t01__nothink | repeated_requests/Qwen3_8-27B__4bit__t01__nothink | 1,200 | 14,400 | Two repeats that agree | 0.9616 | 0.9396 | +0.0220 [+0.0059, +0.0415] |
+| Qwen3_8-27B__4bit__t01__nothink | repeated_requests/Qwen3_8-27B__4bit__t01__nothink | 1,200 | 14,400 | Share of the most probable label of the single request | 0.9716 | 0.9045 | +0.0671 [+0.0298, +0.1108] |
 
 The most probable label of the single request beside the most frequent label of the repeats, and the share of each label from the probabilities and from the repeats, in percent.
 
@@ -359,6 +363,7 @@ The most probable label of the single request beside the most frequent label of 
 | Qwen3-VL-8B-Instruct__bf16__t01__nothink | 98.6% | 22.5 / 22.4 | 37.5 / 37.6 | 0.1 / 0.1 | 20.4 / 20.3 | 19.5 / 19.6 | 0.11 |
 | gemma-4-E4B-it__bf16__t01__nothink | 99.4% | 15.9 / 16.0 | 20.6 / 20.5 | 39.5 / 39.7 | 17.6 / 17.5 | 6.3 / 6.3 | 0.14 |
 | gemma-4-31B-it__4bit__t01__nothink | 99.5% | 29.7 / 29.8 | 15.1 / 14.8 | 16.6 / 16.7 | 6.3 / 6.3 | 32.3 / 32.4 | 0.33 |
+| Qwen3_8-27B__4bit__t01__nothink | 91.6% | 28.5 / 33.4 | 15.8 / 11.4 | 34.4 / 33.9 | 18.5 / 17.1 | 2.9 / 4.1 | 4.89 |
 
 The share of the label variance from each source, in percent, and the persona contrasts, in scale points, on those pairs: from the probabilities and from the repeats.
 
@@ -367,6 +372,7 @@ The share of the label variance from each source, in percent, and the persona co
 | Qwen3-VL-8B-Instruct__bf16__t01__nothink | 95.77 / 96.05 | 0.48 / 0.44 | 3.47 / 3.29 | 0.27 / 0.21 | -0.018 / -0.025 | -0.142 / -0.145 | +0.126 / +0.128 | +0.056 / +0.052 | +0.014 / +0.016 | +0.043 / +0.036 |
 | gemma-4-E4B-it__bf16__t01__nothink | 93.92 / 93.97 | 0.85 / 0.84 | 4.62 / 4.58 | 0.61 / 0.61 | +0.003 / -0.001 | -0.182 / -0.179 | +0.038 / +0.036 | +0.096 / +0.097 | +0.021 / +0.018 | +0.075 / +0.079 |
 | gemma-4-31B-it__4bit__t01__nothink | 85.80 / 85.72 | 0.73 / 0.72 | 13.22 / 13.34 | 0.25 / 0.21 | -0.073 / -0.077 | -0.175 / -0.174 | -0.105 / -0.103 | +0.127 / +0.122 | +0.096 / +0.088 | +0.030 / +0.034 |
+| Qwen3_8-27B__4bit__t01__nothink | 96.66 / 94.99 | 0.19 / 0.21 | 1.74 / 2.81 | 1.41 / 2.00 | -0.005 / -0.008 | -0.062 / -0.087 | +0.049 / +0.037 | +0.066 / +0.038 | +0.013 / +0.023 | +0.053 / +0.015 |
 
 The hours of each on those pairs: the single requests with the pass that scores the labels, and the repeats. Hours are summed over the requests where a run times them; a corpus that does not is given the time between its first and its last record, pauses left out.
 
@@ -375,6 +381,7 @@ The hours of each on those pairs: the single requests with the pass that scores 
 | Qwen3-VL-8B-Instruct__bf16__t01__nothink | 0.61 | 6.7 | 11 |
 | gemma-4-E4B-it__bf16__t01__nothink | 0.64 | 28.8 | 45 |
 | gemma-4-31B-it__4bit__t01__nothink | 1.93 | 17.3 | 9 |
+| Qwen3_8-27B__4bit__t01__nothink | 2.03 | 19.0 | 9 |
 
 The comparison again with the first 12 repeats of each request only, in the order the corpus wrote them, so that every model is read on the same number of repeats: the probabilities, then the repeats. The share of the most probable label and the extreme labels are in percent, like the shares of the label variance; the hours of the repeats are those of the repeats kept.
 
@@ -383,12 +390,15 @@ The comparison again with the first 12 repeats of each request only, in the orde
 | Qwen3-VL-8B-Instruct__bf16__t01__nothink | repeated_requests/Qwen3-VL-8B-Instruct__bf16__t01__nothink | 1,200 | 14,384 | 99.04 / 98.47 (+0.57 [+0.06, +1.25]) | 42.04 / 41.99 | 95.77 / 95.71 | 0.48 / 0.50 | -0.142 / -0.145 | 0.9904 / 0.9932 (-0.0028 [-0.0069, +0.0009]) | 0.0060 / 0.0056 (+0.0004 [-0.0024, +0.0034]) | 98.6% | 0.61 / 6.2 |
 | gemma-4-E4B-it__bf16__t01__nothink | gemma-4-E4B_transformers | 1,200 | 14,400 | 99.05 / 98.90 (+0.15 [-0.03, +0.37]) | 22.25 / 22.28 | 93.92 / 93.99 | 0.85 / 0.83 | -0.182 / -0.179 | 0.9905 / 0.9915 (-0.0010 [-0.0035, +0.0011]) | 0.0074 / 0.0069 (+0.0005 [-0.0010, +0.0020]) | 99.5% | 0.64 / 6.9 |
 | gemma-4-31B-it__4bit__t01__nothink | repeated_requests/gemma-4-31B-it__4bit__t01__nothink | 1,200 | 14,400 | 99.37 / 99.13 (+0.24 [-0.01, +0.54]) | 62.00 / 62.21 | 85.80 / 85.72 | 0.73 / 0.72 | -0.175 / -0.174 | 0.9937 / 0.9941 (-0.0004 [-0.0025, +0.0019]) | 0.0066 / 0.0063 (+0.0003 [-0.0022, +0.0030]) | 99.5% | 1.93 / 17.3 |
+| Qwen3_8-27B__4bit__t01__nothink | repeated_requests/Qwen3_8-27B__4bit__t01__nothink | 1,200 | 14,400 | 97.16 / 90.45 (+6.71 [+2.98, +11.08]) | 31.38 / 37.51 | 96.66 / 94.99 | 0.19 / 0.21 | -0.062 / -0.087 | 0.9716 / 0.9601 (+0.0114 [+0.0008, +0.0245]) | 0.0192 / 0.0328 (-0.0136 [-0.0261, -0.0036]) | 91.6% | 2.03 / 19.0 |
 
-The other runs read through label probabilities have no repeated requests. Their single requests on the images of that corpus: the mean probability of the most probable label, the share of extreme labels, the shares of the label variance and the hours.
+The probabilities are computed after the opening `{"sentiment": "`. For the repeats kept that begin with it and for those that begin otherwise: their share, how often a repeat carries the most probable label of the single request, how often the probabilities expect it, and the difference in percentage points (expected minus observed), with a 95% bootstrap interval over images.
 
-| Run | Images of | Pairs | Most probable label | Extreme labels | Image | Profile | Low income minus High income | Hours |
+| Run | Scored opening | Observed | Expected | Difference | Other opening | Observed | Expected | Difference |
 |---|---|---|---|---|---|---|---|---|
-| Qwen3_8-27B__4bit__t01__nothink | gemma-4-E4B_transformers | 1,200 | 97.2% | 31.4% | 96.66 | 0.19 | -0.062 | 2.03 |
+| Qwen3-VL-8B-Instruct__bf16__t01__nothink | 100.0% (14,384) | 98.5% | 99.0% | +0.57 [+0.06, +1.25] | 0.0% (0) | n/a | n/a | n/a |
+| gemma-4-31B-it__4bit__t01__nothink | 99.9% (14,387) | 99.1% | 99.4% | +0.24 [-0.01, +0.54] | 0.1% (13) | 100.0% | 100.0% | +0.00 [+0.00, +0.00] |
+| Qwen3_8-27B__4bit__t01__nothink | 35.1% (5,054) | 96.8% | 96.9% | +0.16 [-0.41, +0.78] | 64.9% (9,346) | 87.0% | 97.3% | +10.25 [+4.68, +16.62] |
 
 ## Two runs on the same requests
 
