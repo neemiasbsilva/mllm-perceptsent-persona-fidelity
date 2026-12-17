@@ -443,7 +443,47 @@ def probabilities_against_repeats(
         for source, frame in held.items()
     }
     result["hours"] = {source: timed_hours(frame) for source, frame in held.items()}
+    repeats = held["repeats"]
+    if "scored_opening" in repeats.columns and repeats["scored_opening"].notna().all():
+        result["openings"] = repeats_by_opening(probabilities.loc[pairs], repeats, n_boot, seed)
     return result
+
+
+def repeats_by_opening(
+    given: pd.DataFrame, repeats: pd.DataFrame, n_boot: int = DEFAULT_BOOT,
+    seed: int = DEFAULT_SEED,
+) -> dict:
+    scored = given.to_numpy(dtype=float)
+    most_probable = pd.DataFrame(
+        {"label": scored.argmax(axis=1) - 2, "expected": scored.max(axis=1)}, index=given.index)
+    held = repeats.join(most_probable, on=["image_id", "profile"], how="inner")
+    opening = held["scored_opening"].to_numpy(dtype=bool)
+    expected = held["expected"].to_numpy(dtype=float)
+    observed = (held["score"] == held["label"]).to_numpy(dtype=float)
+    images, image_of = np.unique(held["image_id"].to_numpy(), return_inverse=True)
+    draws = np.random.default_rng(seed).integers(0, len(images), size=(n_boot, len(images)))
+
+    def by_image(values: np.ndarray, rows: np.ndarray) -> np.ndarray:
+        return np.bincount(image_of[rows], weights=values[rows], minlength=len(images))
+
+    def side(rows: np.ndarray) -> dict:
+        counted = {"n_repeats": int(rows.sum()), "share": float(rows.mean())}
+        if not rows.any():
+            return {**counted, "probabilities": None, "repeats": None, "difference": None,
+                    "ci_images": [None, None]}
+        n = by_image(np.ones(len(held)), rows)
+        awaited, seen = by_image(expected, rows), by_image(observed, rows)
+        with np.errstate(invalid="ignore", divide="ignore"):
+            resampled = (awaited[draws] - seen[draws]).sum(axis=1) / n[draws].sum(axis=1)
+        return {
+            **counted,
+            "probabilities": float(awaited.sum() / n.sum()),
+            "repeats": float(seen.sum() / n.sum()),
+            "difference": float((awaited.sum() - seen.sum()) / n.sum()),
+            "ci_images": _interval(resampled),
+        }
+
+    return {"scored": side(opening), "other": side(~opening)}
 
 
 def first_repeats(repeated: pd.DataFrame, kept: int) -> pd.DataFrame:

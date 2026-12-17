@@ -440,6 +440,37 @@ def _first_repeats_lines(results: dict) -> list[str]:
             + f" | {entry['same_most_frequent_label']:.1%} | "
             f"{_value(hours['probabilities'], '.2f')} / {_value(hours['repeats'], '.1f')} |"
         )
+    return lines + _repeat_openings_lines(results)
+
+
+def _repeat_openings_lines(results: dict) -> list[str]:
+    opened = [name for name in results if "openings" in results[name].get("first_repeats", {})]
+    if not opened:
+        return []
+    lines = [
+        "",
+        f"The probabilities are computed after the opening `{SCORED_OPENING}`. For the repeats "
+        "kept that begin with it and for those that begin otherwise: their share, how often a "
+        "repeat carries the most probable label of the single request, how often the "
+        "probabilities expect it, and the difference in percentage points (expected minus "
+        "observed), with a 95% bootstrap interval over images.",
+        "",
+        "| Run | Scored opening | Observed | Expected | Difference | Other opening | Observed | "
+        "Expected | Difference |",
+        "|---|---|---|---|---|---|---|---|---|",
+    ]
+    for name in opened:
+        cells = [name]
+        for side in results[name]["first_repeats"]["openings"].values():
+            cells.append(f"{side['share']:.1%} ({side['n_repeats']:,})")
+            if side["repeats"] is None:
+                cells += ["n/a"] * 3
+                continue
+            cells += [
+                f"{side['repeats']:.1%}", f"{side['probabilities']:.1%}",
+                f"{100 * side['difference']:+.2f} {_bracket(side['ci_images'], '+.2f', 100)}",
+            ]
+        lines.append("| " + " | ".join(cells) + " |")
     return lines
 
 

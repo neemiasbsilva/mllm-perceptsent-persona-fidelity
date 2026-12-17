@@ -566,6 +566,44 @@ def test_label_probabilities_are_set_beside_the_repeats_of_the_same_requests():
     assert per_image.probabilities_on_images(one, ["elsewhere"]) == {"n_pairs": 0}
 
 
+def test_the_repeats_of_a_request_are_read_by_the_opening_of_their_responses():
+    profile = "Female|Low income|Progressive|Analytical"
+    repeated = pd.DataFrame({
+        "image_id": ["a"] * 4 + ["b"] * 4, "profile": [profile] * 8,
+        "score": [0, 0, 0, 2, -2, -2, 2, 2],
+        "scored_opening": [True, True, True, False, True, False, False, False],
+    })
+    single = pd.DataFrame({"image_id": ["a", "b"], "profile": [profile] * 2, "score": [0, -2]})
+    shares = ((0.0, 1.0), (0.0, 0.0), (0.75, 0.0), (0.0, 0.0), (0.25, 0.0))
+    for label, share in zip(SENTIMENT_ORDER, shares):
+        single[f"ps_{label}"] = share
+    compared = per_image.probabilities_against_repeats(single, repeated, n_boot=200)
+    scored, other = compared["openings"]["scored"], compared["openings"]["other"]
+    assert scored["n_repeats"] == 4 and scored["share"] == 0.5
+    assert scored["repeats"] == pytest.approx(1.0)
+    assert scored["probabilities"] == pytest.approx(0.8125)
+    assert scored["difference"] == pytest.approx(-0.1875)
+    assert other["n_repeats"] == 4 and other["share"] == 0.5
+    assert other["repeats"] == pytest.approx(0.25)
+    assert other["probabilities"] == pytest.approx(0.9375)
+    assert other["difference"] == pytest.approx(0.6875)
+    assert -0.25 <= scored["ci_images"][0] <= scored["difference"] <= scored["ci_images"][1] <= 0.0
+    assert 4 / 6 <= other["ci_images"][0] <= other["difference"] <= other["ci_images"][1] <= 0.75
+    one_way = per_image.probabilities_against_repeats(
+        single, repeated.assign(scored_opening=True), n_boot=50)
+    whole = one_way["openings"]["scored"]
+    assert whole["n_repeats"] == one_way["n_repeats"] and whole["share"] == 1.0
+    assert whole["repeats"] == pytest.approx(one_way["most_probable_label"]["repeats"])
+    assert whole["probabilities"] == pytest.approx(one_way["most_probable_label"]["probabilities"])
+    assert one_way["openings"]["other"] == {
+        "n_repeats": 0, "share": 0.0, "probabilities": None, "repeats": None,
+        "difference": None, "ci_images": [None, None]}
+    unread = repeated.assign(scored_opening=[True, None] * 4)
+    assert "openings" not in per_image.probabilities_against_repeats(single, unread, n_boot=50)
+    assert "openings" not in per_image.probabilities_against_repeats(
+        single, repeated.drop(columns="scored_opening"), n_boot=50)
+
+
 def test_one_answer_faces_the_raters_that_a_held_out_rater_faces():
     ratings = pd.DataFrame({"image_id": ["a"] * 5, "score": [0, 0, 0, 0, 2]})
     answers = {"near": make_annotations({"a": 0}), "far": make_annotations({"a": -2}),
@@ -1395,13 +1433,18 @@ def test_the_per_image_script_sets_a_run_beside_the_corpus_that_repeats_its_requ
     assert alone["other"]["most_probable_label"] == pytest.approx(1.0)
     assert script.on_repeated_images(runs, list(runs), {}, 50, 1, root=root) == {}
     write_profile_run(root / "open", profile_frame(repeats=2), finished=False)
-    write_profile_run(root / "later", profile_frame(repeats=5))
+    write_profile_run(root / "later", profile_frame(repeats=5), opening=corpus.SCORED_OPENING)
     write_manifest(root / "later", precision="4bit")
     assert list(corpus.repeated_runs(root)) == ["repeated_requests/later"]
     both = script.against_repeats(runs, list(runs), 50, 1, kept=3, root=root)
     assert list(both) == ["same", "other"]
     assert both["other"]["repeated"] == "repeated_requests/later"
     assert both["other"]["n_repeats"] == 30 * 24 * 3
+    opened = both["other"]["openings"]
+    assert opened["scored"]["n_repeats"] == 30 * 24 * 3 and opened["other"]["n_repeats"] == 0
+    assert opened["scored"]["repeats"] == pytest.approx(
+        both["other"]["most_probable_label"]["repeats"])
+    assert "openings" not in both["same"]
     assert script.on_repeated_images(runs, list(runs), both, 50, 1, root=root) == {}
     ratings = profile_ratings()
     result = script.analyse_run(runs["same"], ratings, 50, 1)
@@ -1431,6 +1474,12 @@ def test_the_per_image_script_sets_a_run_beside_the_corpus_that_repeats_its_requ
     other["on_repeated_images"] = alone["other"]
     report = script._report({"same": result, "other": other}, ratings, [])
     assert "| other | corpus | 720 | 100.0% | 0.0% |" in report
+    assert "For the repeats kept that begin with it" not in report
+    other["first_repeats"] = {"kept": 3, **both["other"]}
+    report = script._report({"same": result, "other": other}, ratings, [])
+    assert "For the repeats kept that begin with it" in report
+    assert f"| other | 100.0% (2,160) | {opened['scored']['repeats']:.1%} | 100.0% | " in report
+    assert "| 0.0% (0) | n/a | n/a | n/a |" in report
 
 
 def test_the_per_image_script_orders_the_runs_as_the_other_analyses_do():
