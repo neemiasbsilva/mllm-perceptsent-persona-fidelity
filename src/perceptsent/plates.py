@@ -49,8 +49,8 @@ GROUP_COLORS = {BR: GREEN, NON_BR: BLUE}
 GROUP_NAMES = {BR: "BR annotators", NON_BR: "Non-BR annotators"}
 RUN_MODELS = {"qwen3-vl-8b_ollama": "Qwen3-VL-8B", "gemma-4-E4B_transformers": "Gemma-4-E4B"}
 RUN_STUDIES = {
-    "qwen3-vl-8b_ollama": "da Silva et al., 2026b",
-    "gemma-4-E4B_transformers": "da Silva et al., 2026c",
+    "qwen3-vl-8b_ollama": "da Silva et al., 2026a",
+    "gemma-4-E4B_transformers": "da Silva et al., 2026b",
 }
 RUN_NAMES = {run: f"{RUN_MODELS[run]} ({study})" for run, study in RUN_STUDIES.items()}
 RUN_COLORS = {"qwen3-vl-8b_ollama": ORANGE, "gemma-4-E4B_transformers": PURPLE}

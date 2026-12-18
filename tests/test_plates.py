@@ -164,7 +164,7 @@ def test_the_serving_setup_plate_leaves_out_the_arms_still_running(tmp_path):
                "human": serving_setup.label_measures(make_ratings(n_images=10), n_boot=50)}
     fig = plates.serving_setup(pd.read_csv(tmp_path / "arms.csv"), summary, tmp_path / "serving")
     labels = [text.get_text() for text in fig.axes[0].texts]
-    assert "Reasoning" in labels and "da Silva et al. (2026b)" in labels
+    assert "Reasoning" in labels and "da Silva et al. (2026a)" in labels
     assert "Temperature 0" not in labels and "Qwen3-VL-8B" in labels
     assert any(text.startswith("80% extreme, 80% with no persona") for text in labels)
     assert drawn(tmp_path / "serving")
@@ -200,7 +200,7 @@ def test_the_contrasts_plate_rules_its_rows_and_greys_the_earlier_corpora(analys
     assert [legend.get_title().get_text() for legend in legends] == ["", ""]
     models, earlier = sorted(legends, key=lambda legend: len(legend.get_texts()), reverse=True)
     assert [text.get_text() for text in earlier.get_texts()] == [
-        "Qwen3-VL-8B (da Silva et al., 2026b)", "Gemma-4-E4B (da Silva et al., 2026c)"]
+        "Qwen3-VL-8B (da Silva et al., 2026a)", "Gemma-4-E4B (da Silva et al., 2026b)"]
     assert all(handle.get_markerfacecolor() == plates.PAPER for handle in earlier.legend_handles)
     names = [text.get_text() for text in models.get_texts()]
     assert names == ["Qwen3-VL-8B, 1,000 urban scenes", "Gemma-4-E4B, 1,000 urban scenes",
@@ -260,8 +260,8 @@ def test_the_label_plate_frames_the_earlier_and_the_new_annotations_under_their_
     assert titles == ["Earlier annotations, 50 urban scenes", "New annotations, 1,000 urban scenes"]
     names = [text for text in ax.texts if text.get_ha() == "right"]
     labels = [text.get_text() for text in sorted(names, key=lambda text: text.get_position()[1])]
-    assert labels == ["Human raters", "Qwen3-VL-8B", "(da Silva et al., 2026b)", "Gemma-4-E4B",
-                      "(da Silva et al., 2026c)", "Human raters", "Qwen3-VL-8B", "Gemma-4-E4B",
+    assert labels == ["Human raters", "Qwen3-VL-8B", "(da Silva et al., 2026a)", "Gemma-4-E4B",
+                      "(da Silva et al., 2026b)", "Human raters", "Qwen3-VL-8B", "Gemma-4-E4B",
                       "Gemma-4-31B", "Qwen3.8-27B"]
     notes = [text.get_text() for text in ax.texts if text.get_text().endswith("extreme")]
     assert len(notes) == 8 and notes[1] == "77% extreme"
@@ -288,7 +288,7 @@ def test_the_one_column_plates_print_their_text_at_the_same_sizes(analyses):
 
     assert size(variance, "Gemma-4-31B") == size(labels, "Gemma-4-31B") == 5.6
     assert {tick.get_fontsize() for tick in contrasts.axes[0].get_yticklabels()} == {5.6}
-    assert size(variance, "(da Silva et al., 2026b)") == size(labels, "(da Silva et al., 2026b)")
+    assert size(variance, "(da Silva et al., 2026a)") == size(labels, "(da Silva et al., 2026a)")
     assert size(variance, "89%") == size(labels, "43%") == 5.0
     legends = [variance.get_legend(), labels.get_legend(),
                *[child for child in contrasts.axes[0].get_children()
@@ -310,8 +310,8 @@ def test_the_variance_plate_prints_the_measures_of_every_run_beside_its_bar(anal
     names = sorted((text for text in ax.texts if text.get_ha() == "right"),
                    key=lambda text: text.get_position()[1])
     assert [text.get_text() for text in names] == [
-        "Human raters", "Qwen3-VL-8B", "(da Silva et al., 2026b)", "Gemma-4-E4B",
-        "(da Silva et al., 2026c)", "Human raters", "Qwen3-VL-8B", "Gemma-4-E4B", "Gemma-4-31B",
+        "Human raters", "Qwen3-VL-8B", "(da Silva et al., 2026a)", "Gemma-4-E4B",
+        "(da Silva et al., 2026b)", "Human raters", "Qwen3-VL-8B", "Gemma-4-E4B", "Gemma-4-31B",
         "Qwen3.8-27B"]
     shown = [text.get_text() for text in ax.texts]
     heads = ("Share of the label variance", "Persona", "ε²", "Modal\nratio",
@@ -344,8 +344,8 @@ def test_new_runs_get_their_own_colours():
     assert plates.run_name("a__bf16__t01__nothink") == "a, bf16, t01, nothink"
     assert plates.run_name("Qwen3_8-27B__4bit__t01__nothink") == "Qwen3.8-27B"
     assert plates.run_name("gemma-4-E4B-it__bf16__t01__nothink", 1000) == "Gemma-4-E4B, 1,000 urban scenes"
-    assert plates.run_name("qwen3-vl-8b_ollama", 50) == "Qwen3-VL-8B (da Silva et al., 2026b)"
-    assert plates.study_name("gemma-4-E4B_transformers") == "da Silva et al. (2026c)"
+    assert plates.run_name("qwen3-vl-8b_ollama", 50) == "Qwen3-VL-8B (da Silva et al., 2026a)"
+    assert plates.study_name("gemma-4-E4B_transformers") == "da Silva et al. (2026b)"
     assert plates.model_name("Qwen/Qwen3.8-27B") == "Qwen3.8-27B"
     assert plates.model_name("someone/New-Model") == "New-Model"
 
