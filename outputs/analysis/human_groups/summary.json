@@ -20,6 +20,7 @@
       0.1041368633600186
     ],
     "n_images": 3270,
+    "images_kept_over_annotators": 0.7602425076452599,
     "groups": {
       "BR": {
         "n_ratings": 8720,
@@ -51,11 +52,6 @@
       }
     },
     "nemd_between_groups": 0.006160805300711201,
-    "heterogeneity": {
-      "variance_of_gap": 0.7377363109283379,
-      "expected_from_rating_noise": 0.7263925745334886,
-      "p_value": 0.25537231384307846
-    },
     "by_stratum": {
       "scene=Indoor": {
         "estimate": -0.056079664570230614,
