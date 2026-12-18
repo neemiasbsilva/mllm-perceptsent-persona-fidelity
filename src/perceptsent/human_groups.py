@@ -39,13 +39,9 @@ def per_image_gap(ratings: pd.DataFrame, values: np.ndarray) -> pd.Series:
     return (means[BR] - means[NON_BR]).dropna()
 
 
-def gap_over_annotators(
-    ratings: pd.DataFrame,
-    values: np.ndarray,
-    n_boot: int = DEFAULT_BOOT,
-    seed: int = DEFAULT_SEED,
-    level: float = 0.95,
-) -> tuple[float, float]:
+def _resample_annotators(
+    ratings: pd.DataFrame, values: np.ndarray, n_boot: int, seed: int
+) -> tuple[np.ndarray, np.ndarray]:
     rng = np.random.default_rng(seed)
     image_code, images = pd.factorize(ratings["image_id"])
     n_images = len(images)
@@ -58,6 +54,7 @@ def gap_over_annotators(
         workers[group] = (mask, codes, len(uniques))
 
     samples = np.empty(n_boot)
+    kept = np.empty(n_boot)
     for b in range(n_boot):
         means = {}
         for group, (mask, codes, n_workers) in workers.items():
@@ -67,8 +64,28 @@ def gap_over_annotators(
             count = np.bincount(image_code[mask], weights=weight, minlength=n_images)
             with np.errstate(invalid="ignore", divide="ignore"):
                 means[group] = np.where(count > 0, total / count, np.nan)
-        samples[b] = np.nanmean(means[BR] - means[NON_BR])
+        gaps = means[BR] - means[NON_BR]
+        samples[b] = np.nanmean(gaps)
+        kept[b] = np.mean(~np.isnan(gaps))
+    return samples, kept
+
+
+def gap_over_annotators(
+    ratings: pd.DataFrame,
+    values: np.ndarray,
+    n_boot: int = DEFAULT_BOOT,
+    seed: int = DEFAULT_SEED,
+    level: float = 0.95,
+) -> tuple[float, float]:
+    samples, _ = _resample_annotators(ratings, values, n_boot, seed)
     return _quantiles(samples, level)
+
+
+def images_kept_over_annotators(
+    ratings: pd.DataFrame, n_boot: int = DEFAULT_BOOT, seed: int = DEFAULT_SEED
+) -> float:
+    _, kept = _resample_annotators(ratings, np.zeros(len(ratings)), n_boot, seed)
+    return float(kept.mean())
 
 
 def gap_summary(
@@ -119,39 +136,12 @@ def label_gaps(
     return out
 
 
-def gap_heterogeneity(
-    ratings: pd.DataFrame, n_perm: int = 2000, seed: int = DEFAULT_SEED
-) -> dict:
-    rng = np.random.default_rng(seed)
-    ordered = ratings.sort_values("image_id")
-    sizes = ordered.groupby("image_id").size()
-    if sizes.nunique() != 1:
-        raise ValueError("every image must have the same number of ratings")
-    width = int(sizes.iloc[0])
-    scores = ordered["score"].to_numpy(dtype=float).reshape(-1, width)
-    is_br = (ordered["group"] == BR).to_numpy().reshape(-1, width)
-    n_br = is_br.sum(axis=1)
-    n_non = width - n_br
-
-    def gaps(matrix: np.ndarray) -> np.ndarray:
-        return (matrix * is_br).sum(axis=1) / n_br - (matrix * ~is_br).sum(axis=1) / n_non
-
-    observed = float(gaps(scores).var(ddof=1))
-    null = np.array(
-        [gaps(rng.permuted(scores, axis=1)).var(ddof=1) for _ in range(n_perm)]
-    )
-    return {
-        "variance_of_gap": observed,
-        "expected_from_rating_noise": float(null.mean()),
-        "p_value": float((np.sum(null >= observed) + 1) / (n_perm + 1)),
-    }
-
-
 def sentiment_analysis(
     ratings: pd.DataFrame, n_boot: int = DEFAULT_BOOT, seed: int = DEFAULT_SEED
 ) -> dict:
     scores = ratings["score"].to_numpy(dtype=float)
     result = gap_summary(ratings, scores, n_boot, seed)
+    result["images_kept_over_annotators"] = images_kept_over_annotators(ratings, n_boot, seed)
 
     distributions = group_label_distributions(ratings)
     label_index = np.arange(N_LABELS) - 2
@@ -167,7 +157,6 @@ def sentiment_analysis(
         for group, dist in distributions.items()
     }
     result["nemd_between_groups"] = nemd(distributions[BR], distributions[NON_BR])
-    result["heterogeneity"] = gap_heterogeneity(ratings, seed=seed)
 
     table = image_table(ratings)
     gaps = per_image_gap(ratings, scores)

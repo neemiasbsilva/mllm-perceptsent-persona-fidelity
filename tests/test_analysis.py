@@ -235,12 +235,32 @@ def test_a_constant_shift_between_groups_is_recovered():
     assert result["ci_images"][0] > 0.5 and result["ci_annotators"][0] > 0.4
 
 
-def test_no_shift_gives_no_gap_and_no_heterogeneity():
+def test_no_shift_gives_no_gap():
     ratings = make_ratings(br_shift=0)
     analysis = human_groups.sentiment_analysis(ratings, n_boot=200)
     assert analysis["gap"] == pytest.approx(0.0)
     assert analysis["nemd_between_groups"] == pytest.approx(0.0)
-    assert analysis["heterogeneity"]["p_value"] > 0.05
+    assert 0.5 < analysis["images_kept_over_annotators"] <= 1.0
+
+
+def test_an_image_whose_raters_of_a_group_are_not_drawn_leaves_the_resample():
+    one_annotator_each = pd.DataFrame({
+        "image_id": ["a", "a", "b", "b"], "group": [BR, NON_BR, BR, NON_BR],
+        "worker_id": ["br", "non", "br", "non"], "score": [0, 1, 1, 0],
+    })
+    assert human_groups.images_kept_over_annotators(one_annotator_each, n_boot=50) == 1.0
+    n = 40
+    one_image_each = pd.DataFrame({
+        "image_id": [f"img{i}" for i in range(n)] * 2,
+        "group": [BR] * n + [NON_BR] * n,
+        "worker_id": [f"br_{i}" for i in range(n)] + ["non"] * n,
+        "score": [0] * (2 * n),
+    })
+    kept = human_groups.images_kept_over_annotators(one_image_each, n_boot=400)
+    assert kept == pytest.approx(1 - (1 - 1 / n) ** n, abs=0.02)
+    lo, hi = human_groups.gap_over_annotators(
+        one_image_each, one_image_each["score"].to_numpy(float), n_boot=50)
+    assert lo == hi == 0.0
 
 
 def test_every_stratum_carries_the_interval_over_annotators():

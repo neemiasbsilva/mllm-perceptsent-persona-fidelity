@@ -27,7 +27,6 @@ def _ci(pair) -> str:
 def _report(summary: dict, tags: dict) -> str:
     s = summary["sentiment"]
     groups = s["groups"]
-    het = s["heterogeneity"]
     lines = [
         "# BR and non-BR annotators on shared images",
         "",
@@ -58,9 +57,9 @@ def _report(summary: dict, tags: dict) -> str:
         f"{_ci(s['ci_images'])} resampling images, {_ci(s['ci_annotators'])} resampling annotators.",
         f"- **Distance between the two label distributions:** nEMD {s['nemd_between_groups']:.3f} "
         "(0 identical, 1 opposite ends).",
-        f"- **Does the gap depend on the image?** Variance of the per-image gap "
-        f"{het['variance_of_gap']:.3f}, against {het['expected_from_rating_noise']:.3f} expected "
-        f"from rating noise alone (p = {het['p_value']:.3f}).",
+        f"- **Images in a resample of annotators:** {s['images_kept_over_annotators']:.0%} on "
+        "average. An image left without ratings from one of the groups does not enter that "
+        "resample, and the gap is averaged over the images that remain.",
         f"- **Images with at least two ratings from each group:** gap "
         f"{summary['sentiment_two_each']['gap']:+.3f}, "
         f"{_ci(summary['sentiment_two_each']['ci_images'])} over images, "
@@ -200,9 +199,7 @@ def main() -> None:
     for group in (BR, NON_BR):
         g = s["groups"][group]
         print(f"  {group:7s} mean {g['mean_score']:+.3f}  extreme {g['extreme']:.1%}  neutral {g['neutral']:.1%}")
-    print(f"  heterogeneity: variance {s['heterogeneity']['variance_of_gap']:.3f} vs "
-          f"{s['heterogeneity']['expected_from_rating_noise']:.3f} from noise, "
-          f"p = {s['heterogeneity']['p_value']:.3f}")
+    print(f"  images in a resample of annotators: {s['images_kept_over_annotators']:.1%}")
     for level, info in summary["tags"].items():
         print(f"Tags [{level}]: {info['n_differ_over_images']} of {info['n_tested']} differ over images, "
               f"{info['n_differ_over_annotators']} over annotators")
