@@ -77,6 +77,52 @@
     ],
     "outcome": "reproduced"
   },
+  "difference_in_differences": {
+    "scored": {
+      "n_images": 3270,
+      "pooled": {
+        "for_br": -0.009132361543307654,
+        "for_non_br": -0.009132361543307654,
+        "difference": 0.0,
+        "ci": [
+          0.0,
+          0.0
+        ],
+        "resamples_at_zero": 1.0
+      },
+      "per_image": {
+        "for_br": -0.0048867874505982584,
+        "for_non_br": -0.005141572887181328,
+        "difference": 0.0002547854365830697,
+        "ci": [
+          -0.0011248242851867117,
+          0.0016660261771609447
+        ]
+      }
+    },
+    "generated": {
+      "n_images": 3270,
+      "pooled": {
+        "for_br": -0.005275229357798228,
+        "for_non_br": -0.005275229357798228,
+        "difference": 0.0,
+        "ci": [
+          0.0,
+          0.0
+        ],
+        "resamples_at_zero": 0.9995
+      },
+      "per_image": {
+        "for_br": -0.005976044852191642,
+        "for_non_br": -0.004141182466870541,
+        "difference": -0.0018348623853211012,
+        "ci": [
+          -0.004396661569826706,
+          0.00047145769622833854
+        ]
+      }
+    }
+  },
   "perception_difference": {
     "n_images": 3270,
     "direction": -0.1081092524816771,

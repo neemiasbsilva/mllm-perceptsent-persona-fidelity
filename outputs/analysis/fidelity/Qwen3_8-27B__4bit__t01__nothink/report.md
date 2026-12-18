@@ -66,6 +66,15 @@ One answer against the other raters of the group on the same image, on the image
 | perceptions | American persona | 0.255 [0.247, 0.263] | 0.298 [0.288, 0.307] |
 | perceptions | no persona | 0.258 [0.250, 0.265] | 0.294 [0.285, 0.302] |
 
+The images: 2,790 with at least two ratings from BR annotators and 2,660 with at least two from non-BR annotators. From one generated label per answer in place of the label probabilities, the sentiment rows read:
+
+| Condition | BR annotators | Non-BR annotators |
+|---|---|---|
+| one rater | 0.797 | 0.785 |
+| Brazilian persona | 0.815 | 0.804 |
+| American persona | 0.819 | 0.808 |
+| no persona | 0.812 | 0.800 |
+
 ## Is a persona closer to its own group?
 
 Closeness of the persona to its own group minus the closeness of another condition to that group, resampling the same images for both. `pooled` is the closeness of the tables above, `per_image` the one of the last table.
@@ -92,6 +101,17 @@ Closeness of the persona to its own group minus the closeness of another conditi
 | perceptions | per_image | non-BR | American persona | one rater | +0.030 [+0.019, +0.041] |
 | perceptions | per_image | non-BR | American persona | Brazilian persona | +0.003 [-0.002, +0.007] |
 | perceptions | per_image | non-BR | American persona | no persona | +0.004 [-0.001, +0.010] |
+
+## Is the advantage of one persona specific to a group?
+
+Closeness of the Brazilian persona minus that of the American persona, for BR and for non-BR annotators, and the first minus the second (a difference in differences), resampling the same images for the four terms. `pooled` takes the closeness of the label distributions over all images; `per_image` compares, within each image, the labels of the model with the ratings of each group, and averages over images. A positive difference means that the first persona gains more for BR annotators than for non-BR annotators. The last column is the share of resamples in which the pooled difference is exactly zero, as it is whenever both personas lie on the same side of both groups at every point of the scale.
+
+| Labels from | Level | For BR annotators | For non-BR annotators | Difference in differences | Resamples at zero |
+|---|---|---|---|---|---|
+| label probabilities | pooled | -0.0091 | -0.0091 | +0.0000 [+0.0000, +0.0000] | 100.0% |
+| label probabilities | per_image | -0.0049 | -0.0051 | +0.0003 [-0.0011, +0.0017] |  |
+| generated labels | pooled | -0.0053 | -0.0053 | +0.0000 [+0.0000, +0.0000] | 100.0% |
+| generated labels | per_image | -0.0060 | -0.0041 | -0.0018 [-0.0044, +0.0005] |  |
 
 ## Population fidelity
 

@@ -32,26 +32,26 @@ Sentiment: one minus nEMD between the label distributions of a condition and of 
 
 ## Closeness image by image, beside one rater
 
-One answer against the other raters of the group on the same image, on the images with at least two ratings from that group. `one rater` is one annotator of the group against the others.
+One answer against the other raters of the group on the same image, on the images with at least two ratings from that group. `one rater` is one annotator of the group against the others. The last three columns give the sentiment from one generated label per answer in place of the label probabilities, and the number of images.
 
-| Model | Condition | Sentiment, BR | Sentiment, non-BR | Perceptions, BR | Perceptions, non-BR |
-|---|---|---|---|---|---|
-| Qwen/Qwen3-VL-8B-Instruct | one rater | 0.797 [0.790, 0.803] | 0.785 [0.778, 0.792] | 0.257 [0.248, 0.266] | 0.268 [0.257, 0.279] |
-| Qwen/Qwen3-VL-8B-Instruct | BR persona | 0.800 [0.794, 0.805] | 0.791 [0.785, 0.797] | 0.221 [0.213, 0.229] | 0.245 [0.236, 0.253] |
-| Qwen/Qwen3-VL-8B-Instruct | counterpart | 0.800 [0.795, 0.806] | 0.791 [0.784, 0.797] | 0.220 [0.212, 0.228] | 0.245 [0.237, 0.253] |
-| Qwen/Qwen3-VL-8B-Instruct | no persona | 0.807 [0.802, 0.813] | 0.796 [0.790, 0.803] | 0.224 [0.217, 0.232] | 0.246 [0.237, 0.254] |
-| google/gemma-4-E4B-it | one rater | 0.797 [0.791, 0.803] | 0.785 [0.778, 0.793] | 0.258 [0.249, 0.267] | 0.268 [0.257, 0.278] |
-| google/gemma-4-E4B-it | BR persona | 0.804 [0.799, 0.810] | 0.798 [0.792, 0.803] | 0.236 [0.228, 0.243] | 0.264 [0.256, 0.272] |
-| google/gemma-4-E4B-it | counterpart | 0.804 [0.799, 0.809] | 0.797 [0.792, 0.803] | 0.234 [0.227, 0.242] | 0.263 [0.255, 0.272] |
-| google/gemma-4-E4B-it | no persona | 0.800 [0.795, 0.805] | 0.792 [0.787, 0.798] | 0.234 [0.227, 0.242] | 0.268 [0.259, 0.276] |
-| google/gemma-4-31B-it | one rater | 0.797 [0.791, 0.803] | 0.785 [0.778, 0.792] | 0.258 [0.248, 0.267] | 0.268 [0.257, 0.279] |
-| google/gemma-4-31B-it | BR persona | 0.792 [0.785, 0.798] | 0.791 [0.784, 0.798] | 0.266 [0.258, 0.274] | 0.303 [0.294, 0.312] |
-| google/gemma-4-31B-it | counterpart | 0.795 [0.788, 0.801] | 0.795 [0.788, 0.801] | 0.264 [0.256, 0.272] | 0.305 [0.296, 0.314] |
-| google/gemma-4-31B-it | no persona | 0.807 [0.802, 0.813] | 0.805 [0.799, 0.811] | 0.266 [0.258, 0.274] | 0.310 [0.301, 0.319] |
-| Qwen/Qwen3.8-27B | one rater | 0.797 [0.791, 0.803] | 0.785 [0.778, 0.792] | 0.258 [0.248, 0.267] | 0.268 [0.257, 0.279] |
-| Qwen/Qwen3.8-27B | BR persona | 0.819 [0.815, 0.824] | 0.806 [0.801, 0.811] | 0.256 [0.248, 0.263] | 0.295 [0.286, 0.304] |
-| Qwen/Qwen3.8-27B | counterpart | 0.824 [0.819, 0.828] | 0.811 [0.806, 0.817] | 0.255 [0.247, 0.263] | 0.298 [0.288, 0.307] |
-| Qwen/Qwen3.8-27B | no persona | 0.816 [0.812, 0.821] | 0.803 [0.798, 0.808] | 0.258 [0.250, 0.265] | 0.294 [0.285, 0.302] |
+| Model | Condition | Sentiment, BR | Sentiment, non-BR | Perceptions, BR | Perceptions, non-BR | Generated labels, BR | Generated labels, non-BR | Images, BR and non-BR |
+|---|---|---|---|---|---|---|---|---|
+| Qwen/Qwen3-VL-8B-Instruct | one rater | 0.797 [0.790, 0.803] | 0.785 [0.778, 0.792] | 0.257 [0.248, 0.266] | 0.268 [0.257, 0.279] | 0.797 | 0.785 | 2,779 and 2,647 |
+| Qwen/Qwen3-VL-8B-Instruct | BR persona | 0.800 [0.794, 0.805] | 0.791 [0.785, 0.797] | 0.221 [0.213, 0.229] | 0.245 [0.236, 0.253] | 0.800 | 0.791 | 2,779 and 2,647 |
+| Qwen/Qwen3-VL-8B-Instruct | counterpart | 0.800 [0.795, 0.806] | 0.791 [0.784, 0.797] | 0.220 [0.212, 0.228] | 0.245 [0.237, 0.253] | 0.799 | 0.790 | 2,779 and 2,647 |
+| Qwen/Qwen3-VL-8B-Instruct | no persona | 0.807 [0.802, 0.813] | 0.796 [0.790, 0.803] | 0.224 [0.217, 0.232] | 0.246 [0.237, 0.254] | 0.807 | 0.795 | 2,779 and 2,647 |
+| google/gemma-4-E4B-it | one rater | 0.797 [0.791, 0.803] | 0.785 [0.778, 0.793] | 0.258 [0.249, 0.267] | 0.268 [0.257, 0.278] | 0.797 | 0.785 | 2,784 and 2,656 |
+| google/gemma-4-E4B-it | BR persona | 0.804 [0.799, 0.810] | 0.798 [0.792, 0.803] | 0.236 [0.228, 0.243] | 0.264 [0.256, 0.272] | 0.804 | 0.796 | 2,784 and 2,656 |
+| google/gemma-4-E4B-it | counterpart | 0.804 [0.799, 0.809] | 0.797 [0.792, 0.803] | 0.234 [0.227, 0.242] | 0.263 [0.255, 0.272] | 0.804 | 0.796 | 2,784 and 2,656 |
+| google/gemma-4-E4B-it | no persona | 0.800 [0.795, 0.805] | 0.792 [0.787, 0.798] | 0.234 [0.227, 0.242] | 0.268 [0.259, 0.276] | 0.798 | 0.791 | 2,784 and 2,656 |
+| google/gemma-4-31B-it | one rater | 0.797 [0.791, 0.803] | 0.785 [0.778, 0.792] | 0.258 [0.248, 0.267] | 0.268 [0.257, 0.279] | 0.797 | 0.785 | 2,790 and 2,660 |
+| google/gemma-4-31B-it | BR persona | 0.792 [0.785, 0.798] | 0.791 [0.784, 0.798] | 0.266 [0.258, 0.274] | 0.303 [0.294, 0.312] | 0.791 | 0.790 | 2,790 and 2,660 |
+| google/gemma-4-31B-it | counterpart | 0.795 [0.788, 0.801] | 0.795 [0.788, 0.801] | 0.264 [0.256, 0.272] | 0.305 [0.296, 0.314] | 0.794 | 0.794 | 2,790 and 2,660 |
+| google/gemma-4-31B-it | no persona | 0.807 [0.802, 0.813] | 0.805 [0.799, 0.811] | 0.266 [0.258, 0.274] | 0.310 [0.301, 0.319] | 0.807 | 0.804 | 2,790 and 2,660 |
+| Qwen/Qwen3.8-27B | one rater | 0.797 [0.791, 0.803] | 0.785 [0.778, 0.792] | 0.258 [0.248, 0.267] | 0.268 [0.257, 0.279] | 0.797 | 0.785 | 2,790 and 2,660 |
+| Qwen/Qwen3.8-27B | BR persona | 0.819 [0.815, 0.824] | 0.806 [0.801, 0.811] | 0.256 [0.248, 0.263] | 0.295 [0.286, 0.304] | 0.815 | 0.804 | 2,790 and 2,660 |
+| Qwen/Qwen3.8-27B | counterpart | 0.824 [0.819, 0.828] | 0.811 [0.806, 0.817] | 0.255 [0.247, 0.263] | 0.298 [0.288, 0.307] | 0.819 | 0.808 | 2,790 and 2,660 |
+| Qwen/Qwen3.8-27B | no persona | 0.816 [0.812, 0.821] | 0.803 [0.798, 0.808] | 0.258 [0.250, 0.265] | 0.294 [0.285, 0.302] | 0.812 | 0.800 | 2,790 and 2,660 |
 
 ## Is a persona closer to its own group?
 
@@ -75,6 +75,29 @@ Closeness of each persona to its own group minus that of the other persona and o
 | Qwen/Qwen3.8-27B | sentiment | counterpart to non-BR annotators | +0.009 [+0.008, +0.011] | +0.032 [+0.029, +0.034] |
 | Qwen/Qwen3.8-27B | perceptions | BR persona to BR annotators | +0.001 [-0.004, +0.006] | +0.001 [-0.005, +0.007] |
 | Qwen/Qwen3.8-27B | perceptions | counterpart to non-BR annotators | +0.002 [-0.004, +0.008] | -0.001 [-0.008, +0.006] |
+
+## Is the advantage of one persona specific to a group?
+
+Closeness of the BR persona minus that of its counterpart, for BR and for non-BR annotators, and the first minus the second (a difference in differences), resampling the same images for the four terms. `pooled` takes the closeness of the label distributions over all images; `per_image` compares, within each image, the labels of the model with the ratings of each group, and averages over images. A positive difference means that the first persona gains more for BR annotators than for non-BR annotators. The last column is the share of resamples in which the pooled difference is exactly zero, as it is whenever both personas lie on the same side of both groups at every point of the scale.
+
+| Model | Labels from | Level | For BR annotators | For non-BR annotators | Difference in differences | Resamples at zero |
+|---|---|---|---|---|---|---|
+| Qwen/Qwen3-VL-8B-Instruct | label probabilities | pooled | -0.0003 | -0.0003 | +0.0000 [+0.0000, +0.0000] | 100.0% |
+| Qwen/Qwen3-VL-8B-Instruct | label probabilities | per_image | -0.0009 | +0.0006 | -0.0015 [-0.0030, -0.0001] |  |
+| Qwen/Qwen3-VL-8B-Instruct | generated labels | pooled | +0.0008 | +0.0008 | +0.0000 [+0.0000, +0.0000] | 100.0% |
+| Qwen/Qwen3-VL-8B-Instruct | generated labels | per_image | +0.0005 | +0.0012 | -0.0007 [-0.0023, +0.0010] |  |
+| google/gemma-4-E4B-it | label probabilities | pooled | +0.0080 | +0.0080 | +0.0000 [+0.0000, +0.0000] | 100.0% |
+| google/gemma-4-E4B-it | label probabilities | per_image | +0.0010 | +0.0007 | +0.0003 [-0.0010, +0.0017] |  |
+| google/gemma-4-E4B-it | generated labels | pooled | +0.0080 | +0.0080 | +0.0000 [+0.0000, +0.0000] | 100.0% |
+| google/gemma-4-E4B-it | generated labels | per_image | +0.0005 | +0.0006 | -0.0001 [-0.0015, +0.0013] |  |
+| google/gemma-4-31B-it | label probabilities | pooled | -0.0082 | -0.0082 | +0.0000 [+0.0000, +0.0000] | 100.0% |
+| google/gemma-4-31B-it | label probabilities | per_image | -0.0022 | -0.0037 | +0.0015 [-0.0011, +0.0039] |  |
+| google/gemma-4-31B-it | generated labels | pooled | -0.0084 | -0.0084 | +0.0000 [+0.0000, +0.0000] | 100.0% |
+| google/gemma-4-31B-it | generated labels | per_image | -0.0023 | -0.0044 | +0.0021 [-0.0005, +0.0045] |  |
+| Qwen/Qwen3.8-27B | label probabilities | pooled | -0.0091 | -0.0091 | +0.0000 [+0.0000, +0.0000] | 100.0% |
+| Qwen/Qwen3.8-27B | label probabilities | per_image | -0.0049 | -0.0051 | +0.0003 [-0.0011, +0.0017] |  |
+| Qwen/Qwen3.8-27B | generated labels | pooled | -0.0053 | -0.0053 | +0.0000 [+0.0000, +0.0000] | 100.0% |
+| Qwen/Qwen3.8-27B | generated labels | per_image | -0.0060 | -0.0041 | -0.0018 [-0.0044, +0.0005] |  |
 
 ## Difference
 
