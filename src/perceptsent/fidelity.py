@@ -15,6 +15,7 @@ from perceptsent.perceptions import indicator_matrix
 from perceptsent.stats import (
     DEFAULT_BOOT,
     DEFAULT_SEED,
+    _quantiles,
     benjamini_hochberg,
     bootstrap_mean,
     bootstrap_statistic,
@@ -33,6 +34,7 @@ RATER = "one rater"
 POOLED = "pooled"
 PER_IMAGE = "per_image"
 OUTCOMES = ("reproduced", "flattened", "amplified", "reversed")
+RESIDUE_DIGITS = 12
 
 
 def persona_groups(path: Path | str) -> dict[str, dict]:
@@ -281,6 +283,58 @@ def rater_contrasts(
                          "difference": result["estimate"], "lo": result["lo"],
                          "hi": result["hi"], "n_images": result["n"]})
     return pd.DataFrame(rows)
+
+
+def difference_in_differences(
+    persona_br: pd.DataFrame,
+    persona_counterpart: pd.DataFrame,
+    humans: dict[str, pd.DataFrame],
+    n_boot: int = DEFAULT_BOOT,
+    seed: int = DEFAULT_SEED,
+) -> dict:
+    images = persona_br.index.intersection(persona_counterpart.index)
+    for human in humans.values():
+        images = images.intersection(human.index)
+    if len(images) == 0:
+        return {"n_images": 0}
+    br, counterpart = persona_br.loc[images].to_numpy(), persona_counterpart.loc[images].to_numpy()
+    human = {group: humans[group].loc[images].to_numpy() for group in GROUPS}
+
+    def advantage(group: str, idx: np.ndarray) -> float:
+        return label_closeness(br[idx], human[group][idx]) - label_closeness(
+            counterpart[idx], human[group][idx]
+        )
+
+    def pooled(idx: np.ndarray) -> float:
+        return round(advantage(BR, idx) - advantage(NON_BR, idx), RESIDUE_DIGITS) + 0.0
+
+    rng = np.random.default_rng(seed)
+    everything = np.arange(len(images))
+    resampled = np.array(
+        [pooled(rng.integers(0, len(images), size=len(images))) for _ in range(n_boot)]
+    )
+    lo, hi = _quantiles(resampled, 0.95)
+    within = {
+        group: label_similarity(br, human[group]) - label_similarity(counterpart, human[group])
+        for group in GROUPS
+    }
+    paired = bootstrap_mean(within[BR] - within[NON_BR], n_boot, seed)
+    return {
+        "n_images": int(len(images)),
+        POOLED: {
+            "for_br": advantage(BR, everything),
+            "for_non_br": advantage(NON_BR, everything),
+            "difference": pooled(everything),
+            "ci": [lo, hi],
+            "resamples_at_zero": float((resampled == 0.0).mean()),
+        },
+        PER_IMAGE: {
+            "for_br": float(within[BR].mean()),
+            "for_non_br": float(within[NON_BR].mean()),
+            "difference": paired["estimate"],
+            "ci": [paired["lo"], paired["hi"]],
+        },
+    }
 
 
 def adaptability(distance_model: float, distance_human: float) -> dict:

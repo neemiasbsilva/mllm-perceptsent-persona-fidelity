@@ -959,6 +959,41 @@ def test_a_faithful_persona_is_closer_to_its_own_group_than_the_other_persona():
     assert flat["difference"].tolist() == [0.0, 0.0]
 
 
+def test_a_faithful_persona_gains_more_for_the_group_it_names():
+    ratings = make_ratings(br_shift=1)
+    tables = {name: fidelity.model_distributions(frame)
+              for name, frame in nationality_frames(ratings).items()}
+    humans = {group: fidelity.human_distributions(ratings, group) for group in (BR, NON_BR)}
+    faithful = fidelity.difference_in_differences(
+        tables["BR persona"], tables["counterpart"], humans, n_boot=100)
+    assert faithful["n_images"] == 60
+    for level in (fidelity.POOLED, fidelity.PER_IMAGE):
+        assert faithful[level]["for_br"] == pytest.approx(0.25)
+        assert faithful[level]["for_non_br"] == pytest.approx(-0.25)
+        assert faithful[level]["difference"] == pytest.approx(0.5)
+        assert faithful[level]["ci"][0] > 0.4
+    assert faithful[fidelity.POOLED]["resamples_at_zero"] == 0.0
+    same = fidelity.difference_in_differences(
+        tables["counterpart"], tables["counterpart"], humans, n_boot=100)
+    assert same[fidelity.POOLED]["difference"] == same[fidelity.PER_IMAGE]["difference"] == 0.0
+    none = fidelity.difference_in_differences(
+        tables["BR persona"].iloc[:0], tables["counterpart"], humans, n_boot=10)
+    assert none == {"n_images": 0}
+
+
+def test_personas_on_the_same_side_of_both_groups_gain_alike_for_both():
+    ratings = make_ratings(br_shift=1)
+    images = sorted(ratings["image_id"].unique())
+    humans = {group: fidelity.human_distributions(ratings, group) for group in (BR, NON_BR)}
+    highest = fidelity.model_distributions(make_annotations({image: 2 for image in images}, "a"))
+    high = fidelity.model_distributions(make_annotations(
+        {image: 1 if index % 6 == 0 else 2 for index, image in enumerate(images)}, "b"))
+    pooled = fidelity.difference_in_differences(highest, high, humans, n_boot=100)[fidelity.POOLED]
+    assert pooled["for_br"] == pytest.approx(pooled["for_non_br"]) and pooled["for_br"] < 0
+    assert pooled["difference"] == 0.0 and pooled["ci"] == [0.0, 0.0]
+    assert pooled["resamples_at_zero"] == 1.0
+
+
 def test_the_label_mix_holds_every_condition_and_both_groups():
     ratings = make_ratings(br_shift=1)
     tables = {name: fidelity.model_distributions(frame)
@@ -1053,11 +1088,22 @@ def test_fidelity_script_on_a_synthetic_run(tmp_path):
     assert set(result["closeness_per_image"]["condition"]) == {
         fidelity.RATER, "Brazilian persona", "American persona", fidelity.NO_PERSONA}
     assert set(result["closeness_contrasts"]["level"]) == {fidelity.POOLED, fidelity.PER_IMAGE}
+    one_answer = result["closeness_per_image"]
+    one_answer = one_answer[one_answer["measure"] == "sentiment"]
+    assert one_answer["similarity_generated"].tolist() == pytest.approx(
+        one_answer["similarity"].tolist())
+    differences = result["difference_in_differences"]
+    assert differences["scored"][fidelity.POOLED]["difference"] == pytest.approx(0.5)
+    assert differences["generated"][fidelity.PER_IMAGE]["difference"] == pytest.approx(0.5)
     assert set(result["label_mix"]["source"]) == {"scored", "generated"}
     assert result["label_check"]["no persona"]["generated_is_most_probable"] == 1.0
     report = script._report("arm", result)
     assert "Brazilian persona" in report and "no persona" in report and "reproduced" in report
     assert "one rater" in report and "**Check" not in report
+    assert "## Is the advantage of one persona specific to a group?" in report
+    assert ("| label probabilities | pooled | +0.2500 | -0.2500 | +0.5000 [+0.5000, +0.5000] | "
+            "0.0% |") in report
+    assert "The images: 60 with at least two ratings from BR annotators and 60" in report
     target = tmp_path / "fidelity" / "arm"
     assert script.write_run(target, "arm", result) == report
     written = {path.name for path in target.iterdir()}
@@ -1070,9 +1116,14 @@ def test_fidelity_script_on_a_synthetic_run(tmp_path):
     assert set(scores["source"]) == {"scored", "generated"}
     assert set(scores["scope"]) == {population.BOTH, BR, NON_BR}
     assert "## Population fidelity" in report and "the two personas, swapped" in report
-    assert json.loads((target / "summary.json").read_text())["model"] == "arm"
+    summary = json.loads((target / "summary.json").read_text())
+    assert summary["model"] == "arm"
+    assert summary["difference_in_differences"]["scored"]["pooled"]["resamples_at_zero"] == 0.0
+    assert "similarity_generated" in pd.read_csv(target / "closeness_per_image.csv").columns
     combined = script._combined_report({"arm": result})
     assert "| arm | BR persona |" in combined and "| arm | one rater |" in combined
+    assert "| arm | generated labels | per_image | +0.2500 | -0.2500 | +0.5000" in combined
+    assert "| 60 and 60 |" in combined
     assert "| arm | generated labels | the two personas |" in combined
     assert script.analyse_run(tmp_path, ratings, personas, 10, 1) is None
 

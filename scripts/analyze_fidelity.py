@@ -23,6 +23,7 @@ from perceptsent.fidelity import (
     RATER,
     closeness_table,
     common_images,
+    difference_in_differences,
     human_distributions,
     label_check,
     label_closeness,
@@ -63,7 +64,7 @@ POPULATION_NAMES = {
 SUMMARY_KEYS = (
     "model", "precision", "revision", "names", "n_annotations", "n_images", "timing",
     "label_check", "sentiment_difference", "sentiment_difference_generated",
-    "perception_difference", "population_images",
+    "difference_in_differences", "perception_difference", "population_images",
 )
 
 
@@ -115,13 +116,18 @@ def analyse_run(run_dir: Path, ratings: pd.DataFrame, personas: dict, n_boot: in
     onehot = np.eye(N_LABELS)[ratings["score"].to_numpy() + 2]
     ticks = indicator_matrix(ratings["perceptions"], LEVEL, space)
     label_raters = rater_table(distributions, ratings, onehot, label_similarity)
+    generated_raters = rater_table(generated, ratings, onehot, label_similarity)
     tag_raters = rater_table(tag_tables, ratings, ticks, tag_similarity)
     population = {
         SCORED: population_fidelity(ratings, distributions, names, n_boot, seed),
         GENERATED: population_fidelity(ratings, generated, names, n_boot, seed),
     }
+    sentiment_per_image = rater_closeness(label_raters, n_boot, seed).assign(measure="sentiment")
+    sentiment_per_image["similarity_generated"] = rater_closeness(
+        generated_raters, n_boot, seed
+    )["similarity"].to_numpy()
     per_image = pd.concat([
-        rater_closeness(label_raters, n_boot, seed).assign(measure="sentiment"),
+        sentiment_per_image,
         rater_closeness(tag_raters, n_boot, seed).assign(measure="perceptions"),
     ], ignore_index=True)
     contrasts = pd.concat([
@@ -151,6 +157,14 @@ def analyse_run(run_dir: Path, ratings: pd.DataFrame, personas: dict, n_boot: in
         "sentiment_difference_generated": {
             key: generated_diff[key] for key in ("model_gap", "model_ci", "outcome")
             if key in generated_diff
+        },
+        "difference_in_differences": {
+            SCORED: difference_in_differences(
+                distributions[names[BR]], distributions[names[NON_BR]], label_humans, n_boot, seed
+            ),
+            GENERATED: difference_in_differences(
+                generated[names[BR]], generated[names[NON_BR]], label_humans, n_boot, seed
+            ),
         },
         "perception_closeness": perception_close,
         "perception_difference": perception_diff,
@@ -193,6 +207,52 @@ def _sources(scores: pd.DataFrame) -> list[str]:
 
 
 SOURCE_NAMES = {SCORED: "label probabilities", GENERATED: "generated labels"}
+DIFFERENCE_NOTE = (
+    "`pooled` takes the closeness of the label distributions over all images; `per_image` "
+    "compares, within each image, the labels of the model with the ratings of each group, "
+    "and averages over images. A positive difference means that the first persona gains more "
+    "for BR annotators than for non-BR annotators. The last column is the share of resamples in "
+    "which the pooled difference is exactly zero, as it is whenever both personas lie on the "
+    "same side of both groups at every point of the scale."
+)
+
+
+def _signed(value: float) -> str:
+    return f"{value:+.4f}"
+
+
+def _difference_rows(result: dict) -> list[list[str]]:
+    rows = []
+    for source, by_level in result["difference_in_differences"].items():
+        if not by_level.get("n_images"):
+            continue
+        for level in (POOLED, PER_IMAGE):
+            entry = by_level[level]
+            at_zero = entry.get("resamples_at_zero")
+            rows.append([
+                SOURCE_NAMES[source], level, _signed(entry["for_br"]),
+                _signed(entry["for_non_br"]),
+                f"{_signed(entry['difference'])} [{_signed(entry['ci'][0])}, "
+                f"{_signed(entry['ci'][1])}]",
+                "" if at_zero is None else f"{at_zero:.1%}",
+            ])
+    return rows
+
+
+def _eligible_images(per_image: pd.DataFrame, group: str) -> int:
+    rows = per_image[(per_image["measure"] == "sentiment") & (per_image["group"] == group)]
+    return int(rows["n_images"].iloc[0]) if len(rows) else 0
+
+
+def _generated_cells(per_image: pd.DataFrame, condition: str) -> list[str]:
+    cells = []
+    for group in (BR, NON_BR):
+        rows = per_image[
+            (per_image["measure"] == "sentiment") & (per_image["condition"] == condition)
+            & (per_image["group"] == group)
+        ]
+        cells.append(_number(rows.iloc[0]["similarity_generated"]) if len(rows) else "n/a")
+    return cells
 
 
 def _population_section(result: dict) -> list[str]:
@@ -390,6 +450,21 @@ def _report(name: str, result: dict) -> str:
             for condition in sub["condition"].unique():
                 cells = _closeness_cells(sub, condition, "similarity")
                 lines.append(f"| {measure} | {condition} | " + " | ".join(cells) + " |")
+        sentiment = per_image[per_image["measure"] == "sentiment"]
+        lines += [
+            "",
+            f"The images: {_eligible_images(per_image, BR):,} with at least two ratings from BR "
+            f"annotators and {_eligible_images(per_image, NON_BR):,} with at least two from "
+            "non-BR annotators. From one generated label per answer in place of the label "
+            "probabilities, the sentiment rows read:",
+            "",
+            "| Condition | BR annotators | Non-BR annotators |",
+            "|---|---|---|",
+        ]
+        for condition in sentiment["condition"].unique():
+            lines.append(
+                f"| {condition} | " + " | ".join(_generated_cells(per_image, condition)) + " |"
+            )
     contrasts = result["closeness_contrasts"]
     if len(contrasts):
         lines += [
@@ -408,6 +483,21 @@ def _report(name: str, result: dict) -> str:
                 f"| {row['measure']} | {row['level']} | {row['group']} | {row['condition']} | "
                 f"{row['against']} | {_interval(row, 'difference', signed=True)} |"
             )
+    difference_rows = _difference_rows(result)
+    if difference_rows:
+        lines += [
+            "",
+            "## Is the advantage of one persona specific to a group?",
+            "",
+            f"Closeness of the {names[BR]} minus that of the {names[NON_BR]}, for BR and for "
+            "non-BR annotators, and the first minus the second (a difference in differences), "
+            "resampling the same images for the four terms. " + DIFFERENCE_NOTE,
+            "",
+            "| Labels from | Level | For BR annotators | For non-BR annotators | "
+            "Difference in differences | Resamples at zero |",
+            "|---|---|---|---|---|---|",
+        ]
+        lines += ["| " + " | ".join(row) + " |" for row in difference_rows]
     lines += _population_section(result)
     lines += [
         "",
@@ -513,22 +603,27 @@ def _combined_report(results: dict[str, dict]) -> str:
         "",
         "One answer against the other raters of the group on the same image, on the images "
         f"with at least two ratings from that group. `{RATER}` is one annotator of the group "
-        "against the others.",
+        "against the others. The last three columns give the sentiment from one generated "
+        "label per answer in place of the label probabilities, and the number of images.",
         "",
         "| Model | Condition | Sentiment, BR | Sentiment, non-BR | Perceptions, BR | "
-        "Perceptions, non-BR |",
-        "|---|---|---|---|---|---|",
+        "Perceptions, non-BR | Generated labels, BR | Generated labels, non-BR | "
+        "Images, BR and non-BR |",
+        "|---|---|---|---|---|---|---|---|---|",
     ]
     for result in results.values():
         per_image = result["closeness_per_image"]
         if per_image.empty:
             continue
+        images = (f"{_eligible_images(per_image, BR):,} and "
+                  f"{_eligible_images(per_image, NON_BR):,}")
         for condition in per_image["condition"].unique():
             cells = []
             for measure in MEASURES:
                 cells += _closeness_cells(
                     per_image[per_image["measure"] == measure], condition, "similarity"
                 )
+            cells += _generated_cells(per_image, condition) + [images]
             lines.append(f"| {result['model']} | {_role(condition, result['names'])} | "
                          + " | ".join(cells) + " |")
     lines += [
@@ -559,6 +654,21 @@ def _combined_report(results: dict[str, dict]) -> str:
                     f"| {result['model']} | {measure} | {_role(result['names'][group], result['names'])} "
                     f"to {group} annotators | " + " | ".join(cells) + " |"
                 )
+    lines += [
+        "",
+        "## Is the advantage of one persona specific to a group?",
+        "",
+        "Closeness of the BR persona minus that of its counterpart, for BR and for non-BR "
+        "annotators, and the first minus the second (a difference in differences), resampling "
+        "the same images for the four terms. " + DIFFERENCE_NOTE,
+        "",
+        "| Model | Labels from | Level | For BR annotators | For non-BR annotators | "
+        "Difference in differences | Resamples at zero |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for result in results.values():
+        lines += [f"| {result['model']} | " + " | ".join(row) + " |"
+                  for row in _difference_rows(result)]
     lines += [
         "",
         "## Difference",
