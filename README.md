@@ -1,4 +1,4 @@
-# Persona Fidelity of Multimodal LLMs Against PerceptSent Annotators
+# Persona Sensitivity Is Not Persona Fidelity: Evaluating Multimodal LLMs for Urban Perception
 
 ![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
 ![uv](https://img.shields.io/badge/uv-locked-DE5FE9?logo=uv&logoColor=white)
